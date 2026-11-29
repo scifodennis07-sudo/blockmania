@@ -71,6 +71,7 @@ public final class BlockMania extends JavaPlugin {
     private PlayerIds playerIds;
     private RoleGui roleGui;
     private TaskGui taskGui;
+    private TicketStaffGui ticketStaffGui;
     private Tutorial tutorial;
     private final BarStack bars = new BarStack();
     private BlockEdit blockEdit;
@@ -120,6 +121,8 @@ public final class BlockMania extends JavaPlugin {
         staffDiscipline = new StaffDiscipline(this);
         staffDiscipline.load();
         staffDiscipline.start();
+        // coda UNICA delle modifiche ai player offline (profili, /adminmania, task, reset): prima di chi la usa
+        OfflinePdc.get(this);
         staffTasks = new StaffTasks(this);
         staffTasks.load();
         // incarichi: bossbar e scadenze ogni secondo, annullamenti al login
@@ -257,6 +260,9 @@ public final class BlockMania extends JavaPlugin {
         // GUI task staff (/adminmania task): dopo profileUi, staffRoles e staffTasks
         taskGui = new TaskGui(this);
         getServer().getPluginManager().registerEvents(taskGui, this);
+        // sezione TICKET dello staff (/adminmania ticket): dopo profileUi e taskGui
+        ticketStaffGui = new TicketStaffGui(this);
+        getServer().getPluginManager().registerEvents(ticketStaffGui, this);
         shops.start();
         getServer().getScheduler().runTaskTimer(this, () -> blocks.saveIfDirtyAsync(), 1200L, 1200L);
 
@@ -491,6 +497,7 @@ public final class BlockMania extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        OfflinePdc.get(this).saveNow();   // coda offline: niente modifiche perse allo spegnimento
         if (mineTemplates != null) {
             mineTemplates.stop();
         }
@@ -711,6 +718,10 @@ public final class BlockMania extends JavaPlugin {
 
     public RoleGui getRoleGui() {
         return roleGui;
+    }
+
+    public TicketStaffGui getTicketStaffGui() {
+        return ticketStaffGui;
     }
 
     public TaskGui getTaskGui() {

@@ -160,6 +160,8 @@ rewards-gui:
   image-main: "\u3d00"
   image-levels: "\u3d01"
   image-pass: "\u3d02"
+  image-levels-panel: "\u3d05"   # solo il pannello del popup livelli (sotto si disegna la pagina principale vera, scurita)
+  image-pass-panel: "\u3d06"     # solo il pannello del popup battlepass
   image-daily-ready: "\u3d03"
   image-daily-wait: "\u3d04"
   pages:
@@ -1018,7 +1020,12 @@ messages:
     type: warning
     channel: actionbar
     icon: "{icon:giallo_lampadina}"
-    text: "per togliere il negozio: shift + tasto destro a mano vuota"
+    text: "per togliere il negozio: shift + tasto destro a mano vuota, due volte"
+  shop-remove-confirm:
+    type: warning
+    channel: actionbar
+    icon: "{icon:giallo_lampadina}"
+    text: "togliere il negozio %shop%? shift + tasto destro di nuovo entro 5 secondi per confermare"
   shop-spawned:
     type: success
     channel: actionbar

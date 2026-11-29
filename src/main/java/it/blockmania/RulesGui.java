@@ -30,7 +30,8 @@ import java.util.UUID;
 
 /**
  * GUI delle regole (/adminmania rules): elenco a pagine di tutte le regole (ban, warn, mute, regolamento)
- * con filtro per tipo (pulsante blu: sinistro = precedente, destro = successivo), creazione (Q sul pulsante blu)
+ * con filtro per tipo (pulsante blu: sinistro = precedente, destro = successivo, Q = cerca per codice o titolo),
+ * creazione (pulsante verde col + nello slot 53)
  * (l'eliminazione si fa solo dalla GUI di dettaglio).
  * Grafica: regole.png (glifo U+3E0B), font minecraft:regole.
  * Live: si ridisegna da sola a ogni Rules.onChange.
@@ -51,7 +52,8 @@ public final class RulesGui implements Listener {
 
     // ---------- slot (pixel di regole.png: container = immagine - 7 in x, - 15 in y; slot x=8+18c, y=18+18r) ----------
     private static final int SIZE = 54;
-    private static final int PER_PAGE = 45;
+    /** 44: lo slot 53 (ultima casella della griglia) e' il pulsante verde "crea regola" (RULES_CREATE.md di Sara). */
+    private static final int PER_PAGE = 44;
     private static final int GRID_START = 9;
     /** X rossa: immagine (20,30,23,13) -> container (13,15): slot 0 e 1. */
     private static final int[] SLOTS_X = {0, 1};
@@ -60,6 +62,10 @@ public final class RulesGui implements Listener {
     /** Frecce: sinistra immagine (50..69) -> slot 2; destra (120..139) -> slot 6. */
     private static final int SLOT_PREV = 2;
     private static final int SLOT_NEXT = 6;
+    /** Barra tra le frecce: solo il numero di pagina (tooltip), nessuna azione. */
+    private static final int[] SLOTS_BAR = {3, 4, 5};
+    /** Pulsante verde con il + disegnato in regole.png (x 158..176, y 122..140): crea regola. */
+    private static final int SLOT_CREATE = 53;
     private static final int WRAP = 35;
 
     // ---------- targhette delle regole disegnate a font (contratto col pack di Sara) ----------
@@ -113,6 +119,8 @@ public final class RulesGui implements Listener {
     private final Map<UUID, Session> sessions = new HashMap<>();
     /** Filtro ricordato per ogni staffer (null = tutte). */
     private final Map<UUID, Rules.Type> filters = new HashMap<>();
+    /** Filtro avanzato (Q sul filtro): testo cercato in codice e titolo; si azzera a ogni nuova apertura della GUI. */
+    private final Map<UUID, String> searches = new HashMap<>();
     private final Set<UUID> switching = new HashSet<>();
     /** Dettaglio usato da questa lista (null = plugin.getRuleDetailGui()). */
     private RuleDetailGui detail;
@@ -215,7 +223,22 @@ public final class RulesGui implements Listener {
 
     private List<Rules.Rule> list(Session s) {
         List<Rules.Rule> l = rules.byType(s.filter);
-        return l == null ? new ArrayList<>() : l;
+        if (l == null) {
+            return new ArrayList<>();
+        }
+        String q = s.staff == null ? null : searches.get(s.staff.getUniqueId());
+        if (q == null || q.isBlank()) {
+            return l;
+        }
+        String lq = q.toLowerCase(Locale.ROOT);
+        List<Rules.Rule> out = new ArrayList<>();
+        for (Rules.Rule r : l) {
+            if (r.code().toLowerCase(Locale.ROOT).contains(lq)
+                    || (r.title() != null && r.title().toLowerCase(Locale.ROOT).contains(lq))) {
+                out.add(r);
+            }
+        }
+        return out;
     }
 
     private static int pageCount(int n) {
@@ -257,7 +280,7 @@ public final class RulesGui implements Listener {
         g.at(-15, "&f" + IMG_BASE, FONT_RULES, IMG_ADV);
         navText(g, s.page + 1, pages, IMG);
         drawRuleTags(g, s, all, IMG);
-        UserProfilePowers.topTitle(plugin, g, titleWord() + " " + filterName(s.filter));
+        UserProfilePowers.topTitle(plugin, g, titleWord());   // fisso: il filtro non cambia il titolo (R-TIT)
         return g.build();
     }
 
@@ -418,11 +441,19 @@ public final class RulesGui implements Listener {
         for (Rules.Type o : opts) {
             blue.add(o == s.filter ? "&a» " + filterName(o) : "&8" + filterName(o));
         }
+        String q = searches.get(s.staff.getUniqueId());
+        if (q != null && !q.isBlank()) {
+            blue.add("&7cerca: &f" + q);
+        }
         blue.add("");
-        blue.add("&esinistro su &8| &edestro giù &8| &eQ crea");
+        blue.add("&esinistro su &8| &edestro giù &8| &eQ cerca");
         for (int slot : SLOTS_BLUE) {
             inv.setItem(slot, pane("&bfiltra per", blue));
         }
+        for (int slot : SLOTS_BAR) {
+            inv.setItem(slot, pane("&7pagina " + (s.page + 1) + "/" + pages, List.of()));
+        }
+        inv.setItem(SLOT_CREATE, pane("&acrea regola", List.of("&eclicca per creare")));
         inv.setItem(SLOT_PREV, pane("&7pagina precedente", List.of()));
         inv.setItem(SLOT_NEXT, pane("&7pagina successiva", List.of()));
         if (all.isEmpty()) {
@@ -481,6 +512,21 @@ public final class RulesGui implements Listener {
     /** Riapre la lista sul filtro e sulla pagina indicati (quella da cui e' partita la creazione). */
     private void reopen(Player p, Rules.Type filter, int page) {
         Bukkit.getScheduler().runTask(plugin, () -> open(p, filter, page));
+    }
+
+    /** Incudine del filtro avanzato: testo da cercare in codice e titolo (vuoto = toglie la ricerca). */
+    private void askSearch(Player p, Rules.Type filter) {
+        String cur = searches.getOrDefault(p.getUniqueId(), "");
+        ui.askText(p, "cerca regola (codice o titolo, vuoto = tutte)", "CERCA", cur, txt -> {
+            if (txt == null || txt.isBlank()) {
+                searches.remove(p.getUniqueId());
+            } else {
+                searches.put(p.getUniqueId(), txt.trim());
+            }
+            reopen(p, filter, 0);
+        }, () -> {
+            reopen(p, filter, 0);
+        });
     }
 
     private void startCreate(Player p, Rules.Type currentFilter, int page) {
@@ -543,7 +589,7 @@ public final class RulesGui implements Listener {
             } else {
                 finishCreate(p, code, title, text, t, rules.time(t, ""));
             }
-        }, () -> reopen(p, currentFilter, page), false, null, g -> drawDimmedBackground(g, currentFilter, page));
+        }, () -> reopen(p, currentFilter, page), false, null, g -> drawDimmedBackground(g, p, currentFilter, page));
     }
 
     /** Sfondo della lista (regole.png) a colori pieni, advance reale 186: lo scurimento lo applica chi lo usa (MinesGui.tint). */
@@ -558,15 +604,21 @@ public final class RulesGui implements Listener {
      * (scurito insieme al resto: i popup non scrivono un loro titolo).
      */
     public void drawDimmedBackground(GuiTitle g, Rules.Type filter, int page) {
+        drawDimmedBackground(g, null, filter, page);
+    }
+
+    /** Come sopra, con la ricerca (Q) dello staffer: sotto il popup la lista e' quella che aveva aperta (R-BG). */
+    public void drawDimmedBackground(GuiTitle g, Player staff, Rules.Type filter, int page) {
         drawDimmedBackground(g);
         Session s = new Session();
+        s.staff = staff;
         s.filter = filter;
         List<Rules.Rule> all = list(s);
         int pages = pageCount(all.size());
         s.page = Math.max(0, Math.min(page, pages - 1));
         navText(g, s.page + 1, pages, IMG + 7);
         drawRuleTags(g, s, all, IMG + 7);
-        UserProfilePowers.topTitleDim(plugin, g, titleWord() + " " + filterName(s.filter));
+        UserProfilePowers.topTitleDim(plugin, g, titleWord());
     }
 
     private void askTime(Player p, Rules.Type currentFilter, int page, String code, String title, String text, Rules.Type t) {
@@ -628,11 +680,10 @@ public final class RulesGui implements Listener {
             if (slot == b) {
                 ClickType bc = event.getClick();
                 if (bc == ClickType.DROP || bc == ClickType.CONTROL_DROP) {
-                    // Q: crea una regola (prima era il click destro)
+                    // Q: filtro avanzato, cerca per codice o titolo (vuoto = tutte)
                     plugin.guiClick(p);
                     final Rules.Type cur = s.filter;
-                    final int curPage = s.page;
-                    Bukkit.getScheduler().runTask(plugin, () -> startCreate(p, cur, curPage));
+                    Bukkit.getScheduler().runTask(plugin, () -> askSearch(p, cur));
                 } else if (bc.isLeftClick() || bc.isRightClick()) {
                     // sinistro = filtro precedente (su), destro = filtro successivo (giu')
                     plugin.guiClick(p);
@@ -643,6 +694,14 @@ public final class RulesGui implements Listener {
                 }
                 return;
             }
+        }
+        if (slot == SLOT_CREATE) {
+            // crea regola: pulsante verde in basso a destra
+            plugin.guiClick(p);
+            final Rules.Type cur = s.filter;
+            final int curPage = s.page;
+            Bukkit.getScheduler().runTask(plugin, () -> startCreate(p, cur, curPage));
+            return;
         }
         if (slot == SLOT_PREV || slot == SLOT_NEXT) {
             plugin.guiClick(p);
@@ -712,6 +771,15 @@ public final class RulesGui implements Listener {
         }
         if (event.getInventory().getHolder() instanceof Holder h && h.owner == this && sessions.get(id) == h.session) {
             sessions.remove(id);
+        }
+        // la ricerca vale finche' lo staffer resta nelle GUI delle regole (lista, dettaglio, popup, incudine): si toglie
+        // solo quando, dopo una chiusura che non apre un'altra GUI, non ha piu' niente aperto
+        if (searches.containsKey(id) && event.getReason() != InventoryCloseEvent.Reason.OPEN_NEW && plugin.isEnabled()) {
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (!p.isOnline() || p.getOpenInventory().getTopInventory().getType() == org.bukkit.event.inventory.InventoryType.CRAFTING) {
+                    searches.remove(id);
+                }
+            });
         }
     }
 }
