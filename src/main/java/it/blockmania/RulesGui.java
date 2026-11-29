@@ -51,7 +51,8 @@ public final class RulesGui implements Listener {
 
     // ---------- slot (pixel di regole.png: container = immagine - 7 in x, - 15 in y; slot x=8+18c, y=18+18r) ----------
     private static final int SIZE = 54;
-    private static final int PER_PAGE = 45;
+    /** 44: lo slot 53 (ultima casella della griglia) e' il pulsante verde "crea regola" (RULES_CREATE.md di Sara). */
+    private static final int PER_PAGE = 44;
     private static final int GRID_START = 9;
     /** X rossa: immagine (20,30,23,13) -> container (13,15): slot 0 e 1. */
     private static final int[] SLOTS_X = {0, 1};
@@ -60,8 +61,10 @@ public final class RulesGui implements Listener {
     /** Frecce: sinistra immagine (50..69) -> slot 2; destra (120..139) -> slot 6. */
     private static final int SLOT_PREV = 2;
     private static final int SLOT_NEXT = 6;
-    /** Barra tra le frecce (numero pagina): fa anche da pulsante "crea regola" (Q sul filtro e' la ricerca, R-Q). */
+    /** Barra tra le frecce: solo il numero di pagina (tooltip), nessuna azione. */
     private static final int[] SLOTS_BAR = {3, 4, 5};
+    /** Pulsante verde con il + disegnato in regole.png (x 158..176, y 122..140): crea regola. */
+    private static final int SLOT_CREATE = 53;
     private static final int WRAP = 35;
 
     // ---------- targhette delle regole disegnate a font (contratto col pack di Sara) ----------
@@ -448,8 +451,9 @@ public final class RulesGui implements Listener {
             inv.setItem(slot, pane("&bfiltra per", blue));
         }
         for (int slot : SLOTS_BAR) {
-            inv.setItem(slot, pane("&acrea regola", List.of("&7pagina: &f" + (s.page + 1) + "/" + pages, "", "&eclicca per creare")));
+            inv.setItem(slot, pane("&7pagina " + (s.page + 1) + "/" + pages, List.of()));
         }
+        inv.setItem(SLOT_CREATE, pane("&acrea regola", List.of("&eclicca per creare")));
         inv.setItem(SLOT_PREV, pane("&7pagina precedente", List.of()));
         inv.setItem(SLOT_NEXT, pane("&7pagina successiva", List.of()));
         if (all.isEmpty()) {
@@ -685,15 +689,13 @@ public final class RulesGui implements Listener {
                 return;
             }
         }
-        for (int b : SLOTS_BAR) {
-            if (slot == b) {
-                // crea regola (prima era Q sul filtro)
-                plugin.guiClick(p);
-                final Rules.Type cur = s.filter;
-                final int curPage = s.page;
-                Bukkit.getScheduler().runTask(plugin, () -> startCreate(p, cur, curPage));
-                return;
-            }
+        if (slot == SLOT_CREATE) {
+            // crea regola: pulsante verde in basso a destra
+            plugin.guiClick(p);
+            final Rules.Type cur = s.filter;
+            final int curPage = s.page;
+            Bukkit.getScheduler().runTask(plugin, () -> startCreate(p, cur, curPage));
+            return;
         }
         if (slot == SLOT_PREV || slot == SLOT_NEXT) {
             plugin.guiClick(p);

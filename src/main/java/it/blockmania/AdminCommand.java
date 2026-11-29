@@ -693,11 +693,25 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         // il target si cerca per UUID anche se e' OFFLINE (online, id u-N/s-N, oppure nome gia' visto dal server):
         // prima un target offline restava "te stesso" e il comando veniva negato
         UUID target = self.getUniqueId();
-        for (int i = 1; i < t.length; i++) {
-            UUID found = targetId(t[i]);
+        // il target si cerca SOLO nella posizione dell'argomento giocatore (come StaffTasks.legacyAction): una parola come
+        // "coin" o "give" non va presa per il nick di un player che si chiama cosi'
+        String[] ta = StaffTasks.legacyAction(t, self.getName());
+        if (ta != null && ta.length > 4) {
+            UUID found = targetId(ta[4]);
             if (found != null) {
                 target = found;
-                break;
+            }
+        } else {
+            // comandi senza schema noto: dopo gruppo e sottocomando, la prima parola che non e' un numero
+            for (int i = 2; i < t.length; i++) {
+                if (t[i] == null || t[i].matches("-?\\d+([.,]\\d+)?[kKmM]?")) {
+                    continue;
+                }
+                UUID found = targetId(t[i]);
+                if (found != null) {
+                    target = found;
+                    break;
+                }
             }
         }
         if (target.equals(self.getUniqueId())) {

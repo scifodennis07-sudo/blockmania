@@ -47,9 +47,17 @@ public final class RoleGui implements Listener {
     private static final int ROLE_SHIFT = -7;
     private static final int SIZE = 54;
 
-    private static final int[] SLOTS_PREV = {10, 11};
+    /** Barra a frecce sotto conferma/annulla (ROLE_NAV.md di Sara, stessa barra di userprofile-26): frecce 38 e 42. */
+    private static final int[] SLOTS_PREV = {38};
     private static final int[] SLOTS_BAR = {12, 13, 14};
-    private static final int[] SLOTS_NEXT = {15, 16};
+    private static final int[] SLOTS_NEXT = {42};
+    /** Campo del numero "N/M" tra le frecce: solo il tooltip, nessuna azione. Gli slot 10, 11, 15 e 16 sono vuoti. */
+    private static final int[] SLOTS_NUM = {39, 40, 41};
+    /** Numero "N/M" = ProfileLists.navText: glifi U+E4A0 / ombra U+E4B0 nel font di default, centro 96, x + (-22). */
+    private static final char NAV = '\ue4a0';
+    private static final char NAV_SH = '\ue4b0';
+    private static final int NAV_CX = 96;
+    private static final int NAV_IMG = -22;
     private static final int[] SLOTS_YES = {28, 29, 30};
     private static final int[] SLOTS_NO = {32, 33, 34};
 
@@ -119,7 +127,24 @@ public final class RoleGui implements Listener {
         }
         g.at(IMG, "&f" + POPUP, FONT_POPUP, ADV);
         g.at(IMG + ROLE_SHIFT, "&f" + (char) (ROLE_BASE + s.index), FONT_ROLES, ADV_ROLE);
+        navText(g, s.index - s.from + 1, s.to - s.from);   // grado N/M nella barra a frecce (R-NAV)
         return g;
+    }
+
+    /** Numero "N/M" centrato nella barra a frecce (copia di ProfileLists.navText). */
+    private void navText(GuiTitle g, int page, int pages) {
+        String plain = page + "/" + pages;
+        StringBuilder n = new StringBuilder();
+        StringBuilder sh = new StringBuilder();
+        for (char ch : plain.toCharArray()) {
+            int o = ch == '/' ? 10 : ch - '0';
+            n.append((char) (NAV + o));
+            sh.append((char) (NAV_SH + o));
+        }
+        int adv = plain.length() * 6;
+        int start = NAV_CX - (adv - 1) / 2;
+        g.at(start + 1 + NAV_IMG, GuiTitle.shadowCode(plugin) + sh, "", adv);
+        g.at(start + NAV_IMG, "&f" + n, "", adv);
     }
 
     private void show(Session s) {
@@ -138,7 +163,6 @@ public final class RoleGui implements Listener {
         if (special) {
             barLore.add(has ? "&7ce l'ha: &asì" : "&7ce l'ha: &cno");
         }
-        barLore.add("&7grado: &f" + (s.index - s.from + 1) + "/" + (s.to - s.from));
         barLore.add("");
         barLore.add("&eusa le frecce per cambiare");
         for (int i : SLOTS_PREV) {
@@ -149,6 +173,9 @@ public final class RoleGui implements Listener {
         }
         for (int i : SLOTS_BAR) {
             h.inventory.setItem(i, pane("&f" + name, barLore));
+        }
+        for (int i : SLOTS_NUM) {
+            h.inventory.setItem(i, pane("&7grado " + (s.index - s.from + 1) + "/" + (s.to - s.from), List.of()));
         }
         for (int i : SLOTS_YES) {
             h.inventory.setItem(i, pane("&aconferma", List.of("&7grado: &f" + name, "&7a: &f" + UserProfilePowers.nameOf(s.target),
