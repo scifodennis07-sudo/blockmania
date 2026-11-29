@@ -93,18 +93,6 @@ public final class StaffTasks implements Listener {
     public record Spec(String id, String label) {
     }
 
-    /** Annullamento da fare al prossimo login del player (era offline allo scadere). */
-    private record Undo(UUID target, String what, String spec, String before) {
-    }
-
-    /**
-     * Modifica per un player OFFLINE (i dati sono nel player: si applica al suo prossimo login). link = azione d'incarico
-     * spuntata con questa modifica ("task|ordine|ramo|indice"), "" se nessuna.
-     */
-    private record Pending(String id, UUID target, String verb, String what, String spec, long amount, UUID by, String byName,
-                           long ts, String link) {
-    }
-
     public static final long CHARGE_MS = 5 * 60 * 1000L;
     public static final String EXPIRED = "annullato per tempo scaduto";
 
@@ -131,10 +119,12 @@ public final class StaffTasks implements Listener {
     private final Map<String, Task> tasks = new LinkedHashMap<>();
     private final List<LogEntry> log = new ArrayList<>();
     private final Map<UUID, Charge> charges = new LinkedHashMap<>();
-    private final List<Undo> undos = new ArrayList<>();
-    private final List<Pending> offline = new ArrayList<>();
+    // le modifiche ai player offline e gli annullamenti per chi e' offline stanno nella coda unica OfflinePdc (in ordine di tempo)
     private final Map<UUID, BossBar> bars = new HashMap<>();
-    /** Valore di prima preso da allows() per l'azione che lo staffer sta per fare: staff -> {indice azione, valore}. */
+    /**
+     * Valore di prima preso da allows() per l'azione che lo staffer sta per fare: staff -> {indice azione, valore, segno nella
+     * coda offline (OfflinePdc.mark) per collegare all'azione solo le voci create da questa modifica}.
+     */
     private final Map<UUID, Object[]> pendingBefore = new HashMap<>();
     private long nextId = 1;
     private BukkitTask timer;
@@ -356,8 +346,6 @@ public final class StaffTasks implements Listener {
         tasks.clear();
         log.clear();
         charges.clear();
-        undos.clear();
-        offline.clear();
         nextId = 1;
         if (!file.exists()) {
             return;
@@ -425,19 +413,32 @@ public final class StaffTasks implements Listener {
                         num(m.get("expiresAt"))));
             }
         }
+        // vecchio formato: coda offline e annullamenti dentro staff-tasks.yml -> coda unica OfflinePdc (stesso ordine)
+        boolean migrated = false;
+        OfflinePdc q = OfflinePdc.get(plugin);
         for (Map<?, ?> m : y.getMapList("offline")) {
             UUID target = uuid(str(m.get("target")));
             if (target != null) {
-                offline.add(new Pending(str(m.get("id")), target, str(m.get("verb")), str(m.get("what")),
-                        str(m.get("spec")).isEmpty() ? null : str(m.get("spec")), num(m.get("amount")), uuid(str(m.get("by"))),
-                        str(m.get("byName")), num(m.get("ts")), str(m.get("link"))));
+                long mark = q.mark();
+                q.addTask(target, str(m.get("verb")), str(m.get("what")), str(m.get("spec")).isEmpty() ? null : str(m.get("spec")),
+                        num(m.get("amount")), uuid(str(m.get("by"))), str(m.get("byName")));
+                if (!str(m.get("link")).isEmpty()) {
+                    q.linkSince(target, mark, str(m.get("link")));
+                }
+                migrated = true;
             }
         }
         for (Map<?, ?> m : y.getMapList("undo")) {
             UUID target = uuid(str(m.get("target")));
             if (target != null) {
-                undos.add(new Undo(target, str(m.get("what")), str(m.get("spec")), str(m.get("before"))));
+                q.addUndo(target, str(m.get("what")), str(m.get("spec")), str(m.get("before")));
+                migrated = true;
             }
+        }
+        if (migrated) {
+            plugin.getLogger().info("staff-tasks.yml: coda offline spostata in offline-queue.yml (coda unica)");
+            q.saveNow();
+            save();
         }
         if (v3) {
             plugin.getLogger().info("staff-tasks.yml: convertito dal formato 3 (" + tasks.size() + " task, ogni step = un ordine)");
@@ -592,32 +593,9 @@ public final class StaffTasks implements Listener {
             ch.add(m);
         }
         y.set("charges", ch);
-        List<Map<String, Object>> un = new ArrayList<>();
-        for (Undo u : undos) {
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("target", u.target().toString());
-            m.put("what", u.what());
-            m.put("spec", nz(u.spec()));
-            m.put("before", u.before());
-            un.add(m);
-        }
-        y.set("undo", un);
-        List<Map<String, Object>> off = new ArrayList<>();
-        for (Pending pe : offline) {
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("id", pe.id());
-            m.put("target", pe.target().toString());
-            m.put("verb", pe.verb());
-            m.put("what", pe.what());
-            m.put("spec", nz(pe.spec()));
-            m.put("amount", pe.amount());
-            m.put("by", pe.by() == null ? "" : pe.by().toString());
-            m.put("byName", nz(pe.byName()));
-            m.put("ts", pe.ts());
-            m.put("link", nz(pe.link()));
-            off.add(m);
-        }
-        y.set("offline", off);
+        // coda offline e annullamenti: in OfflinePdc (offline-queue.yml), qui non si scrivono piu'
+        y.set("undo", null);
+        y.set("offline", null);
         try {
             plugin.getDataFolder().mkdirs();
             y.save(file);
@@ -1053,7 +1031,8 @@ public final class StaffTasks implements Listener {
                 List<Action> fresh = new ArrayList<>();
                 for (int i = 0; i < b.actions().size(); i++) {
                     Action a = b.actions().get(i);
-                    if (a.done() && !dropLinked(c.taskId() + "|" + c.orderId() + "|" + c.branch() + "|" + i)) {
+                    // ancora in coda offline: si tolgono SOLO le voci di questa azione (le altre restano), niente da rimettere
+                    if (a.done() && !OfflinePdc.get(plugin).dropLinked(c.taskId() + "|" + c.orderId() + "|" + c.branch() + "|" + i)) {
                         undoNow.add(a);
                     }
                     fresh.add(new Action(a.verb(), a.what(), a.spec(), a.amount(), a.ruleCode(), a.target(), a.targetName(),
@@ -1098,8 +1077,10 @@ public final class StaffTasks implements Listener {
         int idx = matching(staff.getUniqueId(), v, what, spec, target, amount);
         if (idx >= 0) {
             Player tp = target == null ? null : Bukkit.getPlayer(target);
+            // offline: il valore di prima dai dati salvati con la coda gia' applicata (serve per annullare)
+            String before = tp != null ? read(tp, low(what), spec) : target == null ? "" : readOffline(target, low(what), spec);
             synchronized (this) {
-                pendingBefore.put(staff.getUniqueId(), new Object[]{idx, tp == null ? "" : read(tp, low(what), spec)});
+                pendingBefore.put(staff.getUniqueId(), new Object[]{idx, before, OfflinePdc.get(plugin).mark()});
             }
             return true;
         }
@@ -1149,17 +1130,9 @@ public final class StaffTasks implements Listener {
             for (Action x : acts) {
                 finished &= x.done();
             }
-            if (tp == null && !isSanction(v)) {
-                // player offline: la modifica e' in coda; la collego all'azione per poterla annullare
-                for (int k = offline.size() - 1; k >= 0; k--) {
-                    Pending pe = offline.get(k);
-                    if (pe.target().equals(target) && pe.link().isEmpty() && staff.getUniqueId().equals(pe.by())
-                            && pe.verb().equals(v) && pe.what().equals(low(what))) {
-                        offline.set(k, new Pending(pe.id(), pe.target(), pe.verb(), pe.what(), pe.spec(), pe.amount(), pe.by(),
-                                pe.byName(), pe.ts(), c.taskId() + "|" + c.orderId() + "|" + c.branch() + "|" + idx));
-                        break;
-                    }
-                }
+            if (tp == null && !isSanction(v) && target != null && pb != null && pb.length > 2) {
+                // player offline: collego all'azione SOLO le voci della coda create da questa modifica (dopo il segno di allows)
+                OfflinePdc.get(plugin).linkSince(target, (Long) pb[2], c.taskId() + "|" + c.orderId() + "|" + c.branch() + "|" + idx);
             }
             addLog(c.taskId(), c.orderId(), "AZIONE", staff, describe(did));
             save();
@@ -1302,50 +1275,7 @@ public final class StaffTasks implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         Player p = event.getPlayer();
         UUID id = p.getUniqueId();
-        List<Pending> edits = new ArrayList<>();
-        synchronized (this) {
-            for (java.util.Iterator<Pending> it = offline.iterator(); it.hasNext(); ) {
-                Pending pe = it.next();
-                if (pe.target().equals(id)) {
-                    edits.add(pe);
-                    it.remove();
-                }
-            }
-        }
-        if (!edits.isEmpty()) {
-            // le modifiche fatte mentre era offline, un attimo dopo il join (prima degli annullamenti)
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                applyPending(p, edits);
-            }, 10L);
-        }
-        List<Undo> mine = new ArrayList<>();
-        synchronized (this) {
-            for (java.util.Iterator<Undo> it = undos.iterator(); it.hasNext(); ) {
-                Undo u = it.next();
-                if (u.target().equals(id)) {
-                    mine.add(u);
-                    it.remove();
-                }
-            }
-        }
-        if (!mine.isEmpty()) {
-            // un attimo dopo il join, quando i dati del player sono pronti
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                for (Undo u : mine) {
-                    if (p.isOnline()) {
-                        write(p, u.what(), u.spec(), u.before());
-                    } else {
-                        synchronized (this) {
-                            undos.add(u);
-                        }
-                    }
-                }
-                synchronized (this) {
-                    save();
-                }
-                movement(id, "Azioni staff annullate (" + EXPIRED + ")");
-            }, 20L);
-        }
+        // modifiche offline, reset e annullamenti: li applica OfflinePdc al login, tutti in ordine di tempo
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (p.isOnline() && chargeOf(id) != null) {
                 showBar(p);
@@ -1378,53 +1308,118 @@ public final class StaffTasks implements Listener {
         if (tp != null) {
             return applyLive(by, tp, v, w, spec == null || spec.isBlank() ? null : low(spec), (int) Math.max(0, Math.min(Integer.MAX_VALUE, amount)));
         }
-        Pending pe = new Pending(UUID.randomUUID().toString().substring(0, 8), target, v, w,
-                spec == null || spec.isBlank() ? null : low(spec), v.equals("reset") ? 0 : amount,
-                by instanceof Player bp ? bp.getUniqueId() : null, by == null ? "console" : by.getName(), System.currentTimeMillis(), "");
-        synchronized (this) {
-            offline.add(pe);
-            save();
+        String sp = spec == null || spec.isBlank() ? null : low(spec);
+        long am = v.equals("reset") ? 0 : amount;
+        String byName = by == null ? "console" : by.getName();
+        if (w.equals("mine") || w.equals("upgrade") || w.equals("ricompense")) {
+            // valori nel PDC: si calcola il risultato sui dati salvati (coda compresa) e si scrive come valore assoluto,
+            // nella stessa coda e nello stesso ordine delle modifiche fatte dal profilo
+            String err = applyOffline(target, v, w, sp, (int) Math.max(0, Math.min(Integer.MAX_VALUE, am)));
+            if (err != null) {
+                return err;
+            }
+        } else {
+            OfflinePdc.get(plugin).addTask(target, v, w, sp, am, by instanceof Player bp ? bp.getUniqueId() : null, byName);
         }
-        String desc = describe(newAction(v, w, pe.spec(), pe.amount(), null, target, playerName(target)));
-        movement(target, "In attesa del login (offline): " + desc + " (da " + pe.byName() + ")");
-        log("modifica offline in coda: " + desc + " (da " + pe.byName() + ")");
+        String desc = describe(newAction(v, w, sp, am, null, target, playerName(target)));
+        movement(target, "In attesa del login (offline): " + desc + " (da " + byName + ")");
+        log("modifica offline in coda: " + desc + " (da " + byName + ")");
         return null;
     }
 
-    /** Modifiche in coda per il player (per la lore: "in attesa del login"). */
-    public synchronized List<String> pendingOffline(UUID target) {
-        List<String> out = new ArrayList<>();
-        for (Pending pe : offline) {
-            if (pe.target().equals(target)) {
-                out.add(describe(newAction(pe.verb(), pe.what(), pe.spec(), pe.amount(), null, target, playerName(target))));
+    /** mine / upgrade / ricompense su un player offline: nuovo valore calcolato sui dati salvati e messo in coda. */
+    private String applyOffline(UUID target, String v, String w, String spec, int n) {
+        OfflinePdc q = OfflinePdc.get(plugin);
+        switch (w) {
+            case "mine" -> {
+                int cur = Math.max(1, q.getInt(target, "mine"));
+                int next = v.equals("set") ? Math.max(1, n) : v.equals("reset") ? 1 : Math.max(1, next(v, cur, n, Integer.MAX_VALUE));
+                setMineOffline(target, next);
             }
+            case "upgrade" -> {
+                UpgradeManager up = plugin.getUpgrades();
+                List<String> chosen = new ArrayList<>();
+                boolean all = spec == null || spec.equals("all");
+                for (String id : up.ids()) {
+                    if (all || id.equals(spec)) {
+                        chosen.add(id);
+                    }
+                }
+                if (chosen.isEmpty()) {
+                    return "potenziamento sconosciuto: " + spec;
+                }
+                for (String id : chosen) {
+                    up.setLevelAdmin(target, id, next(v, up.getLevel(target, id), n, up.maxLevel(id)));
+                }
+            }
+            default -> {
+                Rewards rw = plugin.getRewards();
+                if (rw == null || spec == null || rewardLabel(spec) == null) {
+                    return "ricompensa sconosciuta: " + spec;
+                }
+                rw.setReached(target, spec, next(v, rw.reached(target, spec), n, rw.staffMaxLevel(spec)));
+            }
+        }
+        return null;
+    }
+
+    /** Come AmmoManager.setMine (mine_max non scende mai) su un player offline. */
+    private void setMineOffline(UUID target, int value) {
+        OfflinePdc q = OfflinePdc.get(plugin);
+        q.setInt(target, "mine", Math.max(1, value));
+        if (value > q.getInt(target, "mine_max")) {
+            q.setInt(target, "mine_max", value);
+        }
+    }
+
+    /** Modifiche in coda per il player (per la lore: "in attesa del login"). */
+    public List<String> pendingOffline(UUID target) {
+        return pendingOffline(target, (String[]) null);
+    }
+
+    /** Come sopra, solo per queste cose (es. "stamina", "stamina_mode"); null = tutte. */
+    public List<String> pendingOffline(UUID target, String... whats) {
+        List<String> out = new ArrayList<>();
+        List<String> only = whats == null ? null : List.of(whats);
+        for (Map<String, Object> op : OfflinePdc.get(plugin).queuedTasks(target)) {
+            String w = str(op.get("what"));
+            if (only != null && !only.contains(w)) {
+                continue;
+            }
+            String sp = str(op.get("spec"));
+            out.add(describe(newAction(str(op.get("verb")), w, sp.isEmpty() ? null : sp, num(op.get("amount")), null, target,
+                    playerName(target))));
         }
         return out;
     }
 
-    private void applyPending(Player p, List<Pending> edits) {
-        if (!p.isOnline()) {
-            synchronized (this) {
-                offline.addAll(edits);
-            }
+    /** Un comando della coda offline, applicato al login da OfflinePdc (al suo posto nell'ordine). */
+    void applyQueued(Player p, Map<String, Object> op) {
+        String what = str(op.get("what"));
+        String spec = str(op.get("spec")).isEmpty() ? null : str(op.get("spec"));
+        String verb = str(op.get("verb"));
+        long amount = num(op.get("amount"));
+        String link = str(op.get("link"));
+        String before = read(p, what, spec);
+        String err = applyLive(null, p, verb, what, spec, (int) Math.max(0, Math.min(Integer.MAX_VALUE, amount)));
+        if (err != null) {
+            log("modifica offline per " + p.getName() + " non applicata: " + err);
             return;
         }
-        for (Pending pe : edits) {
-            String before = read(p, pe.what(), pe.spec());
-            String err = applyLive(null, p, pe.verb(), pe.what(), pe.spec(), (int) Math.max(0, Math.min(Integer.MAX_VALUE, pe.amount())));
-            if (err != null) {
-                log("modifica offline per " + p.getName() + " non applicata: " + err);
-                continue;
-            }
-            movement(p.getUniqueId(), "Applicata al login: " + describe(newAction(pe.verb(), pe.what(), pe.spec(), pe.amount(), null,
-                    p.getUniqueId(), p.getName())) + " (da " + pe.byName() + ")");
-            if (!pe.link().isEmpty()) {
-                setBefore(pe.link(), before);
+        movement(p.getUniqueId(), "Applicata al login: " + describe(newAction(verb, what, spec, amount, null,
+                p.getUniqueId(), p.getName())) + " (da " + str(op.get("byName")) + ")");
+        if (!link.isEmpty()) {
+            synchronized (this) {
+                setBefore(link, before);
+                save();
             }
         }
-        synchronized (this) {
-            save();
-        }
+    }
+
+    /** Annullamento in coda (azione d'incarico annullata mentre il player era offline), applicato al login da OfflinePdc. */
+    void applyUndo(Player p, String what, String spec, String before) {
+        write(p, what, spec == null || spec.isEmpty() ? null : spec, before);
+        movement(p.getUniqueId(), "Azione staff annullata (" + EXPIRED + "): " + what);
     }
 
     /** Se l'azione d'incarico collegata e' ancora spuntata, le salva il valore di prima (per l'annullamento). */
@@ -1449,17 +1444,6 @@ public final class StaffTasks implements Listener {
         acts.set(i, new Action(a.verb(), a.what(), a.spec(), a.amount(), a.ruleCode(), a.target(), a.targetName(), a.targetUid(),
                 true, a.doneBy(), a.doneAt(), before));
         replaceBranch(t, o, b, new Branch(br.condition(), List.copyOf(acts), br.nothing()));
-    }
-
-    /** Toglie dalla coda offline la modifica collegata all'azione (annullamento prima del login). true se c'era. */
-    private synchronized boolean dropLinked(String link) {
-        for (java.util.Iterator<Pending> it = offline.iterator(); it.hasNext(); ) {
-            if (link.equals(it.next().link())) {
-                it.remove();
-                return true;
-            }
-        }
-        return false;
     }
 
     /** dai / togli / setta / azzera con i metodi interni (come /adminmania e il profilo player). null = ok. */
@@ -1597,10 +1581,109 @@ public final class StaffTasks implements Listener {
                 plugin.getMovements().record(a.target(), MovementLog.Type.STAFF, "Annullato (" + EXPIRED + "): " + describe(a));
             }
         } else {
-            synchronized (this) {
-                undos.add(new Undo(a.target(), low(a.what()), a.spec(), a.before()));
+            // offline: valore di prima in coda, al suo posto nell'ordine (le altre voci della coda non si toccano).
+            // miniere / potenziamenti / ricompense come valore assoluto, cosi' il profilo lo vede subito
+            String w = low(a.what());
+            if (w.equals("mine") || w.equals("upgrade") || w.equals("ricompense")) {
+                writeOffline(a.target(), w, a.before());
+            } else {
+                OfflinePdc.get(plugin).addUndo(a.target(), w, a.spec(), a.before());
+            }
+            if (plugin.getMovements() != null) {
+                plugin.getMovements().record(a.target(), MovementLog.Type.STAFF, "Annullato (" + EXPIRED + ", al prossimo accesso): "
+                        + describe(a));
             }
         }
+    }
+
+    private static Map<String, String> parseBefore(String before) {
+        Map<String, String> m = new LinkedHashMap<>();
+        for (String part : before.split(";")) {
+            int k = part.indexOf('=');
+            if (k > 0) {
+                m.put(part.substring(0, k), part.substring(k + 1));
+            }
+        }
+        return m;
+    }
+
+    /** Valore di prima di mine / upgrade / ricompense rimesso su un player offline (coda OfflinePdc). */
+    private void writeOffline(UUID target, String what, String before) {
+        Map<String, String> m = parseBefore(before);
+        switch (what) {
+            case "mine" -> setMineOffline(target, Math.max(1, (int) num(m.get("_"))));
+            case "upgrade" -> {
+                for (Map.Entry<String, String> e : m.entrySet()) {
+                    plugin.getUpgrades().setLevelAdmin(target, e.getKey(), (int) num(e.getValue()));
+                }
+            }
+            case "ricompense" -> {
+                if (plugin.getRewards() != null) {
+                    for (Map.Entry<String, String> e : m.entrySet()) {
+                        plugin.getRewards().setReached(target, e.getKey(), (int) num(e.getValue()));
+                    }
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    /**
+     * Valore attuale di un player OFFLINE (dati salvati con la coda gia' applicata), stesso formato di read. La stamina offline
+     * non si conosce: "" (niente da rimettere).
+     */
+    private String readOffline(UUID target, String what, String spec) {
+        Map<String, String> m = new LinkedHashMap<>();
+        PlayerCounters pc = plugin.getCounters();
+        OfflinePdc q = OfflinePdc.get(plugin);
+        switch (what) {
+            case "coin", "blockcoin", "blockshell", "power" -> {
+                if (pc != null) {
+                    PlayerCounters.Item it = switch (what) {
+                        case "coin" -> PlayerCounters.Item.COIN;
+                        case "blockcoin" -> PlayerCounters.Item.BLOCKCOIN;
+                        case "blockshell" -> PlayerCounters.Item.BLOCKSHELL;
+                        default -> PlayerCounters.Item.POWER_CHARGES;
+                    };
+                    m.put("_", String.valueOf(pc.value(target, it)));
+                }
+            }
+            case "mine" -> m.put("_", String.valueOf(Math.max(1, q.getInt(target, "mine"))));
+            case "ball" -> {
+                if (pc != null) {
+                    for (String t : plugin.getAmmo().types()) {
+                        String bt = t.toLowerCase(Locale.ROOT);
+                        if (spec == null || spec.equals("all") || spec.equals(bt)) {
+                            try {
+                                m.put(bt, String.valueOf(pc.value(target, PlayerCounters.Item.valueOf(bt.toUpperCase(Locale.ROOT)))));
+                            } catch (IllegalArgumentException ignored) {
+                                // tipo di palla senza contatore nel profilo
+                            }
+                        }
+                    }
+                }
+            }
+            case "upgrade" -> {
+                for (String id : plugin.getUpgrades().ids()) {
+                    if (spec == null || spec.equals("all") || spec.equals(id)) {
+                        m.put(id, String.valueOf(plugin.getUpgrades().getLevel(target, id)));
+                    }
+                }
+            }
+            case "ricompense" -> {
+                if (spec != null && plugin.getRewards() != null) {
+                    m.put(spec, String.valueOf(plugin.getRewards().reached(target, spec)));
+                }
+            }
+            default -> {
+            }
+        }
+        List<String> parts = new ArrayList<>();
+        for (Map.Entry<String, String> e : m.entrySet()) {
+            parts.add(e.getKey() + "=" + e.getValue());
+        }
+        return String.join(";", parts);
     }
 
     /** Valore attuale come "chiave=valore;..." (piu' chiavi per ball/upgrade "all"). */

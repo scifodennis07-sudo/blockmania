@@ -320,10 +320,12 @@ public final class TicketStaffGui implements Listener {
         }
         put(h, S_BAR, pane(unreadFirst != null ? "&eil tuo carico" : "&fil tuo carico", barLore), barClick);
         put(h, S_INFO, pane("&6info", List.of(
-                "&7prendi: &frispondi o shift + click",
+                "&7prendi: &frispondi al ticket",
                 "&7massimo: &f" + limit + " ticket a testa",
                 "&7chiusura auto: &f" + tk().autoCloseHoursValue() + "h dopo il messaggio",
-                "&7voto: &fentro " + tk().rateHoursValue() + "h, poi 5 stelle")), null);
+                "&7voto: &fentro " + tk().rateHoursValue() + "h, poi 5 stelle",
+                "",
+                "&eshift + click su un ticket per prenderlo")), null);   // riga gialla = istruzione: diventa icona
         put(h, S_OPEN, pane("&aticket aperti", List.of(
                 "&7aperti: &f" + open,
                 "&7da prendere: " + (free > 0 ? "&e" : "&f") + free,
@@ -608,7 +610,7 @@ public final class TicketStaffGui implements Listener {
         };
         Runnable right = () -> {
             if (plugin.getUserProfile() != null && owner != null) {
-                plugin.getUserProfile().open(p, owner);
+                plugin.getUserProfile().open(p, owner, self);   // la X del profilo torna a questa lista
             } else {
                 deny(p, "il profilo del giocatore non e' disponibile.");
             }
@@ -794,9 +796,14 @@ public final class TicketStaffGui implements Listener {
         navText(g, pg + 1, pages);   // sempre, anche 1/1
         h.inventory = Bukkit.createInventory(h, SIZE, g.build());
         // sfondo dei popup aperti dalla lista (conferma prendi): schermata TICKET + pannello lista (advance reale, testi esclusi)
+        // sfondo dei popup aperti dalla lista (conferma prendi): schermata TICKET + pannello lista con il nome del filtro e
+        // il numero pagina (cursore reale: testi +7)
+        String barLabel = filters.get(fi).label();
         h.under = u -> {
             background(u);
             u.at(-15, "&f" + L_IMAGE, L_FONT, L_ADV + 7);
+            smallText(u, barLabel, L_BAR_FONT, L_BAR_CX + 7, L_BAR_MAX);
+            navText(u, pg + 1, pages, "", L_NAV, L_NAV_SH, L_NAV_CX, 7);
         };
 
         put(h, L_X, pane("&cindietro", List.of()), () -> {
@@ -931,10 +938,8 @@ public final class TicketStaffGui implements Listener {
         for (Player o : Bukkit.getOnlinePlayers()) {
             out.put(o.getName(), o.getUniqueId());
         }
-        for (OfflinePlayer o : Bukkit.getOfflinePlayers()) {
-            if (o.getName() != null && !o.getName().isEmpty()) {
-                out.putIfAbsent(o.getName(), o.getUniqueId());
-            }
+        for (Map.Entry<String, UUID> e : offlineNames().entrySet()) {
+            out.putIfAbsent(e.getKey(), e.getValue());
         }
         for (Tickets.StaffTicket v : tk().staffTickets(null)) {
             putName(out, v.ownerName(), v.owner());
@@ -948,6 +953,25 @@ public final class TicketStaffGui implements Listener {
         }
         out.remove("sistema");
         return out;
+    }
+
+    /** Nomi dei player offline: si rileggono al massimo ogni 10 minuti (getOfflinePlayers su server grandi e' lento). */
+    private Map<String, UUID> offlineCache = Map.of();
+    private long offlineCacheAt;
+
+    private Map<String, UUID> offlineNames() {
+        long now = System.currentTimeMillis();
+        if (now - offlineCacheAt > 600_000L) {
+            Map<String, UUID> m = new HashMap<>();
+            for (OfflinePlayer o : Bukkit.getOfflinePlayers()) {
+                if (o.getName() != null && !o.getName().isEmpty()) {
+                    m.put(o.getName(), o.getUniqueId());
+                }
+            }
+            offlineCache = m;
+            offlineCacheAt = now;
+        }
+        return offlineCache;
     }
 
     private static void putName(Map<String, UUID> out, String name, UUID id) {

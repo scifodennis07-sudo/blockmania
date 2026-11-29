@@ -115,12 +115,18 @@ public final class PlayerCounters implements Listener {
         return p + "." + it.name().toLowerCase(Locale.ROOT) + "." + field;
     }
 
+    /**
+     * Valore del contatore. Offline: quello salvato all'uscita con sopra i comandi in coda (coda offline unica, OfflinePdc),
+     * cosi' il profilo mostra il valore che il player avra' al login (dopo un reset in coda si parte da 0).
+     */
     public int value(UUID p, Item it) {
         Player pl = online(p);
         if (pl != null) {
             return liveValue(pl, it);
         }
-        return snap.getInt(sk(p, it, "value"), 0);
+        int base = snap.getInt(sk(p, it, "value"), 0);
+        String[] w = StaffTasks.itemWhatOf(it);
+        return OfflinePdc.get(plugin).projectCounter(p, w[0], w[1], base, max(p, it));
     }
 
     public int max(UUID p, Item it) {

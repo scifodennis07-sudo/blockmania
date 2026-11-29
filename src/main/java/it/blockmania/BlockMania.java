@@ -121,6 +121,8 @@ public final class BlockMania extends JavaPlugin {
         staffDiscipline = new StaffDiscipline(this);
         staffDiscipline.load();
         staffDiscipline.start();
+        // coda UNICA delle modifiche ai player offline (profili, /adminmania, task, reset): prima di chi la usa
+        OfflinePdc.get(this);
         staffTasks = new StaffTasks(this);
         staffTasks.load();
         // incarichi: bossbar e scadenze ogni secondo, annullamenti al login
@@ -495,6 +497,7 @@ public final class BlockMania extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        OfflinePdc.get(this).saveNow();   // coda offline: niente modifiche perse allo spegnimento
         if (mineTemplates != null) {
             mineTemplates.stop();
         }

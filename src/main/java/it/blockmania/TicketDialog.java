@@ -86,10 +86,19 @@ public final class TicketDialog {
 
     /** staff = true usa la grafica STAFF, altrimenti PLAYER (lucchetto e stelle). */
     public static void open(Player p, List<Link> links, Runnable onCancel, boolean staff) {
+        open(p, links, onCancel, staff, null);
+    }
+
+    /**
+     * cancelCommand (es. "/ticket linkannulla 12 0 0"): annulla e pulsante vanilla eseguono questo comando invece della
+     * callback. Le callback di Paper spariscono con /reload o riavvio e scadono: col comando non si resta mai bloccati
+     * (ESC e' disattivato). null = callback onCancel come prima.
+     */
+    public static void open(Player p, List<Link> links, Runnable onCancel, boolean staff, String cancelCommand) {
         if (p == null || !p.isOnline()) return;
         JavaPlugin pl = JavaPlugin.getProvidingPlugin(TicketDialog.class);
         try {
-            openDialog(p, links, onCancel, staff);
+            openDialog(p, links, onCancel, staff, cancelCommand);
         } catch (Throwable ex) {
             pl.getLogger().warning("[TicketDialog] Dialog non mostrato a " + p.getName() + ": " + ex);
             ex.printStackTrace();
@@ -146,7 +155,7 @@ public final class TicketDialog {
                 ClickCallback.Options.builder().build()); // 1 uso, durata di default (12h)
     }
 
-    private static void openDialog(Player p, List<Link> links, Runnable onCancel, boolean staff) {
+    private static void openDialog(Player p, List<Link> links, Runnable onCancel, boolean staff, String cancelCommand) {
         List<Link> ok = new ArrayList<>();
         if (links != null) {
             for (Link l : links) {
@@ -165,7 +174,7 @@ public final class TicketDialog {
             return;
         }
 
-        ClickEvent cancel = cancelEvent(onCancel);
+        ClickEvent cancel = cancelCommand != null ? ClickEvent.runCommand(cancelCommand) : cancelEvent(onCancel);
         ClickEvent openFirst = ClickEvent.openUrl(ok.get(0).url());
 
         // zona grigia: 3 righe (indici 3,4,5 rispetto alla riga del glifo)
@@ -212,16 +221,19 @@ public final class TicketDialog {
         }
 
         // pulsante vanilla minimo (footer): quasi invisibile, exit action (ESC disattivato, si usa l'annulla disegnato)
-        ActionButton exit = ActionButton.create(
-                Component.empty(),
-                null,
-                1,
-                DialogAction.customClick(
+        DialogAction exitAction = cancelCommand != null
+                ? DialogAction.staticAction(ClickEvent.runCommand(cancelCommand))   // sopravvive a /reload e riavvio
+                : DialogAction.customClick(
                         (view, audience) -> {
                             audience.closeDialog();
                             run(onCancel);
                         },
-                        ClickCallback.Options.builder().build()));
+                        ClickCallback.Options.builder().build());
+        ActionButton exit = ActionButton.create(
+                Component.empty(),
+                null,
+                1,
+                exitAction);
 
         Dialog dialog = Dialog.create(b -> b.empty()
                 .base(DialogBase.builder(Component.empty())

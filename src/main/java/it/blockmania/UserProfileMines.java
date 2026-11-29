@@ -243,8 +243,8 @@ public final class UserProfileMines implements Listener {
         int pages = pageCount();
         holder.page = Math.max(0, Math.min(holder.page, pages - 1));
         String[] general = {
-                "%coin%", String.valueOf(counter(target, "coin")),
-                "%blockcoin%", String.valueOf(counter(target, "blockcoin")),
+                "%coin%", String.valueOf(plugin.getCounters() != null ? plugin.getCounters().value(target, PlayerCounters.Item.COIN) : counter(target, "coin")),
+                "%blockcoin%", String.valueOf(plugin.getCounters() != null ? plugin.getCounters().value(target, PlayerCounters.Item.BLOCKCOIN) : counter(target, "blockcoin")),
                 "%mine%", String.valueOf(owned(target)),
                 "%page%", String.valueOf(holder.page + 1),
                 "%pages%", String.valueOf(pages)
@@ -517,11 +517,14 @@ public final class UserProfileMines implements Listener {
                 }
             }
             case "reset" -> ask(staff, target, holder, "Togliere tutte le miniere a " + nameOf(target) + "?", () -> {
+                // controllo fallito dopo CONFERMA: si chiude la conferma e si torna alle miniere (il messaggio l'ha gia' dato il controllo)
                 if (!authorize(staff, target, "reset")) {
+                    render(staff, target, holder.page, holder.onBack, false);
                     return;
                 }
                 StaffTasks st = plugin.getStaffTasks();
                 if (st != null && !st.allowsMine(staff, target, owned(target), 1)) {
+                    render(staff, target, holder.page, holder.onBack, false);
                     return;
                 }
                 resetAll(target);
@@ -571,10 +574,12 @@ public final class UserProfileMines implements Listener {
                     return;
                 }
                 if (!authorize(staff, target, "remove")) {
+                    render(staff, target, holder.page, holder.onBack, false);
                     return;
                 }
                 StaffTasks st = plugin.getStaffTasks();
                 if (st != null && !st.allowsMine(staff, target, mine, Math.max(1, mine - 1))) {
+                    render(staff, target, holder.page, holder.onBack, false);
                     return;
                 }
                 removeLast(target, mine);

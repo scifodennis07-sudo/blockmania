@@ -771,6 +771,16 @@ public final class UserProfileGui implements Listener {
             lore.add("&7modalità: &f" + pw.mode(tp));
         } else {
             lore.add(OFF_EDIT);   // la stamina sta nel player: offline si modifica al suo prossimo accesso
+            // offline la stamina non si conosce: si mostrano il reset e i comandi gia' in coda (per non ripeterli)
+            if (OfflinePdc.get(plugin).resetQueued(target)) {
+                lore.add("&7reset: &fin coda (stamina di partenza)");
+            }
+            StaffTasks st = plugin.getStaffTasks();
+            if (st != null) {
+                for (String q : st.pendingOffline(target, "stamina", "stamina_mode")) {
+                    lore.add("&7in coda: &f" + q);
+                }
+            }
         }
         lore.add("");
         lore.add("&eclicca per i comandi");

@@ -4,18 +4,11 @@ import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
-import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -27,7 +20,9 @@ import java.util.UUID;
  * livelli ritirati, potenziamenti, stamina e attacco potenziato, tutorial visto, scelte, contatori sparati...),
  * le sue copie personali delle miniere e lo snapshot dei contatori.
  * Offline: i dati sul giocatore (PDC) non si possono toccare senza che sia connesso, quindi si azzerano subito i file
- * (copie miniere, snapshot contatori) e il resto viene messo in coda (pending-resets.yml) e fatto al suo prossimo ingresso.
+ * (copie miniere, snapshot contatori) e il resto va nella coda offline unica (OfflinePdc) come "momento zero": al login
+ * si applica al suo posto, nell'ordine in cui lo staff ha fatto le cose (le modifiche fatte dopo il reset restano).
+ * Finche' il reset e' in coda il profilo mostra i valori di partenza.
  *
  * Si tocca solo cio' che appartiene a quel giocatore: nessun mondo, nessun file di altri. Va chiamato dal thread principale.
  */
@@ -37,11 +32,9 @@ public final class PlayerReset implements Listener {
     private static final Set<String> KEEP = Set.of("limits_off", "mine_return");
 
     private final BlockMania plugin;
-    private final File pendingFile;
 
     public PlayerReset(BlockMania plugin) {
         this.plugin = plugin;
-        this.pendingFile = new File(plugin.getDataFolder(), "pending-resets.yml");
         Bukkit.getPluginManager().registerEvents(this, plugin);
     }
 
@@ -86,8 +79,8 @@ public final class PlayerReset implements Listener {
                 skipped.add("dati del giocatore (" + e.getMessage() + ")");
             }
         } else {
-            addPending(target);
-            skipped.add("dati sul giocatore (offline: verranno azzerati al prossimo ingresso)");
+            OfflinePdc.get(plugin).addReset(target, by == null ? "console" : by.getName());
+            skipped.add("dati sul giocatore (offline: verranno azzerati al prossimo ingresso, prima delle modifiche fatte dopo)");
         }
 
         String name = nameOf(target, online);
@@ -104,6 +97,11 @@ public final class PlayerReset implements Listener {
     }
 
     // ------------------------------------------------------------------ online
+
+    /** Reset in coda applicato al login (OfflinePdc): toglie i valori, la grafica la ridisegna chi applica la coda. */
+    int wipe(Player p) {
+        return wipeOnline(p);
+    }
 
     /** Toglie dal giocatore ogni valore salvato dal plugin (tranne i flag staff) e ridisegna cio' che dipende da loro. */
     private int wipeOnline(Player p) {
@@ -129,63 +127,6 @@ public final class PlayerReset implements Listener {
             plugin.getLogger().warning("Reset: aggiornamento grafica di " + p.getName() + ": " + e.getMessage());
         }
         return remove.size();
-    }
-
-    // ------------------------------------------------------------------ in coda per chi e' offline
-
-    private synchronized void addPending(UUID id) {
-        YamlConfiguration y = YamlConfiguration.loadConfiguration(pendingFile);
-        Set<String> all = new HashSet<>(y.getStringList("pending"));
-        if (all.add(id.toString())) {
-            y.set("pending", new ArrayList<>(all));
-            savePending(y);
-        }
-    }
-
-    private synchronized boolean takePending(UUID id) {
-        if (!pendingFile.isFile()) {
-            return false;
-        }
-        YamlConfiguration y = YamlConfiguration.loadConfiguration(pendingFile);
-        List<String> list = new ArrayList<>(y.getStringList("pending"));
-        if (!list.remove(id.toString())) {
-            return false;
-        }
-        y.set("pending", list);
-        savePending(y);
-        return true;
-    }
-
-    private void savePending(YamlConfiguration y) {
-        try {
-            plugin.getDataFolder().mkdirs();
-            y.save(pendingFile);
-        } catch (IOException e) {
-            plugin.getLogger().warning("pending-resets.yml: " + e.getMessage());
-        }
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onJoin(PlayerJoinEvent event) {
-        UUID id = event.getPlayer().getUniqueId();
-        if (!takePending(id)) {
-            return;
-        }
-        Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            Player p = Bukkit.getPlayer(id);
-            if (p == null) {
-                addPending(id); // e' uscito prima: resta in coda
-                return;
-            }
-            try {
-                int n = wipeOnline(p);
-                plugin.getCounters().forget(id);
-                plugin.getLogger().info("Reset in sospeso applicato a " + p.getName() + " (" + n + " valori).");
-            } catch (RuntimeException e) {
-                plugin.getLogger().warning("Reset in sospeso di " + p.getName() + " fallito: " + e.getMessage());
-                addPending(id);
-            }
-        }, 10L);
     }
 
     private static String nameOf(UUID id, Player online) {

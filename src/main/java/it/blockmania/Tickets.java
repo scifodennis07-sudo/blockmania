@@ -26,6 +26,7 @@ import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.PrepareAnvilEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
@@ -2089,9 +2090,11 @@ public final class Tickets implements Listener {
             UserProfilePowers.invVariant(u, UserProfilePowers.INV_NONE);   // ticket-3 e' a tutta altezza
         };
         hideInventory(p);
+        confirmOpen.add(id);
         switching.add(id);
         try {
             plugin.getProfileUi().confirmOver(p, text, under, () -> {
+                confirmOpen.remove(id);
                 if (what.equals("close")) {
                     if (t.open) {
                         closeTicket(t, p, p.getName(), false);
@@ -2101,6 +2104,7 @@ public final class Tickets implements Listener {
                 }
                 openChat(p, t.id, 0);
             }, () -> {
+                confirmOpen.remove(id);
                 openChat(p, t.id, scroll);
             });
         } finally {
@@ -2664,8 +2668,9 @@ public final class Tickets implements Listener {
                 // scatto col mondo visibile in mezzo). "annulla" riporta alla lista dei link
                 Bukkit.getScheduler().runTask(plugin, () -> {
                     p.closeInventory();
+                    // annulla = comando (non una callback): funziona anche dopo un /reload o un riavvio del plugin
                     TicketDialog.open(p, List.of(new TicketDialog.Link(url.replaceFirst("^https?://", ""), url)),
-                            () -> openLinks(p, t, pg, fl), isStaff(p));
+                            () -> openLinks(p, t, pg, fl), isStaff(p), "/ticket linkannulla " + t.id + " " + pg + " " + fl);
                 });
             }
         } else if (action.equals("write")) {
@@ -2746,6 +2751,13 @@ public final class Tickets implements Listener {
             return;
         }
         UUID id = p.getUniqueId();
+        if (hidden.containsKey(id) && plugin.isEnabled()) {
+            // rete di sicurezza: qualunque chiusura (anche della conferma di UserProfilePowers sopra la chat, 40 ESC, morte,
+            // teleport, GUI di un altro plugin). 2 tick dopo, se non c'e' piu' una GUI ticket che nasconde l'inventario, si ridà.
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                ensureRestored(p);
+            }, 2L);
+        }
         AnvilSession s = anvils.get(id);
         if (s != null && event.getView().getTopInventory() == s.view.getTopInventory()) {
             event.getView().setItem(0, null);
@@ -2778,6 +2790,51 @@ public final class Tickets implements Listener {
         }
         if (event.getInventory().getHolder() instanceof Holder h && hidesInventory(h.kind)) {
             restoreInventory(p);
+        }
+    }
+
+    /**
+     * Inventario nascosto senza una GUI ticket che lo giustifichi: si ridà. Resta nascosto solo con una GUI ticket a tutta
+     * altezza aperta (chat e popup sopra la chat) o con la conferma chiudi/stelle aperta (confirmOpen, anche riaperta dopo ESC).
+     */
+    private void ensureRestored(Player p) {
+        UUID id = p.getUniqueId();
+        if (!p.isOnline() || !hidden.containsKey(id) || anvils.containsKey(id)) {
+            return;
+        }
+        Inventory top = p.getOpenInventory().getTopInventory();
+        if (top.getHolder() instanceof Holder h && hidesInventory(h.kind)) {
+            return;
+        }
+        if (confirmOpen.contains(id) && top.getType() != InventoryType.CRAFTING) {
+            return;
+        }
+        confirmOpen.remove(id);
+        restoreInventory(p);
+    }
+
+    /** Player con la conferma chiudi/stelle aperta sopra la chat (inventario nascosto apposta). */
+    private final Set<UUID> confirmOpen = new HashSet<>();
+
+    /**
+     * Morte con l'inventario nascosto (chat ticket aperta): gli oggetti tornano subito e, senza keepInventory, finiscono nei
+     * drop come in una morte normale (prima non cadevano e tornavano dopo il respawn).
+     */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onDeath(PlayerDeathEvent event) {
+        Player p = event.getEntity();
+        UUID id = p.getUniqueId();
+        if (!hidden.containsKey(id) && !new File(invFolder, id + ".yml").exists()) {
+            return;
+        }
+        confirmOpen.remove(id);
+        restoreInventory(p);
+        if (!event.getKeepInventory()) {
+            for (ItemStack it : p.getInventory().getStorageContents()) {
+                if (it != null && !it.getType().isAir()) {
+                    event.getDrops().add(it.clone());
+                }
+            }
         }
     }
 
@@ -2824,6 +2881,7 @@ public final class Tickets implements Listener {
         chatBack.remove(id);
         listSearch.remove(id);
         linkSearch.remove(id);
+        confirmOpen.remove(id);
     }
 
     // ------------------------------------------------------------------
@@ -2839,6 +2897,18 @@ public final class Tickets implements Listener {
         if (!p.hasPermission("blockmania.use")) {
             return true;
         }
+        if (args.length >= 1 && args[0].equalsIgnoreCase("linkannulla")) {
+            // "annulla" del Dialog dei link (TicketDialog): chiude il Dialog e torna alla lista dei link (pagina e filtro)
+            p.closeDialog();
+            int tid = args.length > 1 ? parseOr(args[1], -1) : -1;
+            Ticket t = tickets.get(tid);
+            if (t != null && canView(p, t)) {
+                openLinks(p, t, args.length > 2 ? parseOr(args[2], 0) : 0, args.length > 3 ? parseOr(args[3], 0) : 0);
+            } else {
+                openMain(p);
+            }
+            return true;
+        }
         if (args.length >= 1) {
             try {
                 int tid = Integer.parseInt(args[0]);
@@ -2851,6 +2921,14 @@ public final class Tickets implements Listener {
         }
         openMain(p);
         return true;
+    }
+
+    private static int parseOr(String s, int def) {
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (NumberFormatException e) {
+            return def;
+        }
     }
 
     /** /adminmania ticket [aperti|miei|chiusi|numero|#numero|codice|test]: senza argomenti la sezione TICKET dello staff. */

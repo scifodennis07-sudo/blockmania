@@ -527,9 +527,11 @@ public final class Rewards implements Listener {
     private String[] repl(UUID player, String type) {
         List<String> r = new ArrayList<>();
         r.add("%coin%");
-        r.add(String.valueOf(cnt(player, "coin")));
+        // coin / blockcoin: offline con i comandi in coda (PlayerCounters, coda offline unica)
+        PlayerCounters pc = plugin.getCounters();
+        r.add(String.valueOf(pc != null ? pc.value(player, PlayerCounters.Item.COIN) : cnt(player, "coin")));
         r.add("%blockcoin%");
-        r.add(String.valueOf(cnt(player, "blockcoin")));
+        r.add(String.valueOf(pc != null ? pc.value(player, PlayerCounters.Item.BLOCKCOIN) : cnt(player, "blockcoin")));
         r.add("%type%");
         r.add(BlockMania.stripCodes(typeName(type)));
         if (type.equals("daily")) {
@@ -1093,6 +1095,11 @@ public final class Rewards implements Listener {
     }
 
     private Component titleMain(UUID player, int page) {
+        return mainTitle(player, page).build();
+    }
+
+    /** Titolo della pagina principale (immagine, tacchette, livelli, numero pagina, nome): convenzione IMG, cursore 7 px indietro. */
+    private GuiTitle mainTitle(UUID player, int page) {
         var c = plugin.getConfig();
         GuiTitle t = newTitle(pageImage(page));
         List<String> types = pageTypes(page);
@@ -1119,27 +1126,34 @@ public final class Rewards implements Listener {
         int start = center - GuiTitle.widthOf(plugin, "main", plain) / 2;
         t.number(start, "main", "main-shadow", c.getBoolean(GUI + "text-shadow", true), plain, font());
         barTitle(t, player, "ricompense");
-        return t.build();
+        return t;
     }
 
+    /** Scarto della convenzione IMG: l'immagine e' dichiarata 179 ma avanza 186 (il cursore resta 7 px indietro). */
+    private static final int IMG_SHIFT = 7;
+    /** Avanzamento reale dei pannelli solo-popup U+3D05/U+3D06 (ultima colonna opaca x = 173, +2). */
+    private static final int PANEL_ADV = 175;
+
     /**
-     * Percorso dei livelli: ricompense-2/3 sono un POPUP sopra la pagina principale (scurita e "cotta" nell'immagine).
-     * Nella barra in alto resta quindi il titolo della pagina principale ("RICOMPENSE", stesso testo e posizione) con il
-     * suo numero pagina, scuriti come lo sfondo; il popup non scrive un suo titolo (il tipo si vede nella barra verde
-     * "livello N" e nella lore). Il resto della pagina principale sta sotto il pannello del popup (x 23..173, y 43..148).
+     * Percorso dei livelli: e' un POPUP sopra la pagina principale. Sotto c'e' la pagina principale VERA (immagine, tacchette,
+     * livelli, SI/NO, numero pagina e titolo "RICOMPENSE", stessi di titleMain) scurita x0.6, poi l'inventario a colori
+     * pieni (inv_full, ricompense = U+E001) e sopra il pannello del popup senza sfondo (ricompense-2/3-pannello.png,
+     * U+3D05 livelli / U+3D06 pass, ritagliati dalle immagini cotte). Il popup non scrive un suo titolo: il tipo si vede
+     * nella barra verde "livello N" e nella lore.
      */
     private Component titleLevels(UUID player, String type, int page, int mainPage) {
         var c = plugin.getConfig();
-        GuiTitle t = newTitle(img(type.equals("pass") ? "pass" : "levels",
-                c.getString(GUI + (type.equals("pass") ? "image-pass" : "image-levels"), type.equals("pass") ? "㴂" : "㴁")));
-        // sotto: numero pagina e titolo della pagina principale, scuriti (stessa convenzione del titolo normale)
-        GuiTitle under = new GuiTitle(plugin);
-        String plain = (Math.max(0, Math.min(mainPage, pageCount() - 1)) + 1) + "/" + pageCount();
-        int center = c.getInt(GUI + "page-center", 73);
-        int start = center - GuiTitle.widthOf(plugin, "main", plain) / 2;
-        under.number(start, "main", "main-shadow", c.getBoolean(GUI + "text-shadow", true), plain, font());
-        barTitle(under, player, "ricompense");
-        t.atComponent(0, MinesGui.tint(under.build(), null), under.cursor());
+        boolean pass = type.equals("pass");
+        GuiTitle under = mainTitle(player, Math.max(0, Math.min(mainPage, pageCount() - 1)));
+        GuiTitle t = new GuiTitle(plugin);
+        // cursore REALE (+7): l'inventario e il pannello si mettono a -15 con l'avanzamento vero
+        t.atComponent(0, MinesGui.tint(under.build(), null), under.cursor() + IMG_SHIFT);
+        UserProfilePowers.drawInventoryFull(plugin, t, UserProfilePowers.INV_LOW);
+        String panel = img(pass ? "pass-panel" : "levels-panel",
+                c.getString(GUI + (pass ? "image-pass-panel" : "image-levels-panel"), pass ? "\u3d06" : "\u3d05"));
+        t.at(-15, "&f" + panel, font(), PANEL_ADV);
+        // testi del popup con la convenzione del titolo normale (cursore 7 px indietro)
+        t.atComponent(t.cursor(), Component.empty(), -IMG_SHIFT);
         barText(t, c.getString(GUI + "bar-text.level", "livello %n%"), reached(player, type), c.getInt(GUI + "bar-center", 73));
         navNumber(t, page, pagesOf(type));
         lastCursor = t.cursor();
