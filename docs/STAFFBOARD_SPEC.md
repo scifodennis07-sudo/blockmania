@@ -277,3 +277,9 @@ Controllo finale: ingrandimento x4 e poi in gioco a scala GUI 3. Tutti gli eleme
 - Ogni apertura di sezione passa dai permessi di oggi. Una riga che il grado non può usare resta al suo posto, **spenta e scurita** (velo, 7.4). Nella lore c'è solo il nome in grigio, senza scritte tipo "solo helper", e il click non fa niente.
   - Oggi capita al **jr-helper**: PROFILI, REGOLAMENTO e PLAYER ONLINE richiedono `profile.see` / `sanctions.see` (helper+), quindi per lui sono spente; TASK e TICKET sono attive.
   - La pagina OWNER invece non è "spenta": per chi non è owner non esiste proprio (numero "1/1").
+
+## DECISIONI DELL'UTENTE (29/11/2026) - valgono sopra a tutto il resto
+- Pagina 1: i due regolamenti sono UNITI in una riga REGOLAMENTO (click sinistro = utenti, click destro = staff).
+- "Owner" = da ADMIN in su (admin, sr-admin, co-founder, founder) piu' OP. Solo loro vedono la pagina 2.
+- Pagina 2 (owner): STAFFPROFILE, LISTA STAFF, RESOCONTO, ANDAMENTO, SISTEMA (tutte e tre confermate).
+- Niente "richieste". Staffer sospeso = non e' staff, la staffboard non si apre.
