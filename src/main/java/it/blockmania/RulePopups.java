@@ -666,7 +666,7 @@ public final class RulePopups implements Listener {
             return;
         }
         if (!h.chosen) {
-            UserProfilePowers.reopenOnEscape(plugin, p, h.inventory, () -> h.chosen);   // ESC: si riapre (R-ESC)
+            UserProfilePowers.reopenOnEscape(plugin, event, p, h.inventory, () -> h.chosen);   // ESC: si riapre (R-ESC)
             return;
         }
         if (sessions.get(id) == h.session) {

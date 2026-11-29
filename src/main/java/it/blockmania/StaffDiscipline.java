@@ -538,24 +538,32 @@ public final class StaffDiscipline implements Listener {
         }
     }
 
-    /** Al login: i messaggi arrivati da offline (warn, depex, sospensioni) e i permessi giusti (sospeso o no). */
+    /**
+     * Al login: i messaggi arrivati da offline (warn, depex, sospensioni). Si tolgono dalla coda solo DOPO l'invio (2 s
+     * dopo il login): se lo staffer esce prima restano li' per il prossimo accesso.
+     */
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         Player p = event.getPlayer();
         UUID id = p.getUniqueId();
-        List<String> msgs;
         synchronized (this) {
-            msgs = pending.remove(id);
-            if (msgs != null) {
-                save();
+            List<String> msgs = pending.get(id);
+            if (msgs == null || msgs.isEmpty()) {
+                return;
             }
         }
-        if (msgs == null || msgs.isEmpty()) {
-            return;
-        }
-        final List<String> out = msgs;
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (p.isOnline()) {
+            if (!p.isOnline()) {
+                return;   // uscito subito: i messaggi restano in coda
+            }
+            List<String> out;
+            synchronized (this) {
+                out = pending.remove(id);
+                if (out != null) {
+                    save();
+                }
+            }
+            if (out != null) {
                 for (String m : out) {
                     GuiMsg.send(plugin, p, m);
                 }

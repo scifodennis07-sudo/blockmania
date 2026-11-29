@@ -131,9 +131,15 @@ public final class UserProfilePowers implements Listener {
     /**
      * R-ESC (docs/REGOLE_GUI.md): un popup si chiude solo con i suoi pulsanti. Da chiamare in onClose dei popup delle altre
      * classi: se chosen dice false (nessun pulsante premuto) il popup si riapre al tick dopo, ma solo se il player e' online
-     * e non si e' aperta un'altra GUI (top inventory = inventario del player). Massimo 40 riaperture per popup.
+     * e non si e' aperta un'altra GUI (top inventory = inventario del player), e solo se la chiusura e' del player
+     * (Reason.PLAYER, come TaskGui). Massimo 40 riaperture per popup.
      */
-    static void reopenOnEscape(BlockMania plugin, Player p, Inventory inv, java.util.function.BooleanSupplier chosen) {
+    static void reopenOnEscape(BlockMania plugin, InventoryCloseEvent event, Player p, Inventory inv,
+                               java.util.function.BooleanSupplier chosen) {
+        // solo se l'ha chiuso il player (ESC / tasto inventario): mai dopo morte, teleport, chiusure del plugin o spegnimento
+        if (event == null || event.getReason() != InventoryCloseEvent.Reason.PLAYER || !plugin.isEnabled()) {
+            return;
+        }
         if (p == null || inv == null || chosen.getAsBoolean()) {
             return;
         }
@@ -1439,6 +1445,7 @@ public final class UserProfilePowers implements Listener {
         // popup (conferma o comandi) chiuso senza scegliere un pulsante (ESC, tasto inventario...): si riapre al tick
         // dopo, solo se non si e' aperta un'altra GUI e il player e' ancora online (R-ESC)
         if (event.getInventory().getHolder() instanceof Holder ch && !ch.chosen
+                && event.getReason() == InventoryCloseEvent.Reason.PLAYER && plugin.isEnabled()
                 && !switching.contains(id) && ch.reopens < 40) {
             Bukkit.getScheduler().runTask(plugin, () -> {
                 if (p.isOnline() && !ch.chosen && p.getOpenInventory().getTopInventory().getType() == InventoryType.CRAFTING) {

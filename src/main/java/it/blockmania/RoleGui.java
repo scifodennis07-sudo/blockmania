@@ -281,7 +281,7 @@ public final class RoleGui implements Listener {
         }
         if (!h.session.done) {
             // chiuso senza conferma/annulla (ESC): si riapre (R-ESC)
-            UserProfilePowers.reopenOnEscape(plugin, p, h.inventory, () -> h.session.done);
+            UserProfilePowers.reopenOnEscape(plugin, event, p, h.inventory, () -> h.session.done);
         } else if (sessions.get(p.getUniqueId()) == h.session) {
             sessions.remove(p.getUniqueId());
         }

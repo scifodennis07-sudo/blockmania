@@ -833,7 +833,7 @@ public final class StaffProfileGui implements Listener {
     @EventHandler
     public void onPopupClose(org.bukkit.event.inventory.InventoryCloseEvent event) {
         if (event.getInventory().getHolder() instanceof PopupHolder ph && event.getPlayer() instanceof Player p && !ph.chosen) {
-            UserProfilePowers.reopenOnEscape(plugin, p, ph.inventory, () -> ph.chosen);
+            UserProfilePowers.reopenOnEscape(plugin, event, p, ph.inventory, () -> ph.chosen);
         }
     }
 

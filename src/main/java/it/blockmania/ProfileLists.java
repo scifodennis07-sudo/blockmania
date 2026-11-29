@@ -673,7 +673,7 @@ public final class ProfileLists implements Listener {
         }
         if (!h.chosen) {
             // chiusa con ESC: si riapre (R-ESC), la lista resta quella
-            UserProfilePowers.reopenOnEscape(plugin, p, h.inventory, () -> h.chosen);
+            UserProfilePowers.reopenOnEscape(plugin, event, p, h.inventory, () -> h.chosen);
             return;
         }
         if (sessions.get(id) == h.session) {

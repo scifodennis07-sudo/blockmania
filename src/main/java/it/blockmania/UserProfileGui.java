@@ -141,6 +141,8 @@ public final class UserProfileGui implements Listener {
         private final UUID target;
         private final int page;
         private String sig = "";
+        /** Aperto da un'altra GUI con un "indietro" (open con back): la X si chiama "indietro" e torna li'. */
+        private boolean back;
         private final Map<Integer, String> actions = new HashMap<>();
 
         Holder(UUID target, int page) {
@@ -195,10 +197,24 @@ public final class UserProfileGui implements Listener {
     //  API
     // ------------------------------------------------------------------
 
-    /** Apre il profilo di target allo staffer (anche se target e' offline). */
+    /** Apre il profilo di target allo staffer (anche se target e' offline). La X chiude. */
     public void open(Player staff, UUID target) {
+        backTo.remove(staff.getUniqueId());
         open(staff, target, 0);
     }
+
+    /** Come sopra, aperto da un'altra GUI (es. lista ticket dello staff): la X diventa "indietro" ed esegue back (null = chiude). */
+    public void open(Player staff, UUID target, Runnable back) {
+        if (back == null) {
+            backTo.remove(staff.getUniqueId());
+        } else {
+            backTo.put(staff.getUniqueId(), back);
+        }
+        open(staff, target, 0);
+    }
+
+    /** "Indietro" della X per staffer (vedi open con back). */
+    private final Map<UUID, Runnable> backTo = new HashMap<>();
 
     /** Apre la pagina indicata (0 = principale, 1 = pagina 2, 2 = pagina 3). */
     public void open(Player staff, UUID target, int page) {
@@ -455,6 +471,7 @@ public final class UserProfileGui implements Listener {
     private Holder build(Player staff, UUID target, int page) {
         Snap s = snap(target);
         Holder h = new Holder(target, page);
+        h.back = backTo.containsKey(staff.getUniqueId());
         h.sig = sig(target, s);
         h.inventory = Bukkit.createInventory(h, SIZE, title(target, s, page));
         fill(h, target, s);
@@ -502,7 +519,7 @@ public final class UserProfileGui implements Listener {
         boolean online = Bukkit.getPlayer(target) != null;
         PlayerCounters pc = plugin.getCounters();
 
-        setAll(h, S_CLOSE, pane("&cchiudi", List.of()), "close");
+        setAll(h, S_CLOSE, pane(h.back ? "&cindietro" : "&cchiudi", List.of()), "close");
         setAll(h, S_INFO, pane("&6informazioni", List.of(
                 "&7pagina: &f" + (h.page + 1) + "&8/&f" + PAGES,
                 "",
@@ -560,7 +577,7 @@ public final class UserProfileGui implements Listener {
     /** Pagine 2 e 3: stessa testata (testa, barre, X, info) + 4 bottoni 2x2 al posto di stamina e oggetti. */
     private void fillPage(Holder h, UUID target, Snap s) {
         boolean online = Bukkit.getPlayer(target) != null;
-        setAll(h, S_CLOSE, pane("&cchiudi", List.of()), "close");
+        setAll(h, S_CLOSE, pane(h.back ? "&cindietro" : "&cchiudi", List.of()), "close");
         setAll(h, S_INFO, pane("&6informazioni", List.of(
                 "&7pagina: &f" + (h.page + 1) + "&8/&f" + PAGES,
                 "",
@@ -877,7 +894,12 @@ public final class UserProfileGui implements Listener {
             return;
         }
         if (action.equals("close")) {
-            p.closeInventory();
+            Runnable back = backTo.remove(p.getUniqueId());
+            if (back != null) {
+                back.run();   // aperto da un'altra GUI: si torna li'
+            } else {
+                p.closeInventory();
+            }
         } else if (action.equals("pg:prev")) {
             open(p, target, Math.max(0, page - 1));
         } else if (action.equals("pg:next")) {
@@ -1072,7 +1094,7 @@ public final class UserProfileGui implements Listener {
             }
             String err = sto.applyOrQueue(p, target, qv, qw, qs, qa);
             if (err == null) {
-                sto.done(p, qv, qw, null, target, qa);
+                sto.done(p, qv, qw, qs, target, qa);   // stessa spec della voce in coda ("infinite")
                 audit(p, "profile.edit stamina " + cmd + " " + nameOf(target) + " (offline)");
                 GuiMsg.send(plugin, p, "&astamina " + cmd + " in attesa del login di " + nameOf(target));
             } else {

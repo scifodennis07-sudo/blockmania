@@ -30,7 +30,8 @@ import java.util.UUID;
 
 /**
  * GUI delle regole (/adminmania rules): elenco a pagine di tutte le regole (ban, warn, mute, regolamento)
- * con filtro per tipo (pulsante blu: sinistro = precedente, destro = successivo), creazione (Q sul pulsante blu)
+ * con filtro per tipo (pulsante blu: sinistro = precedente, destro = successivo, Q = cerca per codice o titolo),
+ * creazione (pulsante verde col + nello slot 53)
  * (l'eliminazione si fa solo dalla GUI di dettaglio).
  * Grafica: regole.png (glifo U+3E0B), font minecraft:regole.
  * Live: si ridisegna da sola a ogni Rules.onChange.
@@ -167,7 +168,6 @@ public final class RulesGui implements Listener {
         if (!authorize(staff, "see")) {
             return;
         }
-        searches.remove(staff.getUniqueId());   // la ricerca vale solo finche' la GUI resta aperta
         open(staff, filters.get(staff.getUniqueId()), 0);
     }
 
@@ -589,7 +589,7 @@ public final class RulesGui implements Listener {
             } else {
                 finishCreate(p, code, title, text, t, rules.time(t, ""));
             }
-        }, () -> reopen(p, currentFilter, page), false, null, g -> drawDimmedBackground(g, currentFilter, page));
+        }, () -> reopen(p, currentFilter, page), false, null, g -> drawDimmedBackground(g, p, currentFilter, page));
     }
 
     /** Sfondo della lista (regole.png) a colori pieni, advance reale 186: lo scurimento lo applica chi lo usa (MinesGui.tint). */
@@ -604,8 +604,14 @@ public final class RulesGui implements Listener {
      * (scurito insieme al resto: i popup non scrivono un loro titolo).
      */
     public void drawDimmedBackground(GuiTitle g, Rules.Type filter, int page) {
+        drawDimmedBackground(g, null, filter, page);
+    }
+
+    /** Come sopra, con la ricerca (Q) dello staffer: sotto il popup la lista e' quella che aveva aperta (R-BG). */
+    public void drawDimmedBackground(GuiTitle g, Player staff, Rules.Type filter, int page) {
         drawDimmedBackground(g);
         Session s = new Session();
+        s.staff = staff;
         s.filter = filter;
         List<Rules.Rule> all = list(s);
         int pages = pageCount(all.size());
@@ -765,6 +771,15 @@ public final class RulesGui implements Listener {
         }
         if (event.getInventory().getHolder() instanceof Holder h && h.owner == this && sessions.get(id) == h.session) {
             sessions.remove(id);
+        }
+        // la ricerca vale finche' lo staffer resta nelle GUI delle regole (lista, dettaglio, popup, incudine): si toglie
+        // solo quando, dopo una chiusura che non apre un'altra GUI, non ha piu' niente aperto
+        if (searches.containsKey(id) && event.getReason() != InventoryCloseEvent.Reason.OPEN_NEW && plugin.isEnabled()) {
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (!p.isOnline() || p.getOpenInventory().getTopInventory().getType() == org.bukkit.event.inventory.InventoryType.CRAFTING) {
+                    searches.remove(id);
+                }
+            });
         }
     }
 }
