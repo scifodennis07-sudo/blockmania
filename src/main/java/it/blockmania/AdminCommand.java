@@ -161,6 +161,21 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         return 0;
     }
 
+    /** Per la STAFFBOARD: l'azione "gruppo.verbo" e' permessa (stesso controllo dei comandi, senza registro)? */
+    boolean canDo(CommandSender sender, String group, String verb) {
+        return allowed(sender, group, verb);
+    }
+
+    /** Per la STAFFBOARD: livello di un ruolo di adminmania.roles (es. "admin"); MAX_VALUE se non esiste. */
+    int levelOfRole(String id) {
+        return roleLevel(id);
+    }
+
+    /** Per la STAFFBOARD: nome del grado dello staffer (es. "Mod"). */
+    String roleNameOf(CommandSender sender) {
+        return roleName(sender);
+    }
+
     private int roleLevel(String id) {
         int i = roleIds().indexOf(id);
         return i < 0 ? Integer.MAX_VALUE : i + 1;
@@ -446,7 +461,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             id = off.getUniqueId();
         }
         if (args[0].equalsIgnoreCase("staffprofile")) {
-            plugin.getStaffProfile().open(p, id);
+            plugin.getStaffProfile().open(p, id, 0, null);
         } else {
             plugin.getUserProfile().open(p, id);
         }
@@ -516,6 +531,13 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         if (args.length >= 1 && args[0].equalsIgnoreCase("ticket")) {
             return plugin.getTickets().staffCommand(sender, args);
         }
+        // /adminmania staffboard: come /staffboard (i controlli staff e sospensione li fa StaffBoard)
+        if (args.length >= 1 && args[0].equalsIgnoreCase("staffboard")) {
+            if (plugin.getStaffBoard() != null) {
+                plugin.getStaffBoard().command(sender);
+            }
+            return true;
+        }
         if (args.length >= 1 && (args[0].equalsIgnoreCase("userprofile") || args[0].equalsIgnoreCase("up")
                 || args[0].equalsIgnoreCase("staffprofile"))) {
             return userProfileCommand(sender, args);
@@ -582,7 +604,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
                         : "\u00a7cmodalita' test task disattivata");
                 return true;
             }
-            plugin.getTaskGui().open(tp);
+            plugin.getTaskGui().open(tp, null);
             return true;
         }
         if (args.length == 0 || args[0].equalsIgnoreCase("help")) {
@@ -953,6 +975,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             out.add("ticket");
             if (level(sender) > 0) {
                 out.add("task");
+                out.add("staffboard");
             }
             if (allowed(sender, "profile", "see")) {
                 out.add("userprofile");

@@ -151,6 +151,7 @@ public final class StaffProfileGui implements Listener {
         private final UUID target;
         private final int page;
         private String sig = "";
+        private boolean board;   // aperto dalla staffboard: la X e' "indietro"
         private final Map<Integer, String> actions = new HashMap<>();
 
         Holder(UUID target, int page) {
@@ -207,6 +208,22 @@ public final class StaffProfileGui implements Listener {
         open(staff, target, 0);
     }
 
+    /** "Indietro" della X quando lo staffprofile e' aperto dalla STAFFBOARD. Tolto alla chiusura vera e al quit. */
+    private final Map<UUID, Runnable> boardBack = new HashMap<>();
+
+    /**
+     * Ingresso "nuovo" (comando, STAFFBOARD): back = cosa fa la X ("indietro"); null = la X chiude. Le aperture interne
+     * (cambio pagina, ritorno dai popup) usano open(staff, target[, page]) e il "back" resta.
+     */
+    public void open(Player staff, UUID target, int page, Runnable back) {
+        if (back == null) {
+            boardBack.remove(staff.getUniqueId());
+        } else {
+            boardBack.put(staff.getUniqueId(), back);
+        }
+        open(staff, target, page);
+    }
+
     /** Come sopra, sulla pagina indicata (0 = pagina 1, 1 = pagina 2). */
     public void open(Player staff, UUID target, int page) {
         AdminCommand a = plugin.getAdminCommand();
@@ -223,7 +240,7 @@ public final class StaffProfileGui implements Listener {
             return;
         }
         Heads.whenReady(target, () -> refresh(target));
-        Holder h = build(target, Math.max(0, Math.min(PAGES - 1, page)));
+        Holder h = build(target, Math.max(0, Math.min(PAGES - 1, page)), boardBack.containsKey(staff.getUniqueId()));
         staff.openInventory(h.inventory);
     }
 
@@ -580,9 +597,10 @@ public final class StaffProfileGui implements Listener {
     //  Costruzione e aggiornamento
     // ------------------------------------------------------------------
 
-    private Holder build(UUID target, int page) {
+    private Holder build(UUID target, int page, boolean board) {
         Data d = data(target);
         Holder h = new Holder(target, page);
+        h.board = board;
         h.sig = sig(target, d, page);
         h.inventory = Bukkit.createInventory(h, SIZE, title(target, d, page));
         fill(h, target, d);
@@ -593,7 +611,7 @@ public final class StaffProfileGui implements Listener {
         Data d = data(h.target);
         String sg = sig(h.target, d, h.page);
         if (!sg.equals(h.sig)) {
-            p.openInventory(build(h.target, h.page).inventory);   // il titolo (barre, numeri, testa) cambia: inventario nuovo
+            p.openInventory(build(h.target, h.page, h.board).inventory);   // il titolo (barre, numeri, testa) cambia: inventario nuovo
         } else {
             fill(h, h.target, d);   // solo lore: si aggiorna al volo senza richiudere
         }
@@ -618,7 +636,7 @@ public final class StaffProfileGui implements Listener {
     }
 
     private void fill(Holder h, UUID target, Data d) {
-        setAll(h, S_CLOSE, pane("&cchiudi", List.of()), "close");
+        setAll(h, S_CLOSE, pane(h.board ? "&cindietro" : "&cchiudi", List.of()), "close");
         boolean hasPrev = h.page > 0;
         boolean hasNext = h.page < PAGES - 1;
         setAll(h, S_PREV, pane(hasPrev ? "&epagina precedente" : "&8pagina precedente", List.of("&7pagina: &f" + (h.page + 1) + "&8/&f" + PAGES)),
@@ -829,6 +847,20 @@ public final class StaffProfileGui implements Listener {
         }
     }
 
+    /** Staffprofile chiuso davvero (ESC, closeInventory): il "indietro" alla staffboard non vale piu'. */
+    @EventHandler
+    public void onMainClose(org.bukkit.event.inventory.InventoryCloseEvent event) {
+        if (event.getInventory().getHolder() instanceof Holder
+                && event.getReason() != org.bukkit.event.inventory.InventoryCloseEvent.Reason.OPEN_NEW) {
+            boardBack.remove(event.getPlayer().getUniqueId());
+        }
+    }
+
+    @EventHandler
+    public void onBoardQuit(org.bukkit.event.player.PlayerQuitEvent event) {
+        boardBack.remove(event.getPlayer().getUniqueId());
+    }
+
     /** Popup lista chiuso con ESC: si riapre finche' non si preme X (R-ESC). */
     @EventHandler
     public void onPopupClose(org.bukkit.event.inventory.InventoryCloseEvent event) {
@@ -872,7 +904,12 @@ public final class StaffProfileGui implements Listener {
             return;
         }
         if (action.equals("close")) {
-            p.closeInventory();
+            Runnable back = boardBack.get(p.getUniqueId());
+            if (back != null) {
+                back.run();   // aperto dalla staffboard: si torna li'
+            } else {
+                p.closeInventory();
+            }
         } else if (action.equals("pg:prev")) {
             open(p, target, Math.max(0, page - 1));
         } else if (action.equals("pg:next")) {

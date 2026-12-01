@@ -15,6 +15,10 @@ commands:
     description: Comandi dello staff di BlockMania
     usage: /<command> help | userprofile <nome>
     aliases: [am]
+  staffboard:
+    description: Bacheca dello staff (task, ticket, profili, regolamento, player online)
+    usage: /<command>
+    aliases: [sb]
   ticket:
     description: Apre i tuoi ticket (assistenza, bug, segnalazioni)
     usage: /<command>
