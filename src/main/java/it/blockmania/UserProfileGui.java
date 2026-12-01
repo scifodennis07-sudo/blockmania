@@ -29,6 +29,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * GUI principale del profilo di un player (/adminmania userprofile <nome>, oppure dal ticket).
@@ -52,6 +53,19 @@ public final class UserProfileGui implements Listener {
     private static final String IMG_PAGE2 = "\uE117";
     private static final String IMG_PAGE3 = "\uE118";
     private static final int PAGES = 3;
+    /** Pagine: 0 = grado VIP e rank speciali (nuova), 1 = principale (la vecchia pagina 1), 2 = i sei bottoni. */
+    private static final int PAGE_RANKS = 0;
+    private static final int PAGE_MAIN = 1;
+    private static final int PAGE_BTN = 2;
+    /** Pagina 0 (ripiego senza grafica di Davide, DA COLLEGARE): riquadro grande VIP a sinistra, due rank a destra, frecce tra i due. */
+    private static final int[] S_VIP = {36, 37, 38, 39, 45, 46, 47, 48};
+    private static final int[] S_RANK1 = {41, 42, 43, 44};
+    private static final int[] S_RANK2 = {50, 51, 52, 53};
+    private static final int S_RANK_UP = 40;
+    private static final int S_RANK_DOWN = 49;
+    /** Pagina 2 (ripiego): MODIFICA VIP e RANK SPECIALI sulla riga della stamina. */
+    private static final int[] S_BTN_ML = {27, 28, 29, 30};
+    private static final int[] S_BTN_MR = {32, 33, 34, 35};
     private static final int IMG_ADV = 179;    // avanzamento dichiarato nel titolo normale
     private static final int IMG_REAL = 186;   // avanzamento reale (sfondi di confirmOver / popup): le x vanno spostate di 7
 
@@ -144,6 +158,9 @@ public final class UserProfileGui implements Listener {
         /** Aperto da un'altra GUI con un "indietro" (open con back): la X si chiama "indietro" e torna li'. */
         private boolean back;
         private final Map<Integer, String> actions = new HashMap<>();
+        /** Chi guarda e se e' admin o piu' (Q sulla testa = cambio nick). */
+        private UUID staff;
+        private boolean admin;
 
         Holder(UUID target, int page) {
             this.target = target;
@@ -333,7 +350,16 @@ public final class UserProfileGui implements Listener {
     private String sig(UUID target, Snap s) {
         return (Bukkit.getPlayer(target) != null ? "O" : "o")
                 + notches(s.mute(), MUTE_N) + "/" + notches(s.ban(), BAN_N) + "/" + s.warns() + (s.banFromWarns() ? "P" : "n")
-                + "/S" + staminaPercent(target);   // la barra stamina si ridisegna quando cambia la percentuale
+                + "/S" + staminaPercent(target) + "/R" + ranksSig(target);   // la barra stamina si ridisegna quando cambia la percentuale
+    }
+
+    private String ranksSig(UUID target) {
+        try {
+            SpecialRanks sr = SpecialRanks.of(plugin);
+            return sr.vipOf(target) + ":" + sr.vipExpiry(target) + ":" + sr.ranksOf(target);
+        } catch (RuntimeException e) {
+            return "";
+        }
     }
 
     /** Stamina del target in % (0-100), oppure -1 se e' offline (barra grigia vuota). */
@@ -427,13 +453,14 @@ public final class UserProfileGui implements Listener {
     }
 
     private static String imageOf(int page) {
-        return page == 1 ? IMG_PAGE2 : page == 2 ? IMG_PAGE3 : IMG_MAIN;
+        // DA COLLEGARE: pagina 0 (VIP + rank) e pagina 2 (sei bottoni) di Davide; ripiego = immagini gia' esistenti
+        return page == PAGE_RANKS ? IMG_PAGE2 : page == PAGE_BTN ? IMG_PAGE3 : IMG_MAIN;
     }
 
     /** Disegno comune (immagine, barre, stamina; la testa e' l'item nello slot 9). real = avanzamento 186 per gli sfondi dei popup. */
     private void scene(GuiTitle g, UUID target, Snap s, int page, boolean real) {
         final int ox = IMG + (real ? IMG_REAL - IMG_ADV : 0);
-        g.at(-15, "&f" + imageOf(page), page == 0 ? FONT : FONT3, real ? IMG_REAL : IMG_ADV);
+        g.at(-15, "&f" + imageOf(page), page == PAGE_MAIN ? FONT : FONT3, real ? IMG_REAL : IMG_ADV);
         drawBar(g, MUTE_X, MUTE_STEP, MUTE_W, MUTE_Y, notches(s.mute(), MUTE_N), C_RED, ox);
         drawBar(g, WARN_X, WARN_STEP, WARN_W, WARN_Y, s.warns(), warnColor(s.warns(), s.banFromWarns()), ox);
         drawBar(g, BAN_X, BAN_STEP, BAN_W, BAN_Y, notches(s.ban(), BAN_N), C_RED, ox);
@@ -472,6 +499,9 @@ public final class UserProfileGui implements Listener {
         Snap s = snap(target);
         Holder h = new Holder(target, page);
         h.back = backTo.containsKey(staff.getUniqueId());
+        h.staff = staff.getUniqueId();
+        AdminCommand ac = plugin.getAdminCommand();
+        h.admin = ac != null && ac.level(staff) >= ac.levelOfRole("admin");
         h.sig = sig(target, s);
         h.inventory = Bukkit.createInventory(h, SIZE, title(target, s, page));
         fill(h, target, s);
@@ -512,7 +542,7 @@ public final class UserProfileGui implements Listener {
     }
 
     private void fill(Holder h, UUID target, Snap s) {
-        if (h.page > 0) {
+        if (h.page != PAGE_MAIN) {
             fillPage(h, target, s);
             return;
         }
@@ -526,7 +556,7 @@ public final class UserProfileGui implements Listener {
                 "&esinistro comandi &8| &edestro cronologia")), null);
 
         // testa
-        setHead(h, target, online);
+        setHead(h, target, online, h.admin);
 
         // sanzioni
         long now = System.currentTimeMillis();
@@ -574,7 +604,7 @@ public final class UserProfileGui implements Listener {
                 hasNext ? "pg:next" : null);
     }
 
-    /** Pagine 2 e 3: stessa testata (testa, barre, X, info) + 4 bottoni 2x2 al posto di stamina e oggetti. */
+    /** Pagine 0 e 2: stessa testata (testa, barre, X, info) + riquadri VIP/rank (pagina 0) o i sei bottoni (pagina 2). */
     private void fillPage(Holder h, UUID target, Snap s) {
         boolean online = Bukkit.getPlayer(target) != null;
         setAll(h, S_CLOSE, pane(h.back ? "&cindietro" : "&cchiudi", List.of()), "close");
@@ -582,25 +612,77 @@ public final class UserProfileGui implements Listener {
                 "&7pagina: &f" + (h.page + 1) + "&8/&f" + PAGES,
                 "",
                 "&esinistro comandi &8| &edestro cronologia")), null);
-        setHead(h, target, online);
+        setHead(h, target, online, h.admin);
         long now = System.currentTimeMillis();
         setAll(h, S_MUTE, timedItem("mute", s.mute(), now, false, ""), "sanc:MUTE");
         setAll(h, S_BAN, timedItem("ban", s.ban(), now, s.banFromWarns(), ""), "sanc:BAN");
         setAll(h, S_WARN, warnItem(s), "sanc:WARN");
-        setAll(h, S_STAMINA, staminaItem(target), "stamina");
         fillArrows(h);
-        if (h.page == 1) {
-            // resettare = eliminare: solo Q, poi la conferma
-            setAll(h, S_BTN_LT, pane("&bresetta player", List.of("&7azzera: &ftutto tranne sanzioni", "", "&eQ per resettare")), "reset_player");
-            setAll(h, S_BTN_LB, pane("&eresetta sanzioni", List.of("&7azzera: &fmute, ban, warn", "&7e anche: &fla cronologia", "", "&eQ per resettare")), "reset_sanc");
-            setAll(h, S_BTN_RT, pane("&9cronologia movimenti", List.of("&7contiene: &fminiere, negozi, ticket...", "", "&eclicca per aprire")), "hist_moves");
-            setAll(h, S_BTN_RB, pane("&6cronologia sanzioni", List.of("&7contiene: &fwarn, mute e ban", "", "&eclicca per aprire")), "hist_sanc");
-        } else {
-            setAll(h, S_BTN_LT, pane("&6cronologia acquisti", List.of("&eclicca per aprire")), "hist_buys");
-            setAll(h, S_BTN_LB, pane("&bcambia ruolo", List.of("&7stato: &8in arrivo")), null);   // niente azione, niente chat
-            setAll(h, S_BTN_RT, pane("&dpexa staff", List.of("&eclicca per scegliere il grado")), "pexa");
-            setAll(h, S_BTN_RB, pane("&6aggiungi vip", List.of("&7stato: &8in arrivo")), null);
+        if (h.page == PAGE_RANKS) {
+            setAll(h, S_STAMINA, staminaItem(target), "stamina");
+            fillRanks(h, target);
+            return;
         }
+        // pagina 2: la riga della stamina ospita MODIFICA VIP e RANK SPECIALI
+        setAll(h, S_STAMINA, pane(" ", List.of()), null);
+        setAll(h, S_BTN_LT, pane("&bresetta", List.of("&7scegli: &fplayer o sanzioni", "", "&eclicca per scegliere")), "b_reset");
+        setAll(h, S_BTN_RT, pane("&9cronologia", List.of("&7scegli: &fmovimenti, sanzioni, acquisti", "", "&eclicca per scegliere")), "b_hist");
+        setAll(h, S_BTN_LB, pane("&dpexa staff", List.of("&7gradi: &fstaff, co-founder e founder", "", "&eclicca per scegliere il grado")), "pexa");
+        setAll(h, S_BTN_RB, pane("&6aggiungi vip", List.of("&7durata: &fopzionale", "", "&eclicca per aggiungere")), "vip_add");
+        setAll(h, S_BTN_ML, pane("&6modifica vip", List.of("&7azioni: &fcambia o toglie", "", "&eclicca per scegliere")), "vip_mod");
+        setAll(h, S_BTN_MR, pane("&drank speciali", List.of("&7azioni: &faggiungi, cambia, togli", "", "&eclicca per scegliere")), "ranks");
+    }
+
+    private static final int RANKS_VISIBLE = 2;
+
+    /** Pagina 0: grado VIP/PLAYER nel riquadro grande, rank speciali sotto (due alla volta, frecce se sono di piu'). */
+    private void fillRanks(Holder h, UUID target) {
+        SpecialRanks sr = SpecialRanks.of(plugin);
+        String vip = sr.vipOf(target);
+        long exp = sr.vipExpiry(target);
+        List<String> vl = new ArrayList<>();
+        vl.add("&7grado: &f" + (vip == null ? "PLAYER" : "VIP"));
+        if (vip != null) {
+            vl.add("&7scadenza: &f" + (exp > 0 ? DATE.format(Instant.ofEpochMilli(exp)) : "permanente"));
+        }
+        vl.add("");
+        vl.add("&7modifica: &fpagina 3");
+        setAll(h, S_VIP, pane(vip == null ? "&fPLAYER" : "&6VIP", vl), null);
+
+        List<String> ranks = sr.ranksOf(target);
+        int n = ranks.size();
+        int off = Math.max(0, Math.min(Math.max(0, n - RANKS_VISIBLE), rankOff.getOrDefault(h.staff, 0)));
+        rankOff.put(h.staff, off);
+        int[][] cards = {S_RANK1, S_RANK2};
+        for (int i = 0; i < RANKS_VISIBLE; i++) {
+            if (off + i < n) {
+                String id = ranks.get(off + i);
+                setAll(h, cards[i], pane(rankColor(id) + id.toUpperCase(java.util.Locale.ROOT),
+                        List.of("&7rank speciale: &f" + id.toUpperCase(java.util.Locale.ROOT),
+                                "&7scadenza: &f" + (sr.rankExpiry(target, id) > 0 ? DATE.format(Instant.ofEpochMilli(sr.rankExpiry(target, id))) : "permanente"),
+                                "&7rank: &f" + (off + i + 1) + "&8/&f" + n)), null);
+            } else if (n == 0 && i == 0) {
+                setAll(h, cards[i], pane("&8nessun rank speciale", List.of("&7modifica: &fpagina 3")), null);
+            } else {
+                setAll(h, cards[i], pane(" ", List.of()), null);
+            }
+        }
+        boolean up = off > 0;
+        boolean down = off + RANKS_VISIBLE < n;
+        set(h, S_RANK_UP, pane(up ? "&erank precedenti" : "&8rank precedenti", List.of("&7rank: &f" + n)), up ? "rank:up" : null);
+        set(h, S_RANK_DOWN, pane(down ? "&erank successivi" : "&8rank successivi", List.of("&7rank: &f" + n)), down ? "rank:down" : null);
+    }
+
+    private final Map<UUID, Integer> rankOff = new HashMap<>();
+
+    private static String rankColor(String id) {
+        return switch (id) {
+            case "youtuber" -> "&c";
+            case "streamer" -> "&5";
+            case "booster" -> "&d";
+            case "partner" -> "&b";
+            default -> "&f";
+        };
     }
 
     private static List<String> linesOf(String a, String b) {
@@ -664,8 +746,8 @@ public final class UserProfileGui implements Listener {
     }
 
     /** Riquadro testa: slot 9 = testa 2D grande (sborda sugli altri 3), 10/18/19 = pane invisibili, stesso nome e lore. */
-    private void setHead(Holder h, UUID target, boolean online) {
-        List<String> lore = headLore(target, online);
+    private void setHead(Holder h, UUID target, boolean online, boolean admin) {
+        List<String> lore = headLore(target, online, admin);
         Component name = plugin.color("&f" + nameOf(target));
         set(h, S_HEAD[0], Heads.head2d(target, true, name, loreOf(lore)), "head");
         ItemStack p = pane(name, lore);
@@ -674,7 +756,7 @@ public final class UserProfileGui implements Listener {
         }
     }
 
-    private List<String> headLore(UUID target, boolean online) {
+    private List<String> headLore(UUID target, boolean online, boolean admin) {
         OfflinePlayer op = Bukkit.getOfflinePlayer(target);
         List<String> lore = new ArrayList<>();
         if (plugin.getPlayerIds() != null) {
@@ -700,10 +782,19 @@ public final class UserProfileGui implements Listener {
         if (isStaff(target)) {
             lore.add("");
             lore.add("&7staff: &asì");
+        }
+        boolean sp = hasStaffProfile(target);
+        if (sp || admin) {
             lore.add("");
-            lore.add("&edestro per lo staffprofile");
+            lore.add((sp ? "&edestro staffprofile" : "") + (sp && admin ? " &8| " : "") + (admin ? "&eQ cambia nick" : ""));
         }
         return lore;
+    }
+
+    /** Lo staffprofile esiste solo per chi e' stato staff almeno una volta (anche ora depexato). */
+    private boolean hasStaffProfile(UUID id) {
+        StaffDiscipline d = plugin.getStaffDiscipline();
+        return d != null ? d.everStaff(id) : isStaff(id);
     }
 
     private ItemStack timedItem(String label, SanctionManager.Status st, long now, boolean fromWarns, String extra) {
@@ -887,16 +978,20 @@ public final class UserProfileGui implements Listener {
         }
         org.bukkit.event.inventory.ClickType ct = event.getClick();
         boolean drop = ct == org.bukkit.event.inventory.ClickType.DROP || ct == org.bukkit.event.inventory.ClickType.CONTROL_DROP;
-        // i reset (= eliminazioni) solo con Q; tutto il resto non risponde a Q
-        if (action.startsWith("reset_") != drop) {
+        // Q solo sulla testa (cambio nick); le eliminazioni stanno nei popup (Q li'); tutto il resto non risponde a Q
+        if (drop && !action.equals("head")) {
             return;
         }
+        if (drop) {
+            action = "head_q";
+        }
+        final String act = action;
         plugin.guiClick(p);
         final boolean right = event.isRightClick();
         final UUID target = h.target;
         // tutto al tick dopo: aprire o chiudere inventari dentro l'evento click lascia la gui in stato incerto
         final int page = h.page;
-        Bukkit.getScheduler().runTask(plugin, () -> handle(p, target, action, right, page));
+        Bukkit.getScheduler().runTask(plugin, () -> handle(p, target, act, right, page));
     }
 
     private void handle(Player p, UUID target, String action, boolean right, int page) {
@@ -914,11 +1009,20 @@ public final class UserProfileGui implements Listener {
             open(p, target, Math.max(0, page - 1));
         } else if (action.equals("pg:next")) {
             open(p, target, Math.min(PAGES - 1, page + 1));
-        } else if (action.startsWith("reset_") || action.startsWith("hist_")
-                || action.equals("chg_role") || action.equals("pexa") || action.equals("vip")) {
+        } else if (action.equals("b_reset") || action.equals("b_hist") || action.equals("pexa")
+                || action.equals("vip_add") || action.equals("vip_mod") || action.equals("ranks")) {
             pageAction(p, target, action, page);
+        } else if (action.equals("rank:up") || action.equals("rank:down")) {
+            int cur = rankOff.getOrDefault(p.getUniqueId(), 0);
+            rankOff.put(p.getUniqueId(), Math.max(0, cur + (action.equals("rank:up") ? -1 : 1)));
+            open(p, target, PAGE_RANKS);
+        } else if (action.equals("head_q")) {
+            AdminCommand ac = plugin.getAdminCommand();
+            if (ac != null && ac.level(p) >= ac.levelOfRole("admin")) {
+                NickChange.begin(plugin, p, target, () -> back(p, target));
+            }
         } else if (action.equals("head")) {
-            if (right && isStaff(target)) {
+            if (right && hasStaffProfile(target)) {
                 plugin.getStaffProfile().open(p, target);
             }
         } else if (action.startsWith("sanc:")) {
@@ -971,54 +1075,73 @@ public final class UserProfileGui implements Listener {
                 open(p, target, page);
             }
         });
-        java.util.function.Consumer<GuiTitle> bg = g -> drawDimmedBackground(g, target, page);
+        Consumer<GuiTitle> bg = g -> drawDimmedBackground(g, target, page);
+        UserProfilePowers ui = plugin.getProfileUi();
         switch (action) {
-            case "reset_player" -> {
+            case "b_reset" -> ui.openCommands(p, "resetta", List.of("reset_player", "reset_sanc"),
+                    cmd -> Bukkit.getScheduler().runTask(plugin, () -> resetPick(p, target, cmd, bg, again)),
+                    again, false, null, bg);
+            case "b_hist" -> ui.openCommands(p, "cronologia", List.of("hist_moves", "hist_sanc", "hist_buys"),
+                    cmd -> Bukkit.getScheduler().runTask(plugin, () -> histPick(p, target, cmd, bg, again)),
+                    again, false, null, bg);
+            case "pexa" -> plugin.getRoleGui().open(p, target, bg, again);
+            case "vip_add" -> vipAdd(p, target, bg, again);
+            case "vip_mod" -> vipMod(p, target, bg, again);
+            case "ranks" -> ranksMenu(p, target, bg, again);
+            default -> { }
+        }
+    }
+
+    private void resetPick(Player p, UUID target, String cmd, Consumer<GuiTitle> bg, Runnable again) {
+        if (cmd.equals("reset_player")) {
+            if (!authorize(p, target, "profile", "reset", 0)) {
+                return;
+            }
+            plugin.getProfileUi().confirmOver(p, "Resettare il player " + nameOf(target) + "?", bg, () -> Bukkit.getScheduler().runTask(plugin, () -> {
+                if (!p.isOnline()) {
+                    return;
+                }
                 if (!authorize(p, target, "profile", "reset", 0)) {
+                    again.run();
                     return;
                 }
-                plugin.getProfileUi().confirmOver(p, "Resettare il player " + nameOf(target) + "?", bg, () -> Bukkit.getScheduler().runTask(plugin, () -> {
-                    if (!p.isOnline()) {
-                        return;
-                    }
-                    if (!authorize(p, target, "profile", "reset", 0)) {
-                        again.run();
-                        return;
-                    }
-                    // reset totale: mai in una task, quindi sotto admin non si puo' (fuori incarico)
-                    if (plugin.getStaffTasks() != null
-                            && !plugin.getStaffTasks().allows(p, "reset", "player_all", null, target, 0)) {
-                        again.run();
-                        return;
-                    }
-                    String summary = plugin.getPlayerReset().resetPlayer(target, p);
-                    plugin.getMovements().record(target, MovementLog.Type.STAFF, "Reset del player da " + p.getName());
-                    audit(p, "profile.reset player " + nameOf(target));
-                    GuiMsg.send(plugin, p, "&aplayer " + nameOf(target) + " resettato" + (summary == null || summary.isBlank() ? "" : ": &7" + summary));
-                    plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
+                // reset totale: mai in una task, quindi sotto admin non si puo' (fuori incarico)
+                if (plugin.getStaffTasks() != null
+                        && !plugin.getStaffTasks().allows(p, "reset", "player_all", null, target, 0)) {
                     again.run();
-                }), again);
+                    return;
+                }
+                String summary = plugin.getPlayerReset().resetPlayer(target, p);
+                plugin.getMovements().record(target, MovementLog.Type.STAFF, "Reset del player da " + p.getName());
+                audit(p, "profile.reset player " + nameOf(target));
+                GuiMsg.send(plugin, p, "&aplayer " + nameOf(target) + " resettato" + (summary == null || summary.isBlank() ? "" : ": &7" + summary));
+                plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
+                again.run();
+            }), again);
+        } else {
+            if (!authorize(p, target, "sanctions", "undo", 0)) {
+                return;
             }
-            case "reset_sanc" -> {
+            plugin.getProfileUi().confirmOver(p, "Resettare le sanzioni di " + nameOf(target) + "?", bg, () -> Bukkit.getScheduler().runTask(plugin, () -> {
+                if (!p.isOnline()) {
+                    return;
+                }
                 if (!authorize(p, target, "sanctions", "undo", 0)) {
+                    again.run();
                     return;
                 }
-                plugin.getProfileUi().confirmOver(p, "Resettare le sanzioni di " + nameOf(target) + "?", bg, () -> Bukkit.getScheduler().runTask(plugin, () -> {
-                    if (!p.isOnline()) {
-                        return;
-                    }
-                    if (!authorize(p, target, "sanctions", "undo", 0)) {
-                        again.run();
-                        return;
-                    }
-                    plugin.getSanctions().resetAll(target);
-                    plugin.getMovements().record(target, MovementLog.Type.STAFF, "Reset delle sanzioni da " + p.getName());
-                    audit(p, "sanctions.undo resetall " + nameOf(target));
-                    GuiMsg.send(plugin, p, "&asanzioni di " + nameOf(target) + " resettate");
-                    plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
-                    again.run();
-                }), again);
-            }
+                plugin.getSanctions().resetAll(target);
+                plugin.getMovements().record(target, MovementLog.Type.STAFF, "Reset delle sanzioni da " + p.getName());
+                audit(p, "sanctions.undo resetall " + nameOf(target));
+                GuiMsg.send(plugin, p, "&asanzioni di " + nameOf(target) + " resettate");
+                plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
+                again.run();
+            }), again);
+        }
+    }
+
+    private void histPick(Player p, UUID target, String cmd, Consumer<GuiTitle> bg, Runnable again) {
+        switch (cmd) {
             case "hist_moves" -> {
                 if (authorize(p, target, "profile", "see", 0)) {
                     plugin.getProfileLists().openMovements(p, target, bg, again);
@@ -1029,14 +1152,188 @@ public final class UserProfileGui implements Listener {
                     plugin.getProfileLists().openSanctions(p, target, bg, again);
                 }
             }
-            case "hist_buys" -> {
+            default -> {
                 if (authorize(p, target, "profile", "see", 0)) {
                     plugin.getProfileLists().openPurchases(p, target, bg, again);
                 }
             }
-            case "pexa" -> plugin.getRoleGui().open(p, target, bg, again);
-            default -> { }   // cambia ruolo / aggiungi vip: in arrivo, niente messaggi in chat
         }
+    }
+
+    // ------------------------------------------------------------------
+    //  VIP e rank speciali (SpecialRanks: funzionano anche offline)
+    // ------------------------------------------------------------------
+
+    /** Durata scritta dallo staff: "0", "perm" o vuoto = permanente; altrimenti numero + m/h/g/s (minuti, ore, giorni, settimane). -1 = non valida. */
+    private static long parseDuration(String raw) {
+        String t = raw == null ? "" : raw.trim().toLowerCase(java.util.Locale.ROOT);
+        if (t.isEmpty() || t.equals("0") || t.startsWith("perm")) {
+            return 0;
+        }
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{1,6})\\s*([mhgdws]?)").matcher(t);
+        if (!m.matches()) {
+            return -1;
+        }
+        long n = Long.parseLong(m.group(1));
+        long unit = switch (m.group(2)) {
+            case "m" -> 60_000L;
+            case "h" -> 3_600_000L;
+            case "s", "w" -> 7 * 86_400_000L;
+            default -> 86_400_000L;   // g / d / senza unita'
+        };
+        return n * unit;
+    }
+
+    private static String durText(long ms) {
+        return ms <= 0 ? "permanente" : dur(ms);
+    }
+
+    /** Chiede la durata (opzionale: 0 = permanente) poi chiama onOk(scadenza in millisecondi o 0). */
+    private void askDuration(Player p, Runnable cancel, java.util.function.LongConsumer onOk) {
+        plugin.getProfileUi().askText(p, "durata", "DURATA 0 PERMANENTE", "0", txt -> Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!p.isOnline()) {
+                return;
+            }
+            long d = parseDuration(txt);
+            if (d < 0) {
+                GuiMsg.send(plugin, p, "&cdurata non valida (esempi: 30g, 12h, 90m, 2w, 0 = permanente)");
+                askDuration(p, cancel, onOk);
+                return;
+            }
+            onOk.accept(d);
+        }), cancel);
+    }
+
+    private void vipAdd(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again) {
+        if (!authorize(p, target, "profile", "edit", 0)) {
+            return;
+        }
+        if (SpecialRanks.of(plugin).vipOf(target) != null) {
+            GuiMsg.send(plugin, p, "&c" + nameOf(target) + " e gia VIP: usa MODIFICA VIP");
+            again.run();
+            return;
+        }
+        askDuration(p, again, d -> plugin.getProfileUi().confirmOver(p,
+                "Dare il VIP a " + nameOf(target) + " per " + durText(d) + "?", bg, () -> Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (!p.isOnline()) {
+                        return;
+                    }
+                    SpecialRanks.of(plugin).setVip(target, "vip", d > 0 ? System.currentTimeMillis() + d : 0);
+                    done(p, target, "VIP dato (" + durText(d) + ")", "profile.edit vip add " + nameOf(target) + " " + durText(d));
+                    again.run();
+                }), again));
+    }
+
+    private void vipMod(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again) {
+        if (!authorize(p, target, "profile", "edit", 0)) {
+            return;
+        }
+        if (SpecialRanks.of(plugin).vipOf(target) == null) {
+            GuiMsg.send(plugin, p, "&c" + nameOf(target) + " non e VIP: usa AGGIUNGI VIP");
+            again.run();
+            return;
+        }
+        plugin.getProfileUi().openCommands(p, "modifica vip", List.of("vip_change", "vip_remove"),
+                cmd -> Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (!p.isOnline()) {
+                        return;
+                    }
+                    if (cmd.equals("vip_change")) {
+                        askDuration(p, again, d -> plugin.getProfileUi().confirmOver(p,
+                                "Cambiare la durata del VIP di " + nameOf(target) + " in " + durText(d) + "?", bg,
+                                () -> Bukkit.getScheduler().runTask(plugin, () -> {
+                                    if (!p.isOnline()) {
+                                        return;
+                                    }
+                                    SpecialRanks.of(plugin).setVip(target, "vip", d > 0 ? System.currentTimeMillis() + d : 0);
+                                    done(p, target, "VIP cambiato (" + durText(d) + ")", "profile.edit vip change " + nameOf(target) + " " + durText(d));
+                                    again.run();
+                                }), again));
+                    } else {
+                        plugin.getProfileUi().confirmOver(p, "Togliere il VIP a " + nameOf(target) + "?", bg,
+                                () -> Bukkit.getScheduler().runTask(plugin, () -> {
+                                    if (!p.isOnline()) {
+                                        return;
+                                    }
+                                    SpecialRanks.of(plugin).setVip(target, null, 0);
+                                    done(p, target, "VIP tolto", "profile.edit vip remove " + nameOf(target));
+                                    again.run();
+                                }), again);
+                    }
+                }), again, false, null, bg);
+    }
+
+    private static final List<String> RANK_IDS = List.of("youtuber", "streamer", "booster", "partner");
+
+    private void ranksMenu(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again) {
+        if (!authorize(p, target, "profile", "edit", 0)) {
+            return;
+        }
+        plugin.getProfileUi().openCommands(p, "rank speciali", List.of("rank_add", "rank_change", "rank_remove"),
+                cmd -> Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (!p.isOnline()) {
+                        return;
+                    }
+                    SpecialRanks sr = SpecialRanks.of(plugin);
+                    List<String> owned = sr.ranksOf(target);
+                    List<String> pool = new ArrayList<>();
+                    for (String r : RANK_IDS) {
+                        if (cmd.equals("rank_add") != owned.contains(r)) {
+                            pool.add(r);
+                        }
+                    }
+                    if (pool.isEmpty()) {
+                        GuiMsg.send(plugin, p, cmd.equals("rank_add") ? "&c" + nameOf(target) + " ha gia tutti i rank" : "&c" + nameOf(target) + " non ha rank speciali");
+                        again.run();
+                        return;
+                    }
+                    plugin.getProfileUi().openCommands(p, "scegli rank", pool,
+                            rank -> Bukkit.getScheduler().runTask(plugin, () -> rankPick(p, target, cmd, rank, bg, again)),
+                            () -> Bukkit.getScheduler().runTask(plugin, () -> ranksMenu(p, target, bg, again)), false, null, bg);
+                }), again, false, null, bg);
+    }
+
+    private void rankPick(Player p, UUID target, String cmd, String rank, Consumer<GuiTitle> bg, Runnable again) {
+        if (!p.isOnline()) {
+            return;
+        }
+        String rn = rank.toUpperCase(java.util.Locale.ROOT);
+        if (cmd.equals("rank_remove")) {
+            plugin.getProfileUi().confirmOver(p, "Togliere il rank " + rn + " a " + nameOf(target) + "?", bg,
+                    () -> Bukkit.getScheduler().runTask(plugin, () -> {
+                        if (!p.isOnline()) {
+                            return;
+                        }
+                        SpecialRanks.of(plugin).remove(target, rank);
+                        done(p, target, "rank " + rn + " tolto", "profile.edit rank remove " + rank + " " + nameOf(target));
+                        again.run();
+                    }), again);
+            return;
+        }
+        boolean add = cmd.equals("rank_add");
+        askDuration(p, again, d -> plugin.getProfileUi().confirmOver(p,
+                (add ? "Dare il rank " : "Cambiare la durata del rank ") + rn + (add ? " a " : " di ") + nameOf(target) + " per " + durText(d) + "?", bg,
+                () -> Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (!p.isOnline()) {
+                        return;
+                    }
+                    SpecialRanks sr = SpecialRanks.of(plugin);
+                    if (!add) {
+                        sr.remove(target, rank);   // cambia = rimette il rank con la nuova durata
+                    }
+                    sr.add(target, rank, d > 0 ? System.currentTimeMillis() + d : 0);
+                    done(p, target, "rank " + rn + (add ? " dato" : " cambiato") + " (" + durText(d) + ")",
+                            "profile.edit rank " + (add ? "add " : "change ") + rank + " " + nameOf(target) + " " + durText(d));
+                    again.run();
+                }), again));
+    }
+
+    /** Messaggio, audit e cronologia movimenti del player per una modifica a VIP / rank. */
+    private void done(Player p, UUID target, String what, String auditText) {
+        audit(p, auditText);
+        plugin.getMovements().record(target, MovementLog.Type.STAFF, what + " da " + p.getName());
+        GuiMsg.send(plugin, p, "&a" + what + " a " + nameOf(target));
+        plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
     }
 
     // ------------------------------------------------------------------

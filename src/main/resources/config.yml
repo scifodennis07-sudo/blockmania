@@ -2532,6 +2532,18 @@ tutorial:
 #  I tetti valgono per get e remove con un numero. Gruppo + azione:
 #     see (guardare), get (dare), remove (togliere), reset (azzerare), edit (imposta/ricarica...), use (usare)
 # ----------------------------------------------------------------------
+# Founder: nick dei founder. Al primo ingresso il plugin salva il loro UUID (il grado li segue anche se cambiano nick)
+# ed entrano gia' pexati FOUNDER, con profilo utente e staffprofile pronti. Dopo la modifica: /blockmania reload.
+# Solo un founder puo' pexare founder e co-founder; nessuno puo' dare il proprio grado.
+founders: []
+
+# Pex (etichette dei rank: font pex_l = logo, pex_n = pillola col nome). Sopra la testa solo il logo, in chat e tab solo
+# la pillola. Con Vault/LuckPerms (prefisso del gruppo) i nomi non si toccano.
+pex:
+  enabled: true
+  show-player: true     # mostra anche PLAYER (grigio) ai giocatori senza altri rank
+  chat-max: 3           # pillole al massimo in chat (staff, VIP, rank speciali cumulabili)
+
 adminmania:
   self-min: admin               # sotto questo ruolo non si puo' dare/togliere/azzerare niente a se stessi
   confirm-seconds: 10           # i comandi distruttivi (resetall, eliminare una miniera) vanno scritti due volte entro questo tempo

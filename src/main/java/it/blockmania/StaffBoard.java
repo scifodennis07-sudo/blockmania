@@ -389,6 +389,11 @@ public final class StaffBoard implements Listener {
         return new int[]{prev, next};
     }
 
+    /** Per la bossbar (BarStack): notifiche totali della staffboard di questo staffer. */
+    public int notificationsOf(Player p) {
+        return totalNotifications(p, isOwner(p));
+    }
+
     private int totalNotifications(Player p, boolean owner) {
         int n = 0;
         for (int i = 0; i < pageCount(owner); i++) {

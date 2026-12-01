@@ -2,6 +2,7 @@ package it.blockmania;
 
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
@@ -122,6 +123,172 @@ public final class BarStack {
 
     public void forget(UUID id) {
         states.remove(id);
+        staffBars.remove(id);
+        staffStamp.remove(id);
+        helperCache.remove(id);
+    }
+
+    // ------------------------------------------------------------------
+    //  BOSSBAR STAFF (dal jr-mod in su: niente palle/coin/stamina, solo il quadro del lavoro)
+    // ------------------------------------------------------------------
+
+    private final Map<UUID, BossBar> staffBars = new HashMap<>();
+    private final Map<UUID, Long> staffStamp = new HashMap<>();
+
+    /**
+     * Vero se il player va trattato da staff "che non gioca" (jr-mod o piu' in alto): bossbar staff al posto di quella
+     * da giocatore, niente stamina. Un sospeso non e' staff (StaffRoles.rolesOf e' vuoto); i ruoli speciali
+     * (builder, dev...) non contano. Per i gradi usa AdminCommand.levelOfRole (ordine di adminmania.roles).
+     */
+    public static boolean staffMode(BlockMania plugin, Player player) {
+        StaffRoles roles = plugin.getStaffRoles();
+        AdminCommand admin = plugin.getAdminCommand();
+        if (roles == null || admin == null || player == null) {
+            return false;
+        }
+        java.util.List<String> mine = roles.rolesOf(player.getUniqueId());
+        if (mine.isEmpty()) {
+            return false;
+        }
+        int need = admin.levelOfRole("jr-mod");
+        for (String r : mine) {
+            int lv = admin.levelOfRole(r);
+            if (lv != Integer.MAX_VALUE && lv >= need) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Vero se e' un helper (o jr-helper) sotto il jr-mod: bossbar normale in piu' con le notifiche. */
+    public static boolean helperMode(BlockMania plugin, Player player) {
+        StaffRoles roles = plugin.getStaffRoles();
+        AdminCommand admin = plugin.getAdminCommand();
+        if (roles == null || admin == null || player == null || staffMode(plugin, player)) {
+            return false;
+        }
+        int need = admin.levelOfRole("jr-helper");
+        for (String r : roles.rolesOf(player.getUniqueId())) {
+            int lv = admin.levelOfRole(r);
+            if (lv != Integer.MAX_VALUE && lv >= need) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Mostra/aggiorna la bossbar staff al posto della principale (chiave MAIN: sta sempre in cima). Si ridisegna al
+     * massimo ogni staffbar.refresh-seconds (3); force = subito (cambio di grado). L'incarico con i minuti resta nella
+     * sua bossbar sotto.
+     */
+    public void showStaff(BlockMania plugin, Player player, boolean force) {
+        UUID id = player.getUniqueId();
+        long now = System.currentTimeMillis();
+        long every = Math.max(1, plugin.getConfig().getLong("staffbar.refresh-seconds", 3)) * 1000L;
+        BossBar bar = staffBars.get(id);
+        if (bar != null && !force && now - staffStamp.getOrDefault(id, 0L) < every && has(player, MAIN)
+                && get(player, MAIN) == bar) {
+            return;
+        }
+        staffStamp.put(id, now);
+        Component title = plugin.bossSegmentsBar(staffSegments(plugin, player), -1, null, null, 0);
+        if (bar == null) {
+            bar = BossBar.bossBar(title, 1.0f, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
+            staffBars.put(id, bar);
+        } else {
+            bar.name(title);
+        }
+        if (get(player, MAIN) != bar) {
+            set(player, MAIN, bar, Integer.MAX_VALUE, false);
+        }
+    }
+
+    /** Toglie la bossbar staff (il player non e' piu' jr-mod+): la principale normale la rimette AmmoManager. */
+    public void dropStaff(Player player) {
+        BossBar bar = staffBars.remove(player.getUniqueId());
+        staffStamp.remove(player.getUniqueId());
+        if (bar != null && get(player, MAIN) == bar) {
+            remove(player, MAIN);
+        }
+    }
+
+    private final Map<UUID, Object[]> helperCache = new HashMap<>();
+
+    /** Segmento delle notifiche per l'helper (icona piccola + numero), ricalcolato al massimo ogni pochi secondi. */
+    public String helperSegment(BlockMania plugin, Player player) {
+        long now = System.currentTimeMillis();
+        long every = Math.max(1, plugin.getConfig().getLong("staffbar.refresh-seconds", 3)) * 1000L;
+        Object[] c = helperCache.get(player.getUniqueId());
+        if (c != null && now - (Long) c[0] < every) {
+            return (String) c[1];
+        }
+        int n = notificationsOf(plugin, player);
+        // DA COLLEGARE: icona piccola di Irene (docs/ONDATA2_irene.md); intanto icona esistente giallo_esclamativo
+        String icon = plugin.getConfig().getString("staffbar.icons.notifications", "giallo_esclamativo");
+        String seg = "{icon:" + icon + "} " + (n > 0 ? "&e" : "&7") + n;
+        helperCache.put(player.getUniqueId(), new Object[]{now, seg});
+        return seg;
+    }
+
+    private static int notificationsOf(BlockMania plugin, Player player) {
+        StaffBoard board = plugin.getStaffBoard();
+        return board == null ? 0 : board.notificationsOf(player);
+    }
+
+    private java.util.List<String> staffSegments(BlockMania plugin, Player player) {
+        var c = plugin.getConfig();
+        long waitMs = Math.max(1, c.getLong("staffbar.wait-minutes", 10)) * 60_000L;
+        long now = System.currentTimeMillis();
+        int open = 0;
+        int waiting = 0;
+        Tickets tk = plugin.getTickets();
+        if (tk != null) {
+            for (Tickets.StaffTicket v : tk.staffTickets(player.getUniqueId())) {
+                if (v.status() == 2) {
+                    continue;
+                }
+                open++;
+                // aspetta da troppo: l'ultimo messaggio e' del player (o del ticket) e nessuno ha risposto da tempo
+                if (!v.lastFromStaff() && now - v.lastTime() >= waitMs) {
+                    waiting++;
+                }
+            }
+        }
+        int tasks = 0;
+        StaffTasks st = plugin.getStaffTasks();
+        if (st != null) {
+            for (StaffTasks.Task k : st.list(StaffTasks.Status.APERTA)) {
+                for (StaffTasks.Order o : k.orders()) {
+                    if (o.status() == StaffTasks.Status.APERTA && st.chargeOn(k.id(), o.id()) == null
+                            && st.canTake(player, k, o) == null) {
+                        tasks++;
+                    }
+                }
+            }
+        }
+        int staffOnline = 0;
+        StaffRoles roles = plugin.getStaffRoles();
+        for (Player on : Bukkit.getOnlinePlayers()) {
+            if (roles != null && !roles.rolesOf(on.getUniqueId()).isEmpty()) {
+                staffOnline++;
+            }
+        }
+        String iTicket = c.getString("staffbar.icons.tickets", "blu_info");
+        String iTask = c.getString("staffbar.icons.tasks", "giallo_matita");
+        String iNotif = c.getString("staffbar.icons.notifications", "giallo_esclamativo");
+        String iPlayers = c.getString("staffbar.icons.players", "verde_stella");
+        String iStaff = c.getString("staffbar.icons.staff", "viola_corona");
+        int notif = notificationsOf(plugin, player);
+        // DA COLLEGARE: grafica della bossbar staff di Irene (docs/ONDATA2_irene.md); per ora riquadri di testo con icone esistenti
+        java.util.List<String> out = new ArrayList<>();
+        out.add("{icon:" + iTicket + "} " + (waiting > 0 ? "&e" : "&f") + "ticket: " + open
+                + (waiting > 0 ? " &e(" + waiting + " in attesa)" : ""));
+        out.add("{icon:" + iTask + "} &ftask: " + tasks);
+        out.add("{icon:" + iNotif + "} " + (notif > 0 ? "&e" : "&f") + "notifiche: " + notif);
+        out.add("{icon:" + iPlayers + "} &fplayer: " + Bukkit.getOnlinePlayers().size());
+        out.add("{icon:" + iStaff + "} &fstaff: " + staffOnline);
+        return out;
     }
 
     private void layout(Player player, State st) {

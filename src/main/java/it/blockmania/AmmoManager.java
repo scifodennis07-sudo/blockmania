@@ -401,6 +401,15 @@ public final class AmmoManager {
     public void refreshMain(Player player) {
         FileConfiguration c = plugin.getConfig();
         boolean enabled = c.getBoolean("bossbar.enabled", true);
+        // dal jr-mod in su: bossbar staff (ticket, task, notifiche, player e staff online) al posto di questa
+        if (BarStack.staffMode(plugin, player)) {
+            boolean wasPlayerBar = bars.remove(player.getUniqueId()) != null;
+            if (enabled) {
+                plugin.getBars().showStaff(plugin, player, wasPlayerBar);
+            }
+            return;
+        }
+        plugin.getBars().dropStaff(player);
         boolean always = c.getBoolean("bossbar.always-visible", true);
         String defaultType = c.getString("bossbar.ammo-type", "standardball").toLowerCase(Locale.ROOT);
         List<String> templates = c.getStringList("bossbar.segments");
@@ -408,6 +417,10 @@ public final class AmmoManager {
             templates = List.of(c.getString("bossbar.text",
                     "&bstandardball: &f%ammo%&8/&f%ammo_max% &8| &6blockshell: &f%shell%/%shell_max% "
                             + "&8| &eblockcoin: &f%blockcoin% &8| &acoin: &f%coin%"));
+        }
+        if (BarStack.helperMode(plugin, player)) {
+            templates = new java.util.ArrayList<>(templates);
+            templates.add(plugin.getBars().helperSegment(plugin, player));   // helper: notifiche (icona piccola + numero)
         }
         BossBar.Color color = parseColor(c.getString("bossbar.color", "BLUE"));
         BossBar.Overlay overlay = parseOverlay(c.getString("bossbar.style", "PROGRESS"));

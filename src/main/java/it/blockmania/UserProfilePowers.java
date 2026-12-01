@@ -839,7 +839,7 @@ public final class UserProfilePowers implements Listener {
         }
         String[] base = actionInfo(cmd);
         // azzera conta come eliminazione: solo Q (poi la conferma)
-        return new String[]{base[0], base[1], cmd.startsWith("reset") ? "&eQ per azzerare" : "&eclicca per scegliere"};
+        return new String[]{base[0], base[1], cmd.startsWith("reset") ? "&eQ per azzerare" : cmd.endsWith("_remove") ? "&eQ per togliere" : "&eclicca per scegliere"};
     }
 
     private static Material fallbackMaterial(String cmd) {
@@ -955,7 +955,7 @@ public final class UserProfilePowers implements Listener {
             List<String> lore = List.of("&7" + info[1], "", info[2]);
             ItemStack st = drawn ? pane(info[0], lore) : item(fallbackMaterial(cmd), info[0], lore);
             put(h, SLOTS_ICON[i], st, () -> later(() -> onPick.accept(cmd)));
-            if (cmd.startsWith("reset")) {
+            if (cmd.startsWith("reset") || cmd.endsWith("_remove")) {
                 h.qOnly.add(SLOTS_ICON[i]);   // azzera = eliminazione: solo Q, poi la conferma
             }
         }
