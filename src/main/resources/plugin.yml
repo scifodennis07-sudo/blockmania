@@ -2,6 +2,7 @@ name: BlockMania
 version: 1.82.0
 main: it.blockmania.BlockMania
 api-version: '1.21'
+softdepend: [Vault, LuckPerms]
 description: Oggetti speciali con modello custom
 commands:
   blockmania:
@@ -86,6 +87,15 @@ permissions:
     default: false
   blockmania.role.founder:
     description: Ruolo staff founder
+    default: false
+  blockmania.role.builder:
+    description: Ruolo staff builder
+    default: false
+  blockmania.role.dev:
+    description: Ruolo staff developer
+    default: false
+  blockmania.role.t-maker:
+    description: Ruolo staff texturemaker
     default: false
   blockmania.dept.builder:
     description: Reparto builder

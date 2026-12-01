@@ -610,6 +610,11 @@ public final class Tickets implements Listener {
         if (s.isOp()) {
             return true;
         }
+        // grado salvato (profilo/pexa), ruoli speciali (builder, dev, t-maker) e permessi LuckPerms/PEX: sospeso = vuoto
+        if (s instanceof Player sp && plugin.getStaffRoles() != null
+                && !plugin.getStaffRoles().rolesOf(sp.getUniqueId()).isEmpty()) {
+            return true;
+        }
         ConfigurationSection roles = plugin.getConfig().getConfigurationSection("adminmania.roles");
         if (roles == null) {
             return false;
@@ -2258,17 +2263,81 @@ public final class Tickets implements Listener {
     }
 
     private void openTag(Player p, Ticket t, int page) {
+        openTag(p, t, page, 0);
+    }
+
+    /** Tutti gli staffer (online e offline, sospesi esclusi) taggabili in questo ticket, ordinati per ruolo. */
+    private List<UUID> tagCandidates(Player p, Ticket t, int filter, List<String> filterIds) {
+        StaffRoles sr = plugin.getStaffRoles();
+        java.util.LinkedHashSet<UUID> all = new java.util.LinkedHashSet<>();
+        if (sr != null) {
+            all.addAll(sr.knownStaff());
+        }
+        all.addAll(staffSeen.keySet());
+        for (Player on : Bukkit.getOnlinePlayers()) {
+            all.add(on.getUniqueId());
+        }
+        Map<UUID, Integer> rank = new HashMap<>();
         List<UUID> cand = new ArrayList<>();
-        for (UUID u : staffSeen.keySet()) {
+        for (UUID u : all) {
             if (u.equals(p.getUniqueId()) || t.staff.contains(u) || u.equals(t.owner)) {
                 continue;
             }
+            if (plugin.getStaffDiscipline() != null && plugin.getStaffDiscipline().isSuspended(u)) {
+                continue;   // sospeso = non staff
+            }
+            List<String> roles = sr == null ? List.of() : sr.rolesOf(u);
+            Player on = Bukkit.getPlayer(u);
+            if (roles.isEmpty()) {
+                // senza ruolo del plugin: resta chi e' OP online o chi e' stato visto come staff da permessi esterni
+                boolean external = on != null ? isStaff(on) : (staffSeen.containsKey(u) && (sr == null || !sr.knownStaff().contains(u)));
+                if (!external || filter > 0) {
+                    continue;
+                }
+            } else if (filter > 0 && !roles.contains(filterIds.get(filter - 1))) {
+                continue;
+            }
+            if (staffName(u) == null) {
+                continue;
+            }
+            rank.put(u, roles.isEmpty() || sr == null ? -1 : sr.rankOf(roles.get(0)));
             cand.add(u);
         }
+        cand.sort((x, y) -> {
+            int c = Integer.compare(rank.get(y), rank.get(x));
+            return c != 0 ? c : staffName(x).compareToIgnoreCase(staffName(y));
+        });
+        return cand;
+    }
+
+    private String staffName(UUID u) {
+        String n = staffSeen.get(u);
+        if (n == null) {
+            Player on = Bukkit.getPlayer(u);
+            n = on != null ? on.getName() : Bukkit.getOfflinePlayer(u).getName();
+        }
+        return n;
+    }
+
+    private void openTag(Player p, Ticket t, int page, int filter) {
+        StaffRoles sr = plugin.getStaffRoles();
+        List<String> filterIds = sr == null ? List.of() : sr.filterRoleIds();
+        filter = Math.floorMod(filter, filterIds.size() + 1);
+        List<UUID> cand = tagCandidates(p, t, filter, filterIds);
         int pages = Math.max(1, (cand.size() + 20) / 21);
         page = Math.max(0, Math.min(page, pages - 1));
-        Holder h = popup(p, "tag", t.id, "tag staff", page, pages, "chat", "&cindietro",
+        String fname = filter == 0 ? "tutti" : sr.filterLabel(filterIds.get(filter - 1));
+        Holder h = popup(p, "tag", t.id, "tag staff: " + fname.toLowerCase(Locale.ROOT), page, pages, "chat", "&cindietro",
                 List.of(), true, IMG_CHAT);
+        h.filter = filter;
+        List<String> fl = new ArrayList<>();
+        fl.add(filter == 0 ? "&a» tutti" : "&8tutti");
+        for (int i = 0; i < filterIds.size(); i++) {
+            fl.add(i + 1 == filter ? "&a» " + sr.filterLabel(filterIds.get(i)) : "&8" + sr.filterLabel(filterIds.get(i)));
+        }
+        fl.add("");
+        fl.add("&esinistro su &8| &edestro giù");
+        put(h, 16, pane("&bfiltra per", fl), "tagfilter");
         for (int i = 0; i < 21; i++) {
             int idx = page * 21 + i;
             if (idx >= cand.size()) {
@@ -2277,15 +2346,21 @@ public final class Tickets implements Listener {
             UUID u = cand.get(idx);
             int cnt = staffOpenCount(u);
             boolean full = cnt >= maxStaffOpen();
+            List<String> rl = new ArrayList<>();
+            if (sr != null) {
+                for (String r : sr.rolesOf(u)) {
+                    rl.add(sr.filterLabel(r));
+                }
+            }
+            String ruolo = "&7ruolo: &f" + (rl.isEmpty() ? "staff" : String.join("&7, &f", rl));
+            String stato = Bukkit.getPlayer(u) != null ? "&7stato: &aonline" : "&7stato: &8offline";
             ItemStack head = new ItemStack(Material.PLAYER_HEAD);
             SkullMeta meta = (SkullMeta) head.getItemMeta();
             OfflinePlayer off = Bukkit.getOfflinePlayer(u);
             meta.setOwningPlayer(off);
-            meta.displayName(plugin.text((full ? "&c" : "&f") + staffSeen.get(u)));
-            meta.lore(loreComponents(full ? List.of("&7ticket: &f" + cnt + "&8/&f" + maxStaffOpen(),
-                    Bukkit.getPlayer(u) != null ? "&7stato: &aonline" : "&7stato: &8offline", "&7posti: &cpieno")
-                    : List.of("&7ticket: &f" + cnt + "&8/&f" + maxStaffOpen(),
-                    Bukkit.getPlayer(u) != null ? "&7stato: &aonline" : "&7stato: &8offline", "", "&eclicca per taggarlo")));
+            meta.displayName(plugin.text((full ? "&c" : "&f") + staffName(u)));
+            meta.lore(loreComponents(full ? List.of(ruolo, "&7ticket: &f" + cnt + "&8/&f" + maxStaffOpen(), stato, "&7posti: &cpieno")
+                    : List.of(ruolo, "&7ticket: &f" + cnt + "&8/&f" + maxStaffOpen(), stato, "", "&eclicca per taggarlo")));
             LoreWrap.fix(meta);   // lore a capo, nome non troppo lungo
             head.setItemMeta(meta);
             put(h, gridSlot(i), head, full ? "deny" : "tagpick:" + u);
@@ -2302,7 +2377,7 @@ public final class Tickets implements Listener {
             openChat(p, t.id, 0);
             return;
         }
-        String name = staffSeen.getOrDefault(target, "staffer");
+        String name = staffName(target) == null ? "staffer" : staffName(target);
         t.staff.add(target);
         t.staff.add(p.getUniqueId());
         addMsg(t, p, false, "note", p.getName() + " ha taggato " + name + ": " + clean(note), false);
@@ -2521,7 +2596,7 @@ public final class Tickets implements Listener {
             handle(p, h, action.equals("filter") ? "search:list" : "search:links");   // Q sul filtro = cerca
             return;
         }
-        if (action.equals("filter") || action.equals("linkfilter") || action.equals("mode")) {
+        if (action.equals("filter") || action.equals("linkfilter") || action.equals("tagfilter") || action.equals("mode")) {
             // filtri: click sinistro = voce sopra, click destro = voce sotto (gli altri click non fanno niente)
             if (!event.isLeftClick() && !event.isRightClick()) {
                 return;
@@ -2608,7 +2683,7 @@ public final class Tickets implements Listener {
             } else if (h.kind.equals("links") && t != null) {
                 openLinks(p, t, h.page + d, h.filter);
             } else if (h.kind.equals("tag") && t != null) {
-                openTag(p, t, h.page + d);
+                openTag(p, t, h.page + d, h.filter);
             } else {
                 openList(p, h.page + d, h.filter);
             }
@@ -2693,6 +2768,8 @@ public final class Tickets implements Listener {
             setCategory(p, t, action.substring(7));
         } else if (action.equals("tag")) {
             openTag(p, t, 0);
+        } else if (action.startsWith("tagfilter:")) {
+            openTag(p, t, 0, h.filter + Integer.parseInt(action.substring(10)));
         } else if (action.equals("chat")) {
             // indietro dai popup sopra la chat (link, tag, sezione): la chat allo scroll disegnato sotto il popup
             openChat(p, t.id, chatScroll.getOrDefault(id, 0));
@@ -2850,6 +2927,12 @@ public final class Tickets implements Listener {
         if (isStaff(p)) {
             seeStaff(p);
         }
+        // i permessi di ruolo (StaffRoles) arrivano dopo questo listener: un tick dopo si ricontrolla
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (p.isOnline() && isStaff(p)) {
+                seeStaff(p);
+            }
+        }, 5L);
         final Ticket pend = pendingRating(p.getUniqueId());
         if (pend != null) {
             Bukkit.getScheduler().runTaskLater(plugin, () -> {

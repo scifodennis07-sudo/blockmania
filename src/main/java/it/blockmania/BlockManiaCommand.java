@@ -426,6 +426,9 @@ public final class BlockManiaCommand implements TabExecutor {
         plugin.loadItems();
         plugin.getBackground().reload();
         plugin.reloadPalette();
+        if (plugin.getStaffRoles() != null) {
+            plugin.getStaffRoles().load();   // ricarica i ruoli e aggiorna i prefissi sopra la testa
+        }
         plugin.sendCommand(sender, "reloaded", "%count%", String.valueOf(plugin.getItems().size()));
     }
 

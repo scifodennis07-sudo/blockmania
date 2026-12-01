@@ -68,6 +68,7 @@ public final class BlockMania extends JavaPlugin {
     private RulePopups staffRulePopups;
     private RuleDetailGui staffRuleDetailGui;
     private StaffRoles staffRoles;
+    private Nametags nametags;
     private PlayerIds playerIds;
     private RoleGui roleGui;
     private TaskGui taskGui;
@@ -255,6 +256,9 @@ public final class BlockMania extends JavaPlugin {
         staffRoles.load();
         getServer().getPluginManager().registerEvents(staffRoles, this);
         playerIds.ensureStaffIds(staffRoles.knownStaff());
+        nametags = new Nametags(this);   // prefisso (gruppo PEX / grado staff) sopra la testa
+        getServer().getPluginManager().registerEvents(nametags, this);
+        nametags.start();
         getServer().getPluginManager().registerEvents(playerIds, this);
         roleGui = new RoleGui(this);
         getServer().getPluginManager().registerEvents(roleGui, this);
@@ -509,6 +513,9 @@ public final class BlockMania extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (nametags != null) {
+            nametags.stop();
+        }
         OfflinePdc.get(this).saveNow();   // coda offline: niente modifiche perse allo spegnimento
         if (mineTemplates != null) {
             mineTemplates.stop();
@@ -725,6 +732,10 @@ public final class BlockMania extends JavaPlugin {
 
     public StaffRoles getStaffRoles() {
         return staffRoles;
+    }
+
+    public Nametags getNametags() {
+        return nametags;
     }
 
     public PlayerIds getPlayerIds() {
