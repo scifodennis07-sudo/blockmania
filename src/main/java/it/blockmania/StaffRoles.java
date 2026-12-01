@@ -25,12 +25,30 @@ import java.util.UUID;
 public final class StaffRoles implements Listener {
 
     /** Scala dei livelli (come adminmania.roles): ogni grado include quelli sotto. */
-    public static final List<String> SCALE = List.of("jr_helper", "helper", "jr_mod", "mod", "sr_mod", "jr_admin", "admin", "sr_admin");
+    public static final List<String> SCALE = List.of("jr_helper", "helper", "jr_mod", "mod", "sr_mod", "jr_admin", "admin", "sr_admin",
+            "co_founder", "founder");
     /** Ruoli speciali fuori scala: permesso a parte, si sommano al grado staff. */
     public static final List<String> SPECIAL = List.of("builder", "dev", "t_maker");
     /** Ordine mostrato nel popup (indice = glifo U+E120 + indice, ruolo-1..11). */
     public static final List<String> ORDER = List.of("jr_helper", "helper", "jr_mod", "mod", "sr_mod", "jr_admin", "admin", "sr_admin",
+            "co_founder", "founder", "builder", "dev", "t_maker");
+
+    /**
+     * ATTENZIONE: l'indice di ORDER NON e' piu' quello dei glifi della barra ruolo dello staffprofile (U+E150 + indice,
+     * 0..10, StaffPage2Glyphs.role). Per quella barra usare barIndex(id): -1 = nessun glifo (co-founder/founder).
+     */
+    private static final List<String> BAR_ORDER = List.of("jr_helper", "helper", "jr_mod", "mod", "sr_mod", "jr_admin", "admin", "sr_admin",
             "builder", "dev", "t_maker");
+
+    public static int barIndex(String roleId) {
+        return roleId == null ? -1 : BAR_ORDER.indexOf(roleId.replace('-', '_'));
+    }
+
+    /** Gradi che solo un founder puo' assegnare. */
+    public static boolean isTop(String roleId) {
+        String r = roleId == null ? "" : roleId.replace('-', '_');
+        return r.equals("founder") || r.equals("co_founder");
+    }
 
     public static boolean isSpecial(String roleId) {
         return SPECIAL.contains(roleId);
@@ -43,10 +61,14 @@ public final class StaffRoles implements Listener {
     /** Chi e' gia' stato staff almeno una volta (serve a distinguere PEX da REPEX). */
     private final java.util.Set<UUID> wasStaff = new java.util.HashSet<>();
     private final Map<UUID, PermissionAttachment> attachments = new HashMap<>();
+    /** Founder collegati: uuid -> {nick scritto in config, ultimo nick visto}. Salvati in founders.yml. */
+    private final Map<UUID, String[]> founderIds = new HashMap<>();
+    private final File founderFile;
 
     public StaffRoles(BlockMania plugin) {
         this.plugin = plugin;
         this.file = new File(plugin.getDataFolder(), "roles.yml");
+        this.founderFile = new File(plugin.getDataFolder(), "founders.yml");
     }
 
     /** Id del permesso/config di un grado: jr_helper -> jr-helper. */
@@ -105,12 +127,185 @@ public final class StaffRoles implements Listener {
                 }
             }
         }
+        loadFounders();
+        syncFounders();
         for (Player p : Bukkit.getOnlinePlayers()) {
             apply(p);
         }
         if (plugin.getNametags() != null) {
             plugin.getNametags().refreshAll();
         }
+    }
+
+    // ------------------------------------------------------------------ founder (config.yml: founders)
+
+    private void loadFounders() {
+        founderIds.clear();
+        if (!founderFile.exists()) {
+            return;
+        }
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(founderFile);
+        var sec = y.getConfigurationSection("founders");
+        if (sec == null) {
+            return;
+        }
+        for (String k : sec.getKeys(false)) {
+            try {
+                founderIds.put(UUID.fromString(k), new String[]{sec.getString(k + ".nick", ""), sec.getString(k + ".name", "")});
+            } catch (IllegalArgumentException ex) {
+                plugin.getLogger().warning("founders.yml: uuid non valido " + k);
+            }
+        }
+    }
+
+    private void saveFounders() {
+        YamlConfiguration y = new YamlConfiguration();
+        for (Map.Entry<UUID, String[]> e : founderIds.entrySet()) {
+            y.set("founders." + e.getKey() + ".nick", e.getValue()[0]);
+            y.set("founders." + e.getKey() + ".name", e.getValue()[1]);
+        }
+        try {
+            plugin.getDataFolder().mkdirs();
+            y.save(founderFile);
+        } catch (IOException ex) {
+            plugin.getLogger().warning("founders.yml: " + ex.getMessage());
+        }
+    }
+
+    private List<String> founderNicks() {
+        return plugin.getConfig().getStringList("founders");
+    }
+
+    /** E' un founder (nick in config collegato al suo uuid, grado founder salvato o permesso blockmania.role.founder)? */
+    public boolean isFounder(UUID id) {
+        if (id == null) {
+            return false;
+        }
+        if (founderIds.containsKey(id) || "founder".equals(roles.get(id))) {
+            return true;
+        }
+        Player p = Bukkit.getPlayer(id);
+        return p != null && p.hasPermission("blockmania.role.founder");
+    }
+
+    /** Collega i nick di founders: ai player gia' noti al server, toglie i collegamenti dei nick tolti, e li pexa founder. */
+    private void syncFounders() {
+        List<String> nicks = founderNicks();
+        boolean changed = founderIds.entrySet().removeIf(e -> nicks.stream().noneMatch(n -> n.equalsIgnoreCase(e.getValue()[0])));
+        for (String n : nicks) {
+            if (n == null || n.isBlank()) {
+                continue;
+            }
+            boolean linked = founderIds.values().stream().anyMatch(v -> v[0].equalsIgnoreCase(n));
+            if (!linked) {
+                org.bukkit.OfflinePlayer op = Bukkit.getOfflinePlayerIfCached(n.trim());
+                if (op != null) {
+                    founderIds.put(op.getUniqueId(), new String[]{n.trim(), op.getName() == null ? n.trim() : op.getName()});
+                    changed = true;
+                }
+            }
+        }
+        if (changed) {
+            saveFounders();
+        }
+        for (UUID u : List.copyOf(founderIds.keySet())) {
+            ensureFounderRole(u);
+        }
+    }
+
+    /** Il founder collegato entra gia' pexato founder, con id utente e staffer (quindi profilo e staffprofile) pronti. */
+    private void ensureFounderRole(UUID u) {
+        if (plugin.getPlayerIds() != null) {
+            plugin.getPlayerIds().userId(u);
+        }
+        if (!"founder".equals(roles.get(u))) {
+            set(u, "founder", null);
+        } else if (plugin.getPlayerIds() != null) {
+            plugin.getPlayerIds().ensureStaffId(u);
+        }
+    }
+
+    /** Al join: collega il nick (se e' in founders) al suo uuid, aggiorna l'ultimo nick e lo pexa founder. */
+    private void founderJoin(Player p) {
+        UUID u = p.getUniqueId();
+        String[] cur = founderIds.get(u);
+        if (cur == null) {
+            for (String n : founderNicks()) {
+                if (n != null && n.trim().equalsIgnoreCase(p.getName())
+                        && founderIds.values().stream().noneMatch(v -> v[0].equalsIgnoreCase(n.trim()))) {
+                    founderIds.put(u, new String[]{n.trim(), p.getName()});
+                    saveFounders();
+                    cur = founderIds.get(u);
+                    break;
+                }
+            }
+        } else if (!cur[1].equals(p.getName())) {
+            cur[1] = p.getName();   // ha cambiato nick: il grado lo segue
+            saveFounders();
+        }
+        if (cur != null) {
+            ensureFounderRole(u);
+        }
+    }
+
+    // ------------------------------------------------------------------ regole del pexa
+
+    /**
+     * L'actor puo' assegnare questo grado (roleId con "_" o "-")? Console sempre; founder e co-founder solo da un
+     * founder; nessuno assegna il proprio grado; per gli altri gradi serve essere piu' in alto (ruoli speciali: admin).
+     */
+    public boolean canPexa(CommandSender actor, String roleId) {
+        String id = roleId == null ? null : roleId.replace('-', '_');
+        if (id == null || !ORDER.contains(id)) {
+            return false;
+        }
+        if (actor instanceof org.bukkit.command.ConsoleCommandSender) {
+            return true;
+        }
+        if (!(actor instanceof Player p) || StaffDiscipline.suspendedStaff(plugin, actor)) {
+            return false;
+        }
+        UUID me = p.getUniqueId();
+        if (id.equals(roles.get(me)) || specials.getOrDefault(me, java.util.Set.of()).contains(id)) {
+            return false;   // nessuno assegna il proprio grado
+        }
+        boolean founder = isFounder(me);
+        if (isTop(id)) {
+            return founder;
+        }
+        if (founder || p.isOp()) {
+            return true;
+        }
+        AdminCommand a = plugin.getAdminCommand();
+        if (a == null) {
+            return false;
+        }
+        int need = isSpecial(id) ? a.levelOfRole("admin") : SCALE.indexOf(id) + 2;
+        return a.level(actor) >= need;
+    }
+
+    /** Come canPexa, ma controlla anche il bersaglio: chi e' founder/co-founder lo puo' cambiare o depexare solo un founder. */
+    public boolean canPexaTarget(CommandSender actor, UUID target, String roleIdOrNullToDepex) {
+        String cur = roles.get(target);
+        if (cur != null && isTop(cur) && !(actor instanceof org.bukkit.command.ConsoleCommandSender)
+                && !(actor instanceof Player p && isFounder(p.getUniqueId()))) {
+            return false;
+        }
+        if (roleIdOrNullToDepex == null) {
+            return cur == null || canPexa(actor, cur);
+        }
+        return canPexa(actor, roleIdOrNullToDepex);
+    }
+
+    /** Gradi (id con "_", in ordine di ORDER) che l'actor puo' assegnare, co-founder e founder compresi. */
+    public List<String> assignableBy(CommandSender actor) {
+        List<String> out = new java.util.ArrayList<>();
+        for (String r : ORDER) {
+            if (canPexa(actor, r)) {
+                out.add(r);
+            }
+        }
+        return out;
     }
 
     private void save() {
@@ -363,6 +558,7 @@ public final class StaffRoles implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
+        founderJoin(event.getPlayer());
         apply(event.getPlayer());
     }
 

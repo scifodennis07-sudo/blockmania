@@ -984,7 +984,9 @@ public final class BlockMania extends JavaPlugin {
         if (any && progress >= 0) {
             String bar = background.bar(totalAll, progress, fillChar, emptyChar, barWidth);
             if (!bar.isEmpty()) {
-                Component b = color("&f" + bar);
+                // i pezzi della barra (3c10-3c15) stanno solo nel font minecraft:bossbar, non in default.json:
+                // senza questo font la barra gialla della stamina (e quelle dei task) non si vede
+                Component b = color("&f" + bar).font(Key.key("minecraft:bossbar"));
                 out = out.append(noShadow ? b.shadowColor(ShadowColor.none()) : b);
             }
         }

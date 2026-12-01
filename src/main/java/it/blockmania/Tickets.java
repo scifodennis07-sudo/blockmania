@@ -599,8 +599,27 @@ public final class Tickets implements Listener {
         };
     }
 
-    private String fillCanned(String key, Ticket t) {
-        return cannedText(key).replace("{player}", t.ownerName).replace("{ore}", String.valueOf(autoCloseHours()));
+    /** Testo preimpostato per lo staffer: saluta ("Ciao nome") solo nel suo primo messaggio in questo ticket. */
+    private String fillCanned(String key, Ticket t, UUID staffer) {
+        String text = cannedText(key);
+        if (staffer != null && hasPostedBefore(t, staffer)) {
+            // dal secondo messaggio niente saluto: toglie "Ciao {player}," iniziale e rimette la maiuscola
+            String cut = text.replaceFirst("(?i)^\\s*(ciao|salve|buongiorno|buonasera)\\s*\\{player\\}\\s*[,!.:-]?\\s*", "");
+            if (!cut.equals(text) && !cut.isEmpty()) {
+                text = Character.toUpperCase(cut.charAt(0)) + cut.substring(1);
+            }
+        }
+        return text.replace("{player}", t.ownerName).replace("{ore}", String.valueOf(autoCloseHours()));
+    }
+
+    /** Lo staffer ha gia' scritto un messaggio visibile al player (normale o preimpostato) in questo ticket? */
+    private boolean hasPostedBefore(Ticket t, UUID staffer) {
+        for (Msg m : t.msgs) {
+            if (m.staff && staffer.equals(m.author) && (m.kind.equals("msg") || m.kind.equals("canned"))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean isStaff(CommandSender s) {
@@ -1819,7 +1838,7 @@ public final class Tickets implements Listener {
             for (int i = 0; i < CANNED.length; i++) {
                 String key = CANNED[i];
                 List<String> lore = new ArrayList<>();
-                lore.add("&7messaggio: &f" + fillCanned(key, t));
+                lore.add("&7messaggio: &f" + fillCanned(key, t, p.getUniqueId()));
                 if (key.equals("chiusura")) {
                     lore.add("&7chiusura auto: &f" + autoCloseHours() + "h");
                 }
@@ -2026,7 +2045,7 @@ public final class Tickets implements Listener {
         if (key.equals("chiusura")) {
             t.autoClose = System.currentTimeMillis() + autoCloseHours() * 3600_000L;
         }
-        if (!postMessage(p, t, fillCanned(key, t), "canned")) {
+        if (!postMessage(p, t, fillCanned(key, t, p.getUniqueId()), "canned")) {
             t.autoClose = before;
             return;
         }

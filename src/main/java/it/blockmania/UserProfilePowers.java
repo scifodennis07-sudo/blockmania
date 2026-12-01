@@ -753,6 +753,22 @@ public final class UserProfilePowers implements Listener {
             case "full" -> new String[]{"&bmassimo", "porta al massimo"};
             case "reset" -> new String[]{"&4azzera", "azzera tutto"};
             case "setuses" -> new String[]{"&dcolpi potenziati", "colpi per ogni potenziato"};
+            // profilo utente: popup dei sei bottoni (resetta / cronologia / vip / rank speciali)
+            case "reset_player" -> new String[]{"&bplayer", "azzera tutto tranne le sanzioni"};
+            case "reset_sanc" -> new String[]{"&esanzioni", "azzera mute, ban, warn e cronologia"};
+            case "hist_moves" -> new String[]{"&9movimenti", "miniere, negozi, ticket..."};
+            case "hist_sanc" -> new String[]{"&6sanzioni", "warn, mute e ban"};
+            case "hist_buys" -> new String[]{"&dacquisti", "acquisti del player"};
+            case "vip_change" -> new String[]{"&6cambia", "cambia il grado o la durata"};
+            case "vip_remove" -> new String[]{"&ctogli", "toglie il grado VIP"};
+            case "rank_add" -> new String[]{"&aaggiungi", "aggiunge un rank speciale"};
+            case "rank_change" -> new String[]{"&6cambia", "cambia un rank speciale"};
+            case "rank_remove" -> new String[]{"&ctogli", "toglie un rank speciale"};
+            case "youtuber" -> new String[]{"&cYOUTUBER", "rank speciale"};
+            case "streamer" -> new String[]{"&5STREAMER", "rank speciale"};
+            case "booster" -> new String[]{"&dBOOSTER", "rank speciale"};
+            case "partner" -> new String[]{"&bPARTNER", "rank speciale"};
+            case "vip" -> new String[]{"&6VIP", "grado VIP"};
             default -> new String[]{"&f" + cmd, ""};
         };
     }
@@ -823,7 +839,7 @@ public final class UserProfilePowers implements Listener {
         }
         String[] base = actionInfo(cmd);
         // azzera conta come eliminazione: solo Q (poi la conferma)
-        return new String[]{base[0], base[1], "reset".equals(cmd) ? "&eQ per azzerare" : "&eclicca per scegliere"};
+        return new String[]{base[0], base[1], cmd.startsWith("reset") ? "&eQ per azzerare" : "&eclicca per scegliere"};
     }
 
     private static Material fallbackMaterial(String cmd) {
@@ -836,6 +852,11 @@ public final class UserProfilePowers implements Listener {
             case "full" -> Material.GLASS_BOTTLE;
             case "reset" -> Material.TNT;
             case "setuses" -> Material.BLAZE_ROD;
+            case "reset_player", "reset_sanc" -> Material.TNT;
+            case "hist_moves", "hist_sanc", "hist_buys" -> Material.BOOK;
+            case "vip_change", "rank_change" -> Material.COMPARATOR;
+            case "vip_remove", "rank_remove" -> Material.REDSTONE;
+            case "rank_add" -> Material.EMERALD;
             default -> Material.PAPER;
         };
     }
@@ -934,7 +955,7 @@ public final class UserProfilePowers implements Listener {
             List<String> lore = List.of("&7" + info[1], "", info[2]);
             ItemStack st = drawn ? pane(info[0], lore) : item(fallbackMaterial(cmd), info[0], lore);
             put(h, SLOTS_ICON[i], st, () -> later(() -> onPick.accept(cmd)));
-            if ("reset".equals(cmd)) {
+            if (cmd.startsWith("reset")) {
                 h.qOnly.add(SLOTS_ICON[i]);   // azzera = eliminazione: solo Q, poi la conferma
             }
         }

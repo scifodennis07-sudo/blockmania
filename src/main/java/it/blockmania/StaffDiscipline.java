@@ -51,6 +51,27 @@ public final class StaffDiscipline implements Listener {
     private final Map<UUID, List<String>> pending = new HashMap<>();
     private BukkitTask task;
 
+    /** Numero di warn al quale lo staffer viene depexato in automatico (4 tacche nello staffprofile). */
+    public static final int WARN_MAX = 4;
+
+    /** Contatori persistenti dello staffer (warn attuali, depex/ripex ricevuti, ultimo cambio di stato). */
+    private static final class State {
+        int warn;
+        int depex;
+        int repex;
+        boolean ever;
+        long lastTs;
+        UUID lastBy;
+        String lastByName = "";
+        String lastKind = "";
+    }
+
+    /** Ultimo cambio di stato staff (PEX, DEPEX o REPEX): quando, chi, che tipo. */
+    public record Change(long ts, UUID by, String byName, String kind) {
+    }
+
+    private final Map<UUID, State> states = new HashMap<>();
+
     public StaffDiscipline(BlockMania plugin) {
         this.plugin = plugin;
         this.file = new File(plugin.getDataFolder(), "staff-discipline.yml");
@@ -61,6 +82,7 @@ public final class StaffDiscipline implements Listener {
     public synchronized void load() {
         data.clear();
         tutors.clear();
+        states.clear();
         if (!file.exists()) {
             return;
         }
@@ -104,6 +126,26 @@ public final class StaffDiscipline implements Listener {
                 }
             }
         }
+        ConfigurationSection st = y.getConfigurationSection("state");
+        if (st != null) {
+            for (String key : st.getKeys(false)) {
+                UUID id = uuid(key);
+                ConfigurationSection c = st.getConfigurationSection(key);
+                if (id == null || c == null) {
+                    continue;
+                }
+                State s = new State();
+                s.warn = c.getInt("warn");
+                s.depex = c.getInt("depex");
+                s.repex = c.getInt("repex");
+                s.ever = c.getBoolean("ever", true);
+                s.lastTs = c.getLong("lastTs");
+                s.lastBy = uuid(c.getString("lastBy"));
+                s.lastByName = str(c.getString("lastByName"));
+                s.lastKind = str(c.getString("lastKind"));
+                states.put(id, s);
+            }
+        }
         ConfigurationSection ts = y.getConfigurationSection("tutors");
         if (ts != null) {
             for (String key : ts.getKeys(false)) {
@@ -143,6 +185,21 @@ public final class StaffDiscipline implements Listener {
         }
         for (Map.Entry<UUID, UUID> e : tutors.entrySet()) {
             y.set("tutors." + e.getKey(), e.getValue().toString());
+        }
+        for (Map.Entry<UUID, State> e : states.entrySet()) {
+            State s = e.getValue();
+            if (!s.ever) {
+                continue;   // chi non e' mai stato staff non ha dati
+            }
+            String b = "state." + e.getKey() + ".";
+            y.set(b + "warn", s.warn);
+            y.set(b + "depex", s.depex);
+            y.set(b + "repex", s.repex);
+            y.set(b + "ever", true);
+            y.set(b + "lastTs", s.lastTs);
+            y.set(b + "lastBy", s.lastBy == null ? "" : s.lastBy.toString());
+            y.set(b + "lastByName", s.lastByName == null ? "" : s.lastByName);
+            y.set(b + "lastKind", s.lastKind == null ? "" : s.lastKind);
         }
         for (Map.Entry<UUID, List<String>> e : pending.entrySet()) {
             if (!e.getValue().isEmpty()) {
@@ -217,6 +274,165 @@ public final class StaffDiscipline implements Listener {
         return e == null ? -1 : e.until();
     }
 
+    // ------------------------------------------------------------------ stato staff (staffprofile)
+
+    /** Stato dello staffer; per chi non ne ha ancora uno si ricava dalla carriera gia' registrata. Dentro synchronized. */
+    private State stateOf(UUID id) {
+        State s = states.get(id);
+        if (s != null) {
+            return s;
+        }
+        s = new State();
+        StaffStats stats = plugin.getStaffStats();
+        if (stats != null) {
+            boolean lastSet = false;
+            for (StaffStats.CareerEntry c : stats.career(id)) {   // dal piu' recente
+                String k = c.kind() == null ? "" : c.kind();
+                s.ever = true;
+                if (k.equals("DEPEX")) {
+                    s.depex++;
+                } else if (k.equals("REPEX")) {
+                    s.repex++;
+                }
+                if (!lastSet && (k.equals("DEPEX") || k.equals("REPEX") || k.equals("PEX"))) {
+                    s.lastTs = c.ts();
+                    s.lastByName = c.byName() == null ? "" : c.byName();
+                    s.lastKind = k;
+                    lastSet = true;
+                }
+            }
+        }
+        List<Entry> list = data.get(id);
+        if (list != null) {
+            for (Entry e : list) {
+                if (e.kind() == Kind.WARN) {
+                    s.warn++;
+                }
+            }
+        }
+        StaffRoles roles = plugin.getStaffRoles();
+        if (roles != null && roles.knownStaff().contains(id)) {
+            s.ever = true;
+        }
+        if (s.ever) {
+            states.put(id, s);
+        }
+        return s;
+    }
+
+    /** Stato da modificare: sempre registrato (e salvato). Dentro synchronized. */
+    private State mutState(UUID id) {
+        State s = stateOf(id);
+        s.ever = true;
+        states.put(id, s);
+        return s;
+    }
+
+    /** Chiamato da StaffStats.recordCareer PRIMA di scrivere la voce: aggiorna contatori e ultimo cambio (PEX, DEPEX, REPEX). */
+    void onCareer(UUID staff, UUID by, String byName, String kind) {
+        if (staff == null || kind == null) {
+            return;
+        }
+        synchronized (this) {
+            State s = stateOf(staff);
+            s.ever = true;
+            states.put(staff, s);
+            switch (kind) {
+                case "DEPEX" -> s.depex++;
+                case "REPEX" -> {
+                    s.repex++;
+                    s.warn = 0;   // ripexato: riparte da zero warn (lo storico dei warn resta nell'elenco)
+                }
+                case "PEX" -> {
+                }
+                default -> {
+                    save();
+                    return;   // CAMBIO di grado: non cambia lo stato staff
+                }
+            }
+            s.lastTs = System.currentTimeMillis();
+            s.lastBy = by;
+            s.lastByName = byName == null ? "" : byName;
+            s.lastKind = kind;
+            save();
+        }
+    }
+
+    /** Vero se il player e' o e' stato staff (grado, ruolo speciale, depexato, OP o permessi staff). Chi non lo e' mai stato non ha staffprofile. */
+    public boolean everStaff(UUID id) {
+        if (id == null) {
+            return false;
+        }
+        synchronized (this) {
+            State s = states.get(id);
+            if (s != null && s.ever) {
+                return true;
+            }
+        }
+        StaffRoles roles = plugin.getStaffRoles();
+        if (roles != null && (roles.knownStaff().contains(id) || roles.roleOf(id) != null)) {
+            return true;
+        }
+        Player online = Bukkit.getPlayer(id);
+        boolean now;
+        if (online == null) {
+            now = Bukkit.getOfflinePlayer(id).isOp();
+        } else {
+            now = online.isOp();
+            org.bukkit.configuration.ConfigurationSection cfg = plugin.getConfig().getConfigurationSection("adminmania.roles");
+            if (!now && cfg != null) {
+                for (String r : cfg.getKeys(false)) {
+                    if (online.hasPermission("blockmania.role." + r)) {
+                        now = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if (now) {
+            synchronized (this) {
+                State s = stateOf(id);
+                s.ever = true;
+                states.put(id, s);
+            }
+        }
+        return now;
+    }
+
+    /** Warn attuali (0..4: le tacche accese). */
+    public synchronized int warnCount(UUID id) {
+        return id == null ? 0 : Math.min(WARN_MAX, stateOf(id).warn);
+    }
+
+    public synchronized int depexCount(UUID id) {
+        return id == null ? 0 : stateOf(id).depex;
+    }
+
+    public synchronized int repexCount(UUID id) {
+        return id == null ? 0 : stateOf(id).repex;
+    }
+
+    /** "STAFF" (mai depexato), "DEPEXATO" (ultimo cambio = depex) o "RIPEXATO" (ripexato dopo un depex; il numero e' repexCount). */
+    public synchronized String statusOf(UUID id) {
+        if (id == null) {
+            return "STAFF";
+        }
+        State s = stateOf(id);
+        if ("DEPEX".equals(s.lastKind)) {
+            return "DEPEXATO";
+        }
+        return s.repex > 0 ? "RIPEXATO" : "STAFF";
+    }
+
+    /** Ultimo cambio di stato (PEX/DEPEX/REPEX), null se mai registrato. */
+    public synchronized Change lastChange(UUID id) {
+        if (id == null) {
+            return null;
+        }
+        State s = stateOf(id);
+        return s.lastTs <= 0 ? null : new Change(s.lastTs, s.lastBy, s.lastByName, s.lastKind);
+    }
+
     // ------------------------------------------------------------------ azioni
 
     public Entry warn(Player by, UUID target, Rules.Rule rule, String msg) {
@@ -224,11 +440,33 @@ public final class StaffDiscipline implements Listener {
             return null;
         }
         Entry e = add(by, target, Kind.WARN, rule, msg, 0, false);
+        int count;
+        synchronized (this) {
+            State st = mutState(target);
+            st.warn++;
+            count = st.warn;
+            save();
+        }
         logHit(rule, target, by, 0);
         movement(target, "Ha ricevuto un warn staff (regola " + rule.code() + ") da " + name(by) + suffix(msg));
         notify(target, "&cHai ricevuto un warn staff per la regola \"" + rule.code() + "\" \"" + rule.text() + "\""
                 + staffMsg(msg));
+        if (count >= WARN_MAX) {
+            autoDepex(by, target, rule);
+        }
         return e;
+    }
+
+    /** Al 4 warn: depex automatico, se lo staffer ha ancora un grado della scala (se e' gia' depexato non fa nulla). */
+    private void autoDepex(Player by, UUID target, Rules.Rule rule) {
+        StaffRoles roles = plugin.getStaffRoles();
+        if (roles == null || roles.roleOf(target) == null) {
+            return;
+        }
+        add(by, target, Kind.DEPEX, rule, "Depex automatico: " + WARN_MAX + " warn", 0, false);
+        roles.set(target, null, by);   // la carriera DEPEX (e il contatore) li registra StaffRoles -> StaffStats -> onCareer
+        movement(target, "E' stato depexato in automatico per " + WARN_MAX + " warn staff");
+        notify(target, "&cHai raggiunto " + WARN_MAX + " warn staff: sei stato depexato.");
     }
 
     public Entry depex(Player by, UUID target, Rules.Rule rule, String msg) {
@@ -308,6 +546,10 @@ public final class StaffDiscipline implements Listener {
                 }
             }
             if (removed != null) {
+                if (removed.kind() == Kind.WARN) {
+                    State st = mutState(target);
+                    st.warn = Math.max(0, st.warn - 1);
+                }
                 save();
             }
         }
@@ -349,6 +591,9 @@ public final class StaffDiscipline implements Listener {
                 }
             }
             if (n > 0) {
+                if (kindOrNull == null || kindOrNull == Kind.WARN) {
+                    mutState(target).warn = 0;
+                }
                 save();
             }
         }

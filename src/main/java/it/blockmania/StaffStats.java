@@ -152,6 +152,9 @@ public final class StaffStats {
             String n = Bukkit.getOfflinePlayer(byOrNull).getName();
             byName = n == null ? byOrNull.toString().substring(0, 8) : n;
         }
+        if (plugin.getStaffDiscipline() != null) {
+            plugin.getStaffDiscipline().onCareer(staff, byOrNull, byName, kind);   // contatori depex/ripex, prima di scrivere la voce
+        }
         CareerEntry e = new CareerEntry(System.currentTimeMillis(), kind, roleFrom == null ? "" : roleFrom,
                 roleTo == null ? "" : roleTo, byName);
         synchronized (this) {

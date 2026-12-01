@@ -76,8 +76,23 @@ public final class RulesGui implements Listener {
     /** Sfondo = U+E000 + colore (0..7). */
     private static final char RULE_BG_BASE = '';
     private static final int RULE_COLORS = 8;
-    /** Cella "?" (ancora nessun'altra regola): U+E008, advance 17 come gli sfondi, nessuna cifra. */
+    /** Cella "?" (ancora nessun'altra regola): U+E008 grigio (provvisorio), advance 17 come gli sfondi, nessuna cifra. */
     private static final char RULE_QMARK = '\ue008';
+    /**
+     * "?" nel colore scuro del gruppo: glifo = RULE_QMARK_COLOR_BASE + colore (0..7). DA COLLEGARE ai glifi nuovi di Sara:
+     * finche' RULE_QMARK_PER_COLOR e' false si usa il grigio U+E008 per tutti.
+     */
+    private static final boolean RULE_QMARK_PER_COLOR = false;
+    private static final char RULE_QMARK_COLOR_BASE = '\ue030';
+    /**
+     * Targhetta larga (2 slot, per codici che non stanno in 16 px, es. 99.99): sfondo = RULE_WIDE_BG_BASE + colore, advance 35.
+     * DA COLLEGARE ai glifi di Sara: finche' RULE_WIDE_PER_COLOR e' false si disegnano due sfondi normali affiancati.
+     */
+    private static final boolean RULE_WIDE_PER_COLOR = false;
+    private static final char RULE_WIDE_BG_BASE = '\ue040';
+    private static final int RULE_WIDE_ADV = 35;
+    /** Larghezza visibile di una targhetta doppia (18 + 16). */
+    private static final int RULE_WIDE_CELL = 34;
     /** Cifra d = U+E010 + d, punto = U+E01A. */
     private static final char RULE_DIGIT_BASE = '';
     private static final char RULE_DOT = '';
@@ -237,12 +252,29 @@ public final class RulesGui implements Listener {
     // ------------------------------------------------------------------
 
     /** Regola con la sua posizione: pagina e slot grezzo (9..53). */
-    private record Placed(Rules.Rule rule, int page, int slot) { }
+    private record Placed(Rules.Rule rule, int page, int slot, int span) { }
+
+    /** Cella "?" con il colore del gruppo. */
+    private record QCell(int slot, int color) { }
 
     /** Rango della regola = primo numero del codice (1.5 -> "1"). */
     private static String rankOf(String code) {
         int dot = code.indexOf('.');
         return (dot < 0 ? code : code.substring(0, dot)).trim();
+    }
+
+    /** Larghezza in pixel del codice disegnato a cifre. */
+    private static int tagWidth(String code) {
+        int width = -1;
+        for (char ch : code.toCharArray()) {
+            width += tagAdvance(ch);
+        }
+        return width;
+    }
+
+    /** True se il codice non sta nella targhetta singola (16 px): l'icona si allarga di 2 slot. */
+    static boolean isWide(String code) {
+        return tagWidth(code) > RULE_CELL;
     }
 
     /**
@@ -257,8 +289,9 @@ public final class RulesGui implements Listener {
         String prev = null;
         for (Rules.Rule r : rs) {
             String rank = rankOf(r.code());
+            int span = isWide(r.code()) ? 2 : 1;
             boolean newRank = prev != null && !rank.equals(prev);
-            if ((newRank && col > 0) || col >= 9) {
+            if ((newRank && col > 0) || col + span > 9) {
                 row++;
                 col = 0;
             }
@@ -266,8 +299,8 @@ public final class RulesGui implements Listener {
                 page++;
                 row = 0;
             }
-            out.add(new Placed(r, page, GRID_START + row * 9 + col));
-            col++;
+            out.add(new Placed(r, page, GRID_START + row * 9 + col, span));
+            col += span;
             prev = rank;
         }
         return out;
@@ -308,22 +341,27 @@ public final class RulesGui implements Listener {
         return out;
     }
 
-    /** Slot della cella "?": subito dopo l'ultima regola di un rango a riga non completa (solo senza filtro ne' ricerca). */
-    private List<Integer> qSlots(Session s, List<Placed> all) {
-        List<Integer> out = new ArrayList<>();
+    /** Celle "?": tutte quelle che mancano dopo l'ultima regola di un rango fino a fine riga (solo senza filtro ne' ricerca). */
+    private List<QCell> qSlots(Session s, List<Placed> all) {
+        List<QCell> out = new ArrayList<>();
         String q = s.staff == null ? null : searches.get(s.staff.getUniqueId());
         if (s.filter != null || (q != null && !q.isBlank())) {
             return out;
         }
         for (int i = 0; i < all.size(); i++) {
             Placed pl = all.get(i);
-            if (pl.page() != s.page || pl.slot() % 9 >= 8) {
+            if (pl.page() != s.page) {
                 continue;
             }
             boolean last = i + 1 >= all.size()
                     || !rankOf(all.get(i + 1).rule().code()).equals(rankOf(pl.rule().code()));
             if (last) {
-                out.add(pl.slot() + 1);
+                int color = tagColor(pl.rule().code());
+                int end = pl.slot() + pl.span();
+                int rowEnd = (pl.slot() / 9) * 9 + 9;
+                for (int sl = end; sl < rowEnd; sl++) {
+                    out.add(new QCell(sl, color));
+                }
             }
         }
         return out;
@@ -335,8 +373,8 @@ public final class RulesGui implements Listener {
         for (Placed p : pageRules(s, all)) {
             k.append('|').append(p.rule().code()).append('@').append(p.slot());
         }
-        for (int qs : qSlots(s, all)) {
-            k.append("|?@").append(qs);
+        for (QCell qc : qSlots(s, all)) {
+            k.append("|?@").append(qc.slot());
         }
         return k.toString();
     }
@@ -394,10 +432,11 @@ public final class RulesGui implements Listener {
 
     /** Sfondo + cifre di ogni regola della pagina, cella per cella (stessa x dei cubi noteblock di ItemsGui). */
     private void drawRuleTags(GuiTitle g, Session s, List<Placed> all, int img) {
-        for (int qs : qSlots(s, all)) {
-            int qrow = qs / 9;
+        for (QCell qc : qSlots(s, all)) {
+            int qrow = qc.slot() / 9;
             if (qrow >= 1 && qrow <= 5) {
-                g.atComponent(RULE_CELL_X0 + RULE_CELL_STEP * (qs % 9) + img, ruleGlyph(RULE_QMARK, qrow), RULE_BG_ADV);
+                char glyph = RULE_QMARK_PER_COLOR ? (char) (RULE_QMARK_COLOR_BASE + qc.color()) : RULE_QMARK;
+                g.atComponent(RULE_CELL_X0 + RULE_CELL_STEP * (qc.slot() % 9) + img, ruleGlyph(glyph, qrow), RULE_BG_ADV);
             }
         }
         for (Placed pl : pageRules(s, all)) {
@@ -408,12 +447,21 @@ public final class RulesGui implements Listener {
             }
             String code = pl.rule().code();
             int cellX = RULE_CELL_X0 + RULE_CELL_STEP * (slot % 9) + img;
-            g.atComponent(cellX, ruleGlyph((char) (RULE_BG_BASE + tagColor(code)), row), RULE_BG_ADV);
-            int width = -1;
-            for (char ch : code.toCharArray()) {
-                width += tagAdvance(ch);
+            int color = tagColor(code);
+            int visible = RULE_CELL;
+            if (pl.span() == 2) {
+                visible = RULE_WIDE_CELL;
+                if (RULE_WIDE_PER_COLOR) {
+                    g.atComponent(cellX, ruleGlyph((char) (RULE_WIDE_BG_BASE + color), row), RULE_WIDE_ADV);
+                } else {
+                    // ripiego: due sfondi normali affiancati
+                    g.atComponent(cellX, ruleGlyph((char) (RULE_BG_BASE + color), row), RULE_BG_ADV);
+                    g.atComponent(cellX + RULE_CELL_STEP, ruleGlyph((char) (RULE_BG_BASE + color), row), RULE_BG_ADV);
+                }
+            } else {
+                g.atComponent(cellX, ruleGlyph((char) (RULE_BG_BASE + color), row), RULE_BG_ADV);
             }
-            int x = cellX + RULE_DIGIT_DX + (RULE_CELL - width) / 2;
+            int x = cellX + RULE_DIGIT_DX + (visible - tagWidth(code)) / 2;
             for (char ch : code.toCharArray()) {
                 int adv = tagAdvance(ch);
                 if (adv == 0) {
@@ -555,12 +603,15 @@ public final class RulesGui implements Listener {
             return;
         }
         for (Placed pl : pageRules(s, all)) {
-            inv.setItem(pl.slot(), ruleItem(pl.rule()));
-            s.bySlot.put(pl.slot(), pl.rule().code());
+            for (int k = 0; k < pl.span(); k++) {
+                // icona larga: entrambi gli slot aprono la regola
+                inv.setItem(pl.slot() + k, ruleItem(pl.rule()));
+                s.bySlot.put(pl.slot() + k, pl.rule().code());
+            }
         }
         // "?" (grafica nel titolo): item trasparente solo per la lore, non cliccabile (non e' in bySlot)
-        for (int qs : qSlots(s, all)) {
-            inv.setItem(qs, pane("&7?", List.of("&7ancora nessun'altra regola")));
+        for (QCell qc : qSlots(s, all)) {
+            inv.setItem(qc.slot(), pane("&7?", List.of("&7ancora nessun'altra regola")));
         }
     }
 
@@ -630,11 +681,6 @@ public final class RulesGui implements Listener {
             String c = code == null ? "" : code.trim();
             if (!Rules.validCode(c)) {
                 GuiMsg.send(plugin, p, "&ccodice non valido: usa numero.numero, per esempio 1.2");
-                reopen(p, currentFilter, page);
-                return;
-            }
-            if (rules.get(c) != null) {
-                GuiMsg.send(plugin, p, "&cesiste gia' una regola con il codice " + c);
                 reopen(p, currentFilter, page);
                 return;
             }
@@ -731,12 +777,49 @@ public final class RulesGui implements Listener {
         }, () -> Bukkit.getScheduler().runTask(plugin, () -> askType(p, currentFilter, page, code, title, text)));
     }
 
+    /** Codice gia' esistente: popup SOSTITUISCI / INSERISCI E FAI SCALARE / ANNULLA (poi, per sostituire, conferma in piu'). */
     private void finishCreate(Player p, String code, String title, String text, Rules.Type t, long durationMs) {
+        Rules.Rule existing = rules.get(code);
+        if (existing == null) {
+            doCreate(p, code, title, text, t, durationMs, 0);
+            return;
+        }
+        collisionPopup(p, code, title, text, t, durationMs, existing);
+    }
+
+    private void collisionPopup(Player p, String code, String title, String text, Rules.Type t, long durationMs,
+                                Rules.Rule existing) {
+        final Rules.Type back = t == Rules.Type.REGOLAMENTO ? null : t;
+        ui.openCommands(p, "modifica codice esistente " + code,
+                List.of("sostituisci", "inserisci e scala", "annulla"), cmd -> {
+            switch (cmd) {
+                case "sostituisci" -> {
+                    Rules.Rule cur = rules.get(code);
+                    String what = cur == null ? code : code + " " + (cur.title() == null ? "" : cur.title());
+                    ui.confirmOver(p, "Eliminare la regola " + what + " e mettere la nuova?",
+                            g -> drawDimmedBackground(g, p, back, 0),
+                            () -> doCreate(p, code, title, text, t, durationMs, 1),
+                            () -> Bukkit.getScheduler().runTask(plugin,
+                                    () -> collisionPopup(p, code, title, text, t, durationMs, existing)));
+                }
+                case "inserisci e scala" -> doCreate(p, code, title, text, t, durationMs, 2);
+                default -> reopen(p, back);
+            }
+        }, () -> reopen(p, back), false, null, g -> drawDimmedBackground(g, p, back, 0));
+    }
+
+    /** mode: 0 = codice libero, 1 = sostituisci, 2 = inserisci e fai scalare. */
+    private void doCreate(Player p, String code, String title, String text, Rules.Type t, long durationMs, int mode) {
+        if (!authorize(p, "edit")) {
+            return;
+        }
         Rules.Rule r = Rules.Rule.created(code, title, text, t, durationMs, p);
-        if (rules.add(r)) {
+        boolean ok = mode == 1 ? rules.addReplacing(r) : mode == 2 ? rules.addShifting(r, p) : rules.add(r);
+        if (ok) {
             AdminCommand a = plugin.getAdminCommand();
             if (a != null) {
-                a.record(p, logPrefix() + " add " + code + (rules.isStaff() ? "" : " " + rules.label(t) + " " + Rules.timeLabel(r)));
+                a.record(p, logPrefix() + " add " + code + (rules.isStaff() ? "" : " " + rules.label(t) + " " + Rules.timeLabel(r))
+                        + (mode == 1 ? " (sostituita)" : mode == 2 ? " (inserita, le altre scalano)" : ""));
             }
             GuiMsg.send(plugin, p, "&aregola " + (rules.isStaff() ? "staff " : "") + code + " creata"
                     + (rules.isStaff() ? "" : " (" + rules.label(t) + ")"));

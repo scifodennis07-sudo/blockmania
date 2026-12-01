@@ -20,6 +20,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -340,8 +341,7 @@ public final class RulePopups implements Listener {
                 return;
             }
             switch (cmd) {
-                case "code" -> askField(staff, cur, scroll, "codice della regola", "CODICE", cur.code(), onBack, onDone,
-                        (v) -> rules.editCode(code, v, staff));
+                case "code" -> askCode(staff, cur, scroll, onBack, onDone);
                 case "title" -> askField(staff, cur, scroll, "titolo della regola", "TITOLO", cur.title(), onBack, onDone,
                         (v) -> rules.editTitle(code, v, staff));
                 case "text" -> askField(staff, cur, scroll, "descrizione della regola", "DESCRIZIONE", cur.text(), onBack, onDone,
@@ -380,6 +380,57 @@ public final class RulePopups implements Listener {
                 }
             }, backToMenu);
         }, () -> Bukkit.getScheduler().runTask(plugin, () -> editMenu(staff, rules.get(r.code()) != null ? rules.get(r.code()) : r, scroll, onBack, onDone)));
+    }
+
+    /** Cambio codice: se il nuovo codice esiste gia' popup SOSTITUISCI / INSERISCI E FAI SCALARE / ANNULLA. */
+    private void askCode(Player staff, Rules.Rule r, int scroll, Runnable onBack, Runnable onDone) {
+        final String code = r.code();
+        Runnable backToMenu = () -> Bukkit.getScheduler().runTask(plugin, () -> editMenu(staff,
+                rules.get(code) != null ? rules.get(code) : r, scroll, onBack, onDone));
+        ui.askText(staff, "codice della regola", "CODICE", code, in -> {
+            String v = in == null ? "" : in.trim();
+            if (!Rules.validCode(v)) {
+                GuiMsg.send(plugin, staff, "&cCodice non valido: usa numero.numero, per esempio 1.2");
+                Bukkit.getScheduler().runTask(plugin, () -> askCode(staff, r, scroll, onBack, onDone));
+                return;
+            }
+            if (v.equals(code)) {
+                GuiMsg.send(plugin, staff, "&cIl codice e' gia' " + v + ".");
+                backToMenu.run();
+                return;
+            }
+            Rules.Rule bgRule = rules.get(code) != null ? rules.get(code) : r;
+            Rules.Rule other = rules.get(v);
+            Consumer<Boolean> apply = replace -> {
+                String err = rules.editCodeForce(code, v, replace, staff);
+                if (err != null) {
+                    GuiMsg.send(plugin, staff, "&c" + err);
+                } else {
+                    GuiMsg.send(plugin, staff, "&aCodice cambiato in " + v + ".");
+                }
+                if (onDone != null) {
+                    onDone.run();
+                }
+            };
+            if (other == null) {
+                ui.confirmOver(staff, "Salvare: " + v + "?", g -> detail().drawDimmedBackground(g, bgRule, scroll),
+                        () -> apply.accept(false), backToMenu);
+                return;
+            }
+            Bukkit.getScheduler().runTask(plugin, () -> ui.openCommands(staff, "modifica codice esistente " + v,
+                    List.of("sostituisci", "inserisci e scala", "annulla"), cmd -> {
+                switch (cmd) {
+                    case "sostituisci" -> {
+                        String what = v + (other.title() == null ? "" : " " + other.title());
+                        ui.confirmOver(staff, "Eliminare la regola " + what + " e usare il suo codice?",
+                                g -> detail().drawDimmedBackground(g, bgRule, scroll),
+                                () -> apply.accept(true), backToMenu);
+                    }
+                    case "inserisci e scala" -> apply.accept(false);
+                    default -> backToMenu.run();
+                }
+            }, backToMenu, false, null, g -> detail().drawDimmedBackground(g, bgRule, scroll)));
+        }, backToMenu);
     }
 
     private void askType(Player staff, Rules.Rule r, int scroll, Runnable onBack, Runnable onDone) {

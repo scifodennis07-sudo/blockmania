@@ -191,6 +191,145 @@ public final class Rules {
             addChange(nc, by, "codice", old, nc);
             save();
         }
+        fireRenames(List.of(new String[]{code.trim(), nc}));
+        fire();
+        return null;
+    }
+
+    /** Chi vuole sapere quando un codice cambia (vecchio, nuovo): es. voci staff che puntano alla regola per codice. */
+    private final List<java.util.function.BiConsumer<String, String>> renameListeners = new CopyOnWriteArrayList<>();
+
+    public void onRename(java.util.function.BiConsumer<String, String> l) {
+        if (l != null) {
+            renameListeners.add(l);
+        }
+    }
+
+    /** Sposta regola, cronologia e sanzioni da old a nc (nc deve essere libero). Da chiamare synchronized. */
+    private void moveKey(String old, String nc, Player by, List<String[]> moved) {
+        Rule r = rules.remove(old);
+        if (r == null) {
+            return;
+        }
+        rules.put(nc, withEdit(r, nc, r.title(), r.text(), r.type(), r.durationMs(), by));
+        List<Change> h = histories.remove(old);
+        if (h != null) {
+            histories.put(nc, h);
+        }
+        List<Hit> hl = hitLog.remove(old);
+        if (hl != null) {
+            hitLog.put(nc, hl);
+        }
+        addChange(nc, by, "codice", old, nc);
+        moved.add(new String[]{old, nc});
+    }
+
+    /** Libera il codice nc facendo scalare di 1 la regola che lo occupa e le successive consecutive dello stesso gruppo. */
+    private void shiftChain(String nc, Player by, List<String[]> moved) {
+        int dot = nc.indexOf('.');
+        String rank = nc.substring(0, dot);
+        long minor = num(nc.substring(dot + 1));
+        List<Long> chain = new ArrayList<>();
+        for (long k = minor; rules.containsKey(rank + "." + k); k++) {
+            chain.add(k);
+        }
+        for (int i = chain.size() - 1; i >= 0; i--) {
+            moveKey(rank + "." + chain.get(i), rank + "." + (chain.get(i) + 1), by, moved);
+        }
+    }
+
+    private void fireRenames(List<String[]> moved) {
+        for (String[] m : moved) {
+            for (java.util.function.BiConsumer<String, String> l : renameListeners) {
+                try {
+                    l.accept(m[0], m[1]);
+                } catch (RuntimeException ignored) {
+                    // un ascoltatore non deve rompere la modifica
+                }
+            }
+        }
+    }
+
+    /** Mette la regola nuova al suo codice, facendo scalare di 1 la vecchia e le successive del gruppo. false se il codice e' invalido. */
+    public boolean addShifting(Rule r, Player by) {
+        List<String[]> moved = new ArrayList<>();
+        synchronized (this) {
+            if (r == null || !validCode(r.code())) {
+                return false;
+            }
+            shiftChain(r.code(), by, moved);
+            rules.put(r.code(), r);
+            histories.computeIfAbsent(r.code(), k -> new ArrayList<>())
+                    .add(new Change(r.createdAt() > 0 ? r.createdAt() : System.currentTimeMillis(), r.createdBy(),
+                            r.createdByName(), "creata", "", r.title()));
+            save();
+        }
+        fireRenames(moved);
+        fire();
+        return true;
+    }
+
+    /** Aggiunge la regola eliminando quella che ha gia' il codice (cronologia e sanzioni della vecchia spariscono con lei). */
+    public boolean addReplacing(Rule r) {
+        synchronized (this) {
+            if (r == null || !validCode(r.code())) {
+                return false;
+            }
+            rules.remove(r.code());
+            histories.remove(r.code());
+            hitLog.remove(r.code());
+            rules.put(r.code(), r);
+            histories.computeIfAbsent(r.code(), k -> new ArrayList<>())
+                    .add(new Change(r.createdAt() > 0 ? r.createdAt() : System.currentTimeMillis(), r.createdBy(),
+                            r.createdByName(), "creata", "", r.title()));
+            save();
+        }
+        fire();
+        return true;
+    }
+
+    /** Cambia il codice anche se occupato: replace = elimina la regola che ha nc; altrimenti la fa scalare con le successive. */
+    public String editCodeForce(String code, String newCode, boolean replace, Player by) {
+        List<String[]> moved = new ArrayList<>();
+        synchronized (this) {
+            Rule r = code == null ? null : rules.get(code.trim());
+            if (r == null) {
+                return NOT_FOUND;
+            }
+            String nc = newCode == null ? "" : newCode.trim();
+            if (!validCode(nc)) {
+                return "Codice non valido: usa numero.numero, per esempio 1.2";
+            }
+            if (nc.equals(r.code())) {
+                return "Il codice e' gia' " + nc + ".";
+            }
+            String old = r.code();
+            if (rules.containsKey(nc) && replace) {
+                rules.remove(nc);
+                histories.remove(nc);
+                hitLog.remove(nc);
+                moveKey(old, nc, by, moved);
+            } else if (rules.containsKey(nc)) {
+                // la regola che si sposta lascia il suo posto prima dello scalare, poi prende nc
+                Rule keep = rules.remove(old);
+                List<Change> kh = histories.remove(old);
+                List<Hit> kl = hitLog.remove(old);
+                shiftChain(nc, by, moved);
+                rules.put(nc, withEdit(keep, nc, keep.title(), keep.text(), keep.type(), keep.durationMs(), by));
+                if (kh != null) {
+                    histories.put(nc, kh);
+                }
+                if (kl != null) {
+                    hitLog.put(nc, kl);
+                }
+                addChange(nc, by, "codice", old, nc);
+                moved.add(new String[]{old, nc});
+            } else {
+                moveKey(old, nc, by, moved);
+            }
+            save();
+        }
+        fireRenames(moved);
         fire();
         return null;
     }

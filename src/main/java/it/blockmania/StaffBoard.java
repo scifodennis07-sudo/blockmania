@@ -48,7 +48,9 @@ import java.util.function.Consumer;
  * STAFFBOARD (concept C, docs/STAFFBOARD_SPEC.md): /staffboard, /sb, /adminmania staffboard.
  * <ul>
  *     <li>Pagina 1 (tutto lo staff): TASK, TICKET, PROFILI, REGOLAMENTO, PLAYER ONLINE.</li>
- *     <li>Pagina 2 (owner = da admin in su, piu' OP): STAFFPROFILE, LISTA STAFF, RESOCONTO, ANDAMENTO, SISTEMA.</li>
+ *     <li>Pagina 2 (tutto lo staff): TAG, TURNI (in arrivo), ANNUNCI STAFF, IN LAVORAZIONE (in arrivo), PLAYER ONLINE.</li>
+ *     <li>Pagina 3 (owner = da admin in su, piu' OP): STAFFPROFILE, LISTA STAFF, RESOCONTO, ANDAMENTO, PLAYER ONLINE.</li>
+ *     PLAYER ONLINE e' sempre l'ultimo slot di ogni pagina.
  * </ul>
  * A sinistra la scheda dello staffer (testa 2D, stelle 7 giorni, incarico task, ticket presi). Ogni riga e' UN pulsante di
  * 7 slot (stesso nome, lore e azioni); la cella numero a destra e' gialla quando c'e' da fare (notifica), grigia se no.
@@ -90,6 +92,23 @@ public final class StaffBoard implements Listener {
      * dichiara un advance diverso ogni glifo disegnato dopo scivola della differenza (e il popup scurito con lui).
      */
     private static final int[] ROW_ICON_ADVS = {15, 17, 16, 15, 16, 16, 17, 14, 17, 16};
+    /** Glifo (indice U+E000..) di ogni riga per nome; PLAYER ONLINE usa lo stesso su tutte le pagine. -1 = icona nuova non ancora nel pack (DA COLLEGARE: Irene). */
+    private static int iconIndex(String label) {
+        return switch (label) {
+            case "TASK" -> 0;
+            case "TICKET" -> 1;
+            case "PROFILI" -> 2;
+            case "REGOLAMENTO" -> 3;
+            case "PLAYER ONLINE" -> 4;
+            case "STAFFPROFILE" -> 5;
+            case "LISTA STAFF" -> 6;
+            case "RESOCONTO" -> 7;
+            case "ANDAMENTO" -> 8;
+            default -> -1;   // TAG, TURNI, ANNUNCI STAFF, IN LAVORAZIONE: DA COLLEGARE
+        };
+    }
+    private static final int PAGE_STAFF = 2;
+    private static final int PAGE_OWNER = 3;
     /** "!" giallo delle teste dei sanzionati (popup lista, righe di slot 1..3): x = 15 + 18c + 9, advance 8. */
     private static final String HEAD_MARK = "\ue00a";
     private static final int HEAD_MARK_ADV = 8;
@@ -231,6 +250,8 @@ public final class StaffBoard implements Listener {
     private final NamespacedKey seenStaff;
     private final NamespacedKey seenDenied;
     private final NamespacedKey seenDisc;
+    private final NamespacedKey seenTag;
+    private final NamespacedKey seenAnn;
     private BukkitTask task;
 
     public StaffBoard(BlockMania plugin) {
@@ -239,6 +260,8 @@ public final class StaffBoard implements Listener {
         this.seenStaff = new NamespacedKey(plugin, "sb_seen_staff");
         this.seenDenied = new NamespacedKey(plugin, "sb_seen_denied");
         this.seenDisc = new NamespacedKey(plugin, "sb_seen_disc");
+        this.seenTag = new NamespacedKey(plugin, "sb_seen_tag");
+        this.seenAnn = new NamespacedKey(plugin, "sb_seen_ann");
     }
 
     /**
@@ -283,7 +306,7 @@ public final class StaffBoard implements Listener {
             return;
         }
         int page = lastPage.getOrDefault(p.getUniqueId(), 0);
-        openPage(p, isOwner(p) ? page : 0);
+        openPage(p, page);
     }
 
     /** Staff come Tickets.isStaff (OP o un ruolo di adminmania.roles); lo staffer sospeso NON e' staff. */
@@ -329,10 +352,10 @@ public final class StaffBoard implements Listener {
             return;
         }
         boolean owner = isOwner(p);
-        int pg = owner ? Math.max(0, Math.min(1, page)) : 0;
+        int pg = Math.max(0, Math.min(pageCount(owner) - 1, page));
         lastPage.put(p.getUniqueId(), pg);
-        List<Line> lines = pg == 0 ? page1(p) : page2(p);
-        int other = owner ? notifications(pg == 0 ? page2(p) : page1(p)) : 0;
+        List<Line> lines = pageLines(p, pg);
+        int[] other = otherNotify(p, pg, owner);
         Holder h = new Holder();
         h.page = pg;
         GuiTitle g = new GuiTitle(plugin);
@@ -342,6 +365,36 @@ public final class StaffBoard implements Listener {
         h.inventory = Bukkit.createInventory(h, SIZE, g.build());
         fill(p, h, pg, owner, lines);
         p.openInventory(h.inventory);
+    }
+
+    private static int pageCount(boolean owner) {
+        return owner ? PAGE_OWNER : PAGE_STAFF;
+    }
+
+    private List<Line> pageLines(Player p, int pg) {
+        return pg == 0 ? page1(p) : pg == 1 ? page2(p) : page3(p);
+    }
+
+    /** Notifiche delle altre pagine: [0] verso la freccia precedente, [1] verso la successiva (puntini gialli). */
+    private int[] otherNotify(Player p, int pg, boolean owner) {
+        int prev = 0;
+        int next = 0;
+        for (int i = 0; i < pageCount(owner); i++) {
+            if (i < pg) {
+                prev += notifications(pageLines(p, i));
+            } else if (i > pg) {
+                next += notifications(pageLines(p, i));
+            }
+        }
+        return new int[]{prev, next};
+    }
+
+    private int totalNotifications(Player p, boolean owner) {
+        int n = 0;
+        for (int i = 0; i < pageCount(owner); i++) {
+            n += notifications(pageLines(p, i));
+        }
+        return n;
     }
 
     /** Ritorno alla staffboard (X delle GUI aperte da qui), sulla stessa pagina, al tick dopo. */
@@ -359,7 +412,7 @@ public final class StaffBoard implements Listener {
      * Disegna la staffboard nel titolo. dx = 0 nel titolo normale (immagine con advance dichiarato, cursore 7 px indietro),
      * 7 dentro uno sfondo da scurire (immagine con advance reale): stessa posizione al pixel.
      */
-    private void drawBoard(GuiTitle g, Player p, int pg, boolean owner, List<Line> lines, int otherNotify, int dx) {
+    private void drawBoard(GuiTitle g, Player p, int pg, boolean owner, List<Line> lines, int[] otherNotify, int dx) {
         g.at(-15, "&f" + IMAGE, FONT, dx == 0 ? IMG_ADV : IMG_REAL);
         if (dx == 0) {
             UserProfilePowers.topTitle(plugin, g, "staffboard");
@@ -367,9 +420,12 @@ public final class StaffBoard implements Listener {
             UserProfilePowers.topTitleDim(plugin, g, "staffboard");
             UserProfilePowers.invVariant(g, UserProfilePowers.INV_HIGH);   // sfondo da task.png: inventario U+E000
         }
-        navText(g, pg + 1, owner ? 2 : 1, M_NAV_FONT, M_NAV, M_NAV_SH, M_NAV_CX, dx);
-        if (otherNotify > 0) {   // puntino giallo sulla freccia verso l'altra pagina
-            glyph(g, DOT, X_FONT, pg == 0 ? DOT_NEXT_X : DOT_PREV_X, DOT_ADV, "&f", dx);
+        navText(g, pg + 1, pageCount(owner), M_NAV_FONT, M_NAV, M_NAV_SH, M_NAV_CX, dx);
+        if (otherNotify[0] > 0) {   // puntino giallo sulla freccia verso le pagine precedenti
+            glyph(g, DOT, X_FONT, DOT_PREV_X, DOT_ADV, "&f", dx);
+        }
+        if (otherNotify[1] > 0) {   // ... e verso le successive
+            glyph(g, DOT, X_FONT, DOT_NEXT_X, DOT_ADV, "&f", dx);
         }
         int badge = headBadge(p);
         if (badge > 0) {
@@ -393,7 +449,10 @@ public final class StaffBoard implements Listener {
             if (!l.enabled()) {
                 glyph(g, ROW_OFF, font, ROW_OFF_X, ROW_OFF_ADV, "&f", dx);
             }
-            glyph(g, String.valueOf((char) (ROW_ICON_BASE + pg * 5 + r)), font, ROW_ICON_X, ROW_ICON_ADVS[pg * 5 + r], color, dx);
+            int ic = iconIndex(l.label());
+            if (ic >= 0) {
+                glyph(g, String.valueOf((char) (ROW_ICON_BASE + ic)), font, ROW_ICON_X, ROW_ICON_ADVS[ic], color, dx);
+            }
             if (l.enabled() && l.badge() > 0) {
                 glyph(g, CELL_ON, font, CELL_X, CELL_ADV, "&f", dx);
                 int n = l.badge();
@@ -414,8 +473,8 @@ public final class StaffBoard implements Listener {
     /** Sfondo dei popup: la staffboard a colori pieni (titolo compreso, cursore reale), la scurisce drawDimmed. */
     private Consumer<GuiTitle> under(Player p, int pg) {
         boolean owner = isOwner(p);
-        List<Line> lines = pg == 0 ? page1(p) : page2(p);
-        int other = owner ? notifications(pg == 0 ? page2(p) : page1(p)) : 0;
+        List<Line> lines = pageLines(p, pg);
+        int[] other = otherNotify(p, pg, owner);
         return g -> {
             drawBoard(g, p, pg, owner, lines, other, 7);
         };
@@ -428,13 +487,13 @@ public final class StaffBoard implements Listener {
      * Firma dei numeri importanti del titolo: notifiche delle righe, player online, puntini, badge, ticket presi, se c'e' un
      * incarico. NON il tempo dell'incarico (cambia di continuo: si legge nella lore e si aggiorna alla prossima riapertura).
      */
-    private String sig(Player p, List<Line> lines, int other) {
+    private String sig(Player p, List<Line> lines, int[] other) {
         StringBuilder sb = new StringBuilder();
         for (Line l : lines) {
             sb.append(l.badge()).append(',').append(l.info()).append(',').append(l.enabled()).append(';');
         }
         String[] card = cardValues(p);
-        sb.append(other).append('|').append(card[0]).append('|').append("-".equals(card[1])).append('|').append(card[2])
+        sb.append(other[0]).append('/').append(other[1]).append('|').append(card[0]).append('|').append("-".equals(card[1])).append('|').append(card[2])
                 .append('|').append(headBadge(p));
         return sb.toString();
     }
@@ -445,13 +504,17 @@ public final class StaffBoard implements Listener {
             return;
         }
         boolean owner = isOwner(p);
-        List<Line> lines = h.page == 0 ? page1(p) : page2(p);
-        int other = owner ? notifications(h.page == 0 ? page2(p) : page1(p)) : 0;
+        List<Line> lines = pageLines(p, h.page);
+        int[] other = otherNotify(p, h.page, owner);
         if (!sig(p, lines, other).equals(h.sig) && System.currentTimeMillis() - h.openedAt >= REDRAW_MS) {
             openPage(p, h.page);   // numeri importanti cambiati: titolo nuovo (al massimo ogni 30 secondi)
             return;
         }
         fill(p, h, h.page, owner, lines);   // solo lore (es. player online): al volo
+    }
+
+    private static boolean comingSoon(String label) {
+        return label.equals("TURNI") || label.equals("IN LAVORAZIONE");
     }
 
     private static int notifications(List<Line> lines) {
@@ -470,7 +533,7 @@ public final class StaffBoard implements Listener {
         put(h, S_CLOSE, pane("&cchiudi", List.of()), () -> {
             p.closeInventory();
         });
-        int pages = owner ? 2 : 1;
+        int pages = pageCount(owner);
         String pgLore = "&7pagina: &f" + (pg + 1) + "&8/&f" + pages;
         put(h, S_PREV, pane(pg > 0 ? "&epagina precedente" : "&8pagina precedente", List.of(pgLore)), pg > 0 ? () -> {
             openPage(p, pg - 1);
@@ -479,7 +542,7 @@ public final class StaffBoard implements Listener {
             openPage(p, pg + 1);
         } : null);
         put(h, S_BAR, pane("&fstaffboard", List.of(pgLore)), null);
-        int total = notifications(page1(p)) + (owner ? notifications(page2(p)) : 0);
+        int total = totalNotifications(p, owner);
         put(h, S_INFO, pane("&6info", List.of(
                 pgLore,
                 "&7grado: &f" + roleName(p),
@@ -560,7 +623,8 @@ public final class StaffBoard implements Listener {
             }
             Line l = lines.get(r);
             if (!l.enabled()) {
-                put(h, slots, pane("&8" + l.label().toLowerCase(Locale.ROOT), List.of()), null);   // spenta: solo il nome
+                // spenta: solo il nome (le voci "in arrivo" mostrano anche la lore)
+                put(h, slots, pane("&8" + l.label().toLowerCase(Locale.ROOT), comingSoon(l.label()) ? l.lore() : List.of()), null);
                 continue;
             }
             put(h, slots, pane("&f&l" + l.label(), l.lore()), l.left());
@@ -647,6 +711,12 @@ public final class StaffBoard implements Listener {
             }
         }, null, 0, null));
 
+        out.add(onlineLine(p, pg));
+        return out;
+    }
+
+    /** PLAYER ONLINE (numero grigio: informazione, non notifica): sempre l'ultimo slot di ogni pagina. */
+    private Line onlineLine(Player p, int pg) {
         // PLAYER ONLINE (numero grigio: informazione, non notifica)
         int online = Bukkit.getOnlinePlayers().size();
         int staffOnline = 0;
@@ -656,7 +726,7 @@ public final class StaffBoard implements Listener {
             }
         }
         boolean onlineOk = can(p, "profile", "see") && plugin.getUserProfile() != null;
-        out.add(new Line("PLAYER ONLINE", onlineOk, List.of(
+        return new Line("PLAYER ONLINE", onlineOk, List.of(
                 "&7online: &f" + online,
                 "&7staff online: &f" + staffOnline,
                 "",
@@ -668,17 +738,69 @@ public final class StaffBoard implements Listener {
             }, n -> {
                 openOnline(p, pg, n, 0);
             }, ONLINE_FILTERS.size());
-        }, 0, String.valueOf(Math.min(999, online))));
-        return out;
+        }, 0, String.valueOf(Math.min(999, online)));
     }
 
     // ==================================================================
-    //  Pagina 2 (owner): STAFFPROFILE, LISTA STAFF, RESOCONTO, ANDAMENTO, SISTEMA
+    //  Pagina 2 (tutto lo staff): TAG, TURNI, ANNUNCI STAFF, IN LAVORAZIONE, PLAYER ONLINE
     // ==================================================================
 
     private List<Line> page2(Player p) {
         List<Line> out = new ArrayList<>();
         int pg = 1;
+        // TAG
+        List<TagInfo> tags = tagsFor(p.getUniqueId());
+        long seenT = seen(p, seenTag);
+        int fresh = 0;
+        for (TagInfo t : tags) {
+            if (t.time() > seenT) {
+                fresh++;
+            }
+        }
+        out.add(new Line("TAG", plugin.getTickets() != null, List.of(
+                "&7tag ricevuti: &f" + tags.size(),
+                "&7nuovi: &f" + fresh,
+                "",
+                "&esinistro apri"), () -> {
+            markSeen(p, seenTag);
+            openTags(p, 0);
+        }, null, null, fresh, null));
+
+        out.add(new Line("TURNI", false, List.of("&7in arrivo"), null, null, null, 0, null));
+
+        // ANNUNCI STAFF
+        boolean admin = isOwner(p);
+        long seenA = seen(p, seenAnn);
+        int newAnn = 0;
+        for (Announcement a : announcements()) {
+            if (a.ts() > seenA && !p.getUniqueId().equals(a.by())) {
+                newAnn++;
+            }
+        }
+        out.add(new Line("ANNUNCI STAFF", true, List.of(
+                "&7annunci: &f" + announcements().size(),
+                "&7nuovi: &f" + newAnn,
+                "",
+                admin ? "&esinistro apri &8| &eQ nuovo annuncio" : "&esinistro apri"), () -> {
+            markSeen(p, seenAnn);
+            openAnnouncements(p, 0);
+        }, null, admin ? () -> {
+            markSeen(p, seenAnn);
+            askAnnouncement(p);
+        } : null, newAnn, null));
+
+        out.add(new Line("IN LAVORAZIONE", false, List.of("&7in arrivo"), null, null, null, 0, null));
+        out.add(onlineLine(p, pg));
+        return out;
+    }
+
+    // ==================================================================
+    //  Pagina 3 (owner = da admin in su, piu' OP): STAFFPROFILE, LISTA STAFF, RESOCONTO, ANDAMENTO, PLAYER ONLINE
+    // ==================================================================
+
+    private List<Line> page3(Player p) {
+        List<Line> out = new ArrayList<>();
+        int pg = 2;
         out.add(new Line("STAFFPROFILE", plugin.getStaffProfile() != null, List.of(
                 "&7cerca: &fnick o s-id",
                 "",
@@ -734,15 +856,220 @@ public final class StaffBoard implements Listener {
             openRanking(p, 0);
         }, null, 0, null));
 
-        boolean test = !plugin.getConfig().getBoolean("sanctions.enforce", false);
-        out.add(new Line("SISTEMA", true, List.of(
-                "&7sanzioni: &f" + (test ? "TEST" : "vere"),
-                "&7task in modalita' test: &f" + (plugin.getStaffTasks() != null && taskTest() ? "si" : "no"),
-                "",
-                "&esinistro apri"), () -> {
-            openSystem(p);
-        }, null, null, test ? 1 : 0, null));
+        out.add(onlineLine(p, pg));
         return out;
+    }
+
+    // ==================================================================
+    //  TAG: chi ti ha taggato nei ticket (letti dalle note "X ha taggato Y: motivo" di Tickets.staffLog)
+    // ==================================================================
+
+    private record TagInfo(int ticket, UUID by, String byName, String target, long time, String reason, String where) {
+    }
+
+    private List<TagInfo> tagCache = List.of();
+    private long tagCacheAt;
+
+    /** Tutti i tag di tutti i ticket (cache 5 secondi): le note sono "NomeTagger ha taggato NomeTaggato: motivo". */
+    private List<TagInfo> allTags() {
+        long now = System.currentTimeMillis();
+        if (now - tagCacheAt < 5000) {
+            return tagCache;
+        }
+        tagCacheAt = now;
+        Tickets tk = plugin.getTickets();
+        if (tk == null) {
+            tagCache = List.of();
+            return tagCache;
+        }
+        Map<Integer, String> where = new HashMap<>();
+        for (Tickets.StaffTicket v : tk.staffTickets(null)) {
+            where.put(v.id(), "ticket #" + v.id() + " (" + v.categoryLabel() + ")");
+        }
+        List<TagInfo> out = new ArrayList<>();
+        for (Tickets.StaffLogLine l : tk.staffLog(null, true)) {
+            if (!"TAG".equals(l.event()) || l.text() == null) {
+                continue;
+            }
+            int k = l.text().indexOf(" ha taggato ");
+            if (k < 0) {
+                continue;
+            }
+            String rest = l.text().substring(k + " ha taggato ".length());
+            int c = rest.indexOf(": ");
+            String target = (c < 0 ? rest : rest.substring(0, c)).trim();
+            String reason = c < 0 ? "" : rest.substring(c + 2).trim();
+            out.add(new TagInfo(l.ticketId(), l.by(), l.byName(), target, l.time(), reason,
+                    where.getOrDefault(l.ticketId(), "ticket #" + l.ticketId())));
+        }
+        tagCache = out;   // staffLog e' gia' dal piu' recente
+        return out;
+    }
+
+    private List<TagInfo> tagsFor(UUID me) {
+        String name = UserProfilePowers.nameOf(me);
+        List<TagInfo> out = new ArrayList<>();
+        for (TagInfo t : allTags()) {
+            if (name != null && t.target().equalsIgnoreCase(name)) {
+                out.add(t);
+            }
+        }
+        return out;
+    }
+
+    /** Popup TAG: testa 2D di chi ti ha taggato, motivo e dove; il click apre il ticket. */
+    private void openTags(Player p, int page) {
+        int pg = 1;
+        List<Entry> rows = new ArrayList<>();
+        Runnable self = () -> {
+            openTags(p, page);
+        };
+        Tickets tk = plugin.getTickets();
+        for (TagInfo t : tagsFor(p.getUniqueId())) {
+            List<String> l = new ArrayList<>();
+            l.add("&7da: &f" + clean(t.byName()));
+            l.add("&7motivo: &f" + (t.reason().isEmpty() ? "-" : clean(t.reason())));
+            l.add("&7dove: &f" + clean(t.where()));
+            l.add("&7quando: &f" + DATE.format(Instant.ofEpochMilli(t.time())));
+            l.add("");
+            l.add("&esinistro apri il ticket");
+            String nm = t.byName() == null || t.byName().isBlank() ? "?" : clean(t.byName());
+            ItemStack item = t.by() != null
+                    ? Heads.head2d(t.by(), false, plugin.text("&f" + nm), lore(l))
+                    : icon("ticket_ev_tag", "&f" + nm, l);
+            int tid = t.ticket();
+            rows.add(new Entry(item, tk == null ? null : () -> {
+                tk.openChatFrom(p, tid, self);
+            }, null, t.by()));
+        }
+        String bar = "tag";
+        listPopup(p, pg, bar, List.of(new Filter(bar, "")), 0, page, rows, (f, n) -> {
+            openTags(p, n);
+        }, () -> {
+            openPage(p, pg);
+        }, null, null, null);
+    }
+
+    // ==================================================================
+    //  ANNUNCI STAFF (yml semplice: staffboard_annunci.yml)
+    // ==================================================================
+
+    private record Announcement(int id, UUID by, String byName, long ts, String text) {
+    }
+
+    private List<Announcement> annList;
+
+    private File annFile() {
+        return new File(plugin.getDataFolder(), "staffboard_annunci.yml");
+    }
+
+    /** Annunci dal piu' recente (caricati la prima volta, poi in memoria). */
+    private List<Announcement> announcements() {
+        if (annList != null) {
+            return annList;
+        }
+        List<Announcement> out = new ArrayList<>();
+        File f = annFile();
+        if (f.isFile()) {
+            org.bukkit.configuration.file.YamlConfiguration y = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(f);
+            org.bukkit.configuration.ConfigurationSection sec = y.getConfigurationSection("annunci");
+            if (sec != null) {
+                for (String k : sec.getKeys(false)) {
+                    String by = sec.getString(k + ".by", "");
+                    UUID u = null;
+                    try {
+                        u = by.isEmpty() ? null : UUID.fromString(by);
+                    } catch (IllegalArgumentException ignored) {
+                        // id non valido: autore sconosciuto
+                    }
+                    try {
+                        out.add(new Announcement(Integer.parseInt(k), u, sec.getString(k + ".nome", "?"), sec.getLong(k + ".ts"),
+                                sec.getString(k + ".testo", "")));
+                    } catch (NumberFormatException ignored) {
+                        // chiave non numerica: voce ignorata
+                    }
+                }
+            }
+        }
+        out.sort((a, b) -> Long.compare(b.ts(), a.ts()));
+        annList = out;
+        return annList;
+    }
+
+    private void saveAnnouncements() {
+        org.bukkit.configuration.file.YamlConfiguration y = new org.bukkit.configuration.file.YamlConfiguration();
+        for (Announcement a : announcements()) {
+            String k = "annunci." + a.id();
+            y.set(k + ".by", a.by() == null ? "" : a.by().toString());
+            y.set(k + ".nome", a.byName());
+            y.set(k + ".ts", a.ts());
+            y.set(k + ".testo", a.text());
+        }
+        try {
+            y.save(annFile());
+        } catch (IOException ex) {
+            plugin.getLogger().warning("StaffBoard: annunci non salvati: " + ex.getMessage());
+        }
+    }
+
+    private void openAnnouncements(Player p, int page) {
+        int pg = 1;
+        boolean admin = isOwner(p);
+        List<Entry> rows = new ArrayList<>();
+        for (Announcement a : announcements()) {
+            List<String> l = new ArrayList<>();
+            l.add("&7da: &f" + clean(a.byName()));
+            l.add("&7quando: &f" + DATE.format(Instant.ofEpochMilli(a.ts())));
+            l.add("&f" + clean(a.text()));
+            rows.add(new Entry(icon("task_testo", "&eannuncio &7- &f" + clean(a.byName()), l), null, null));
+        }
+        String bar = "annunci staff";
+        ItemStack blue = admin ? pane("&bnuovo annuncio", List.of("&7lo vedono tutti gli staffer", "", "&eclicca per scriverlo")) : null;
+        listPopup(p, pg, bar, List.of(new Filter(bar, "")), 0, page, rows, (f, n) -> {
+            openAnnouncements(p, n);
+        }, () -> {
+            openPage(p, pg);
+        }, blue, admin ? () -> {
+            askAnnouncement(p);
+        } : null, null);
+    }
+
+    /** Solo admin in su: incudine col testo, conferma, salvataggio e notifica a tutto lo staff online. */
+    private void askAnnouncement(Player p) {
+        int pg = 1;
+        if (!isOwner(p)) {
+            deny(p, "solo da admin in su.");
+            openPage(p, pg);
+            return;
+        }
+        plugin.getProfileUi().askText(p, "testo dell'annuncio", "NUOVO ANNUNCIO", "", text -> {
+            String q = text == null ? "" : text.trim();
+            if (q.isEmpty()) {
+                openAnnouncements(p, 0);
+                return;
+            }
+            String txt = q.length() > 300 ? q.substring(0, 300) : q;
+            plugin.getProfileUi().confirmOver(p, "Pubblicare l'annuncio?", under(p, pg), () -> {
+                int id = 1;
+                for (Announcement a : announcements()) {
+                    id = Math.max(id, a.id() + 1);
+                }
+                announcements().add(0, new Announcement(id, p.getUniqueId(), p.getName(), System.currentTimeMillis(), txt));
+                saveAnnouncements();
+                for (Player o : Bukkit.getOnlinePlayers()) {
+                    if (!o.equals(p) && isStaff(o)) {
+                        o.sendMessage(plugin.text("&e[staffboard] &fnuovo annuncio staff da &e" + clean(p.getName()))
+                                .clickEvent(ClickEvent.runCommand("/staffboard"))
+                                .hoverEvent(HoverEvent.showText(plugin.color("&7apri la staffboard"))));
+                    }
+                }
+                openAnnouncements(p, 0);
+            }, () -> {
+                openAnnouncements(p, 0);
+            });
+        }, () -> {
+            openAnnouncements(p, 0);
+        });
     }
 
     // ==================================================================
@@ -900,7 +1227,7 @@ public final class StaffBoard implements Listener {
             if (!p.isOnline() || !isStaff(p)) {
                 return;
             }
-            int n = notifications(page1(p)) + (isOwner(p) ? notifications(page2(p)) : 0);
+            int n = totalNotifications(p, isOwner(p));
             if (n <= 0) {
                 return;
             }
@@ -1450,7 +1777,7 @@ public final class StaffBoard implements Listener {
     }
 
     private void openStaffList(Player p, int fi0, int page) {
-        int pg = 1;
+        int pg = 2;
         StaffRoles roles = plugin.getStaffRoles();
         StaffDiscipline d = plugin.getStaffDiscipline();
         if (roles == null) {
@@ -1551,7 +1878,7 @@ public final class StaffBoard implements Listener {
             new Filter("Negati", "NEG"));
 
     private void openLog(Player p, int fi0, int page) {
-        int pg = 1;
+        int pg = 2;
         List<Filter> filters = withAdv(p, "log", LOG_FILTERS);
         int fi = Math.max(0, Math.min(fi0, filters.size() - 1));
         String key = filters.get(fi).key();
@@ -1601,8 +1928,47 @@ public final class StaffBoard implements Listener {
         l.add("&7da: &f" + clean(who));
         l.add("&7quando: &f" + (ts > 0 ? DATE.format(Instant.ofEpochMilli(ts)) : "-"));
         l.add("&f" + clean(what));
-        return new Entry(icon(neg ? "task_rifiutato" : "task_testo", (neg ? "&cnegato" : "&fazione") + " &7- &f" + clean(who.split(" ")[0]), l),
-                null, null);
+        String[] kind = logKind(line, neg);   // {icona, colore, nome del tipo}
+        return new Entry(icon(kind[0], kind[1] + kind[2] + " &7- &f" + clean(who.split(" ")[0]), l), null, null);
+    }
+
+    /** Ogni tipo di azione ha la sua icona e il suo colore: {modello, colore, nome}. */
+    private static String[] logKind(String line, boolean neg) {
+        String low = line.toLowerCase(Locale.ROOT);
+        if (neg) {
+            return new String[]{"task_rifiutato", "&c", "negato"};
+        }
+        if (low.contains("ban")) {
+            return new String[]{"task_elimina", "&4", "ban"};
+        }
+        if (low.contains("mute")) {
+            return new String[]{"task_nulla", "&5", "mute"};
+        }
+        if (low.contains("warn")) {
+            return new String[]{"task_dubbio", "&6", "warn"};
+        }
+        if (low.contains("sanzion")) {
+            return new String[]{"task_azione_sanzione", "&c", "sanzione"};
+        }
+        if (low.contains("ticket")) {
+            return new String[]{"ticket_ev_open", "&a", "ticket"};
+        }
+        if (low.contains("task")) {
+            return new String[]{"task_prendi", "&e", "task"};
+        }
+        if (low.contains("azzera") || low.contains("reset")) {
+            return new String[]{"task_azione_azzera", "&d", "azzeramento"};
+        }
+        if (low.contains(" give") || low.contains(" dai") || low.contains(" add")) {
+            return new String[]{"task_azione_dai", "&b", "assegnazione"};
+        }
+        if (low.contains("togli") || low.contains("remove")) {
+            return new String[]{"task_azione_togli", "&9", "rimozione"};
+        }
+        if (low.contains(" set") || low.contains("setta")) {
+            return new String[]{"task_azione_setta", "&3", "modifica"};
+        }
+        return new String[]{"task_testo", "&f", "comando"};
     }
 
     private static long logTime(String line) {
@@ -1656,7 +2022,7 @@ public final class StaffBoard implements Listener {
     // ==================================================================
 
     private void openTrend(Player p) {
-        int pg = 1;
+        int pg = 2;
         long now = System.currentTimeMillis();
         long today = LocalDate.now(ROME).atStartOfDay(ROME).toInstant().toEpochMilli();
         long[] from = {today, now - 7 * DAY, now - 30 * DAY};
@@ -1725,7 +2091,7 @@ public final class StaffBoard implements Listener {
             openPage(p, pg);
         }, pane("&bclassifica staff", List.of("&7ticket chiusi e stelle, 30 giorni", "", "&eclicca per aprire")), () -> {
             openRanking(p, 0);
-        }, null);
+        }, null, true);
     }
 
     private Entry trendEntry(String model, String name, int[] v) {
@@ -1737,7 +2103,7 @@ public final class StaffBoard implements Listener {
 
     /** Classifica staff (30 giorni): ticket chiusi, poi stelle. */
     private void openRanking(Player p, int page) {
-        int pg = 1;
+        int pg = 2;
         StaffRoles roles = plugin.getStaffRoles();
         Tickets tk = plugin.getTickets();
         StaffStats stats = plugin.getStaffStats();
@@ -1796,50 +2162,6 @@ public final class StaffBoard implements Listener {
     }
 
     // ==================================================================
-    //  SISTEMA (owner): RELOAD, TEST TASK, SANZIONI TEST/VERE
-    // ==================================================================
-
-    /** Modalita' test delle task (config tasks.modalita-test, la cambia /adminmania task test). */
-    private boolean taskTest() {
-        return plugin.getConfig().getBoolean("tasks.modalita-test", false);
-    }
-
-    /** Popup con 3 voci; le azioni passano dai comandi di sempre (AdminCommand: permessi e registro). */
-    private void openSystem(Player p) {
-        int pg = 1;
-        List<Entry> rows = new ArrayList<>();
-        boolean reload = can(p, "system", "reload");
-        rows.add(new Entry(icon("task_riscrivi", reload ? "&ereload" : "&8reload", reload
-                ? List.of("&7ricarica il config del plugin", "", "&eclicca per ricaricare")
-                : List.of()), reload ? () -> {
-            plugin.getProfileUi().confirmOver(p, "Ricaricare il config del plugin?", under(p, pg), () -> {
-                p.performCommand("adminmania system reload");
-                openSystem(p);
-            }, () -> {
-                openSystem(p);
-            });
-        } : null, null));
-        boolean op = p.isOp();
-        boolean test = plugin.getStaffTasks() != null && taskTest();
-        rows.add(new Entry(icon("task_in_carico", op ? "&etest task" : "&8test task", op
-                ? List.of("&7stato: &f" + (test ? "acceso" : "spento"), "", "&eclicca per " + (test ? "spegnere" : "accendere"))
-                : List.of()), op ? () -> {
-            p.performCommand("adminmania task test");
-            openSystem(p);
-        } : null, null));
-        boolean enforce = plugin.getConfig().getBoolean("sanctions.enforce", false);
-        rows.add(new Entry(icon("task_azione_sanzione", "&esanzioni: " + (enforce ? "vere" : "test"), List.of(
-                "&7modalita': &f" + (enforce ? "VERE" : "TEST"),
-                "&7si cambia solo nel config (sanctions.enforce)")), null, null));
-        String bar = "sistema";
-        listPopup(p, pg, bar, List.of(new Filter(bar, "")), 0, 0, rows, (f, n) -> {
-            openSystem(p);
-        }, () -> {
-            openPage(p, pg);
-        }, null, null, null);
-    }
-
-    // ==================================================================
     //  Popup lista (U+E119 sopra la staffboard scurita)
     // ==================================================================
 
@@ -1849,6 +2171,15 @@ public final class StaffBoard implements Listener {
      */
     private void listPopup(Player p, int pg, String bar, List<Filter> filters, int fi, int page, List<Entry> rows, Reopen reopen,
                            Runnable onBack, ItemStack blueItem, Runnable blueAction, Runnable search) {
+        listPopup(p, pg, bar, filters, fi, page, rows, reopen, onBack, blueItem, blueAction, search, false);
+    }
+
+    /**
+     * compact = popup admin piccolo (ANDAMENTO, 5 icone): le voci stanno centrate nella riga di mezzo (slot 20..24).
+     * DA COLLEGARE: lo sfondo piccolo grigio pieno senza slot lo disegna Irene (ONDATA2_irene.md); finche' manca resta U+E119.
+     */
+    private void listPopup(Player p, int pg, String bar, List<Filter> filters, int fi, int page, List<Entry> rows, Reopen reopen,
+                           Runnable onBack, ItemStack blueItem, Runnable blueAction, Runnable search, boolean compact) {
         int pages = Math.max(1, (rows.size() + L_PER_PAGE - 1) / L_PER_PAGE);
         int cur = Math.max(0, Math.min(page, pages - 1));
         Holder h = new Holder();
@@ -1912,7 +2243,7 @@ public final class StaffBoard implements Listener {
                 break;
             }
             Entry e = rows.get(idx);
-            int slot = 10 + (i / 7) * 9 + (i % 7);
+            int slot = compact ? 20 + i : 10 + (i / 7) * 9 + (i % 7);
             h.inventory.setItem(slot, e.item());
             if (e.head() != null) {   // skin di un player offline non ancora nota: a caricamento finito si ridisegna la testa
                 UUID hid = e.head();

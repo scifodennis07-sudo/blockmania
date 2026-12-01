@@ -84,6 +84,22 @@ public final class RoleGui implements Listener {
         Holder holder;
     }
 
+    /** Gradi in cima alla gerarchia: li puo' dare solo un founder. */
+    private static final List<String> TOP = List.of("co_founder", "founder");
+    /** Quanti glifi barra ruolo esistono nel pack (ruoli-1..11): oltre, la barra non si disegna (DA COLLEGARE: grafica co-founder/founder). */
+    private static final int BAR_GLYPHS = 11;
+
+    /** ORDER di StaffRoles piu' co-founder e founder in coda (se StaffRoles non li ha gia'). */
+    static List<String> ids() {
+        List<String> l = new ArrayList<>(StaffRoles.ORDER);
+        for (String t : TOP) {
+            if (!l.contains(t)) {
+                l.add(t);
+            }
+        }
+        return l;
+    }
+
     private final BlockMania plugin;
     private final Set<UUID> switching = new HashSet<>();
     private final java.util.Map<UUID, Session> sessions = new java.util.HashMap<>();
@@ -98,7 +114,7 @@ public final class RoleGui implements Listener {
 
     /** Apre il popup per cambiare il grado di target. Parte dal primo grado (jr_helper). */
     public void open(Player staff, UUID target, Consumer<GuiTitle> background, Runnable onBack) {
-        open(staff, target, background, onBack, 0, StaffRoles.ORDER.size(), 0);
+        open(staff, target, background, onBack, 0, ids().size(), 0);
     }
 
     /**
@@ -106,7 +122,7 @@ public final class RoleGui implements Listener {
      * (es. solo la scala: 0..SCALE.size(); solo i ruoli speciali: SCALE.size()..ORDER.size()).
      */
     public void open(Player staff, UUID target, Consumer<GuiTitle> background, Runnable onBack, int from, int toExclusive, int start) {
-        int n = StaffRoles.ORDER.size();
+        int n = ids().size();
         int f = Math.max(0, Math.min(from, n - 1));
         int t = Math.max(f + 1, Math.min(toExclusive, n));
         Session s = new Session();
@@ -126,7 +142,9 @@ public final class RoleGui implements Listener {
             UserProfilePowers.drawDimmed(plugin, g, s.background);
         }
         g.at(IMG, "&f" + POPUP, FONT_POPUP, ADV);
-        g.at(IMG + ROLE_SHIFT, "&f" + (char) (ROLE_BASE + s.index), FONT_ROLES, ADV_ROLE);
+        if (s.index < BAR_GLYPHS) {
+            g.at(IMG + ROLE_SHIFT, "&f" + (char) (ROLE_BASE + s.index), FONT_ROLES, ADV_ROLE);
+        }
         navText(g, s.index - s.from + 1, s.to - s.from);   // grado N/M nella barra a frecce (R-NAV)
         return g;
     }
@@ -152,7 +170,7 @@ public final class RoleGui implements Listener {
         h.session = s;
         s.holder = h;
         h.inventory = Bukkit.createInventory(h, SIZE, title(s).build());
-        String id = StaffRoles.ORDER.get(s.index);
+        String id = ids().get(s.index);
         StaffRoles roles = plugin.getStaffRoles();
         String current = roles == null ? null : roles.roleOf(s.target);
         String name = roles == null ? id : roles.label(id);
@@ -204,18 +222,38 @@ public final class RoleGui implements Listener {
         return false;
     }
 
-    /** Grado della scala: solo chi ha un grado piu' alto (o e' OP/console). Ruoli speciali: da admin in su. */
-    private boolean canAssign(CommandSender who, int index) {
-        if (who.isOp()) {
-            return true;
-        }
+    /**
+     * Perche' who NON puo' dare il grado id a target (null = puo'). Regole: solo un founder puo' pexare founder/co-founder
+     * (o chi lo e' gia'); nessuno puo' pexare il proprio grado; grado della scala solo da chi e' piu' alto; speciali da admin in su.
+     */
+    private String denyReason(CommandSender who, UUID target, String id) {
+        StaffRoles roles = plugin.getStaffRoles();
         AdminCommand a = plugin.getAdminCommand();
-        if (a == null) {
-            return false;
+        boolean founder = who.isOp() || who instanceof org.bukkit.command.ConsoleCommandSender
+                || who.hasPermission("blockmania.role.founder");
+        if (who instanceof Player wp && roles != null && "founder".equals(roles.roleOf(wp.getUniqueId()))) {
+            founder = true;
         }
-        // i ruoli speciali (fuori scala) li assegna chi e' almeno admin
-        int need = index < StaffRoles.SCALE.size() ? index + 2 : StaffRoles.SCALE.indexOf("admin") + 1;
-        return a.level(who) >= need;
+        if (who instanceof Player wp && roles != null) {
+            for (String r : roles.rolesOf(wp.getUniqueId())) {
+                if (StaffRoles.permId(r).equals(StaffRoles.permId(id))) {
+                    return "non puoi pexare il tuo stesso grado.";
+                }
+            }
+        }
+        String cur = roles == null ? null : roles.roleOf(target);
+        if (TOP.contains(id) || (cur != null && TOP.contains(cur))) {
+            return founder ? null : "solo un founder puo' pexare founder e co-founder.";
+        }
+        if (who.isOp()) {
+            return null;
+        }
+        if (a == null) {
+            return "permessi non disponibili.";
+        }
+        int idx = StaffRoles.ORDER.indexOf(id);
+        int need = idx >= 0 && idx < StaffRoles.SCALE.size() ? idx + 2 : StaffRoles.SCALE.indexOf("admin") + 1;
+        return a.level(who) >= need ? null : "puoi assegnare solo gradi piu' bassi del tuo.";
     }
 
     @EventHandler
@@ -237,12 +275,16 @@ public final class RoleGui implements Listener {
             s.index = s.from + (s.index - s.from + 1) % n;
             Bukkit.getScheduler().runTask(plugin, () -> show(s));
         } else if (in(SLOTS_YES, slot)) {
-            if (!canAssign(p, s.index)) {
-                GuiMsg.send(plugin, p, "&cpuoi assegnare solo gradi piu' bassi del tuo.");
+            String id = ids().get(s.index);
+            String deny = denyReason(p, s.target, id);
+            if (deny == null && !StaffRoles.SCALE.contains(id) && !StaffRoles.isSpecial(id)) {
+                deny = "grado non ancora disponibile in StaffRoles.";   // DA COLLEGARE (Giovanni): evita un depex involontario
+            }
+            if (deny != null) {
+                GuiMsg.send(plugin, p, "&c" + deny);
                 plugin.playConfiguredSound(p.getLocation(), "message-sounds.error");
                 return;
             }
-            String id = StaffRoles.ORDER.get(s.index);
             s.done = true;
             Bukkit.getScheduler().runTask(plugin, () -> {
                 boolean had = StaffRoles.isSpecial(id) && plugin.getStaffRoles().specialsOf(s.target).contains(id);

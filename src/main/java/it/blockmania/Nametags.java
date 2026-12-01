@@ -1,5 +1,8 @@
 package it.blockmania;
 
+import io.papermc.paper.event.player.AsyncChatEvent;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -11,6 +14,7 @@ import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -65,18 +69,76 @@ public final class Nametags implements Listener {
         }
     }
 
+    /** Con Vault (prefisso del gruppo presente) i nomi li gestisce il permission plugin: le pex non si toccano. */
+    public boolean vaultActive(Player p) {
+        String pre = vaultPrefix(p);
+        return pre != null && !pre.isBlank();
+    }
+
+    /** Prefisso dalle pex del plugin: sopra la testa SOLO il logo del rank piu' alto (font pex_l). */
+    private Component pexLogo(Player p) {
+        if (!plugin.getConfig().getBoolean("pex.enabled", true)) {
+            return null;
+        }
+        String top = SpecialRanks.of(plugin).topRank(p.getUniqueId());
+        if ("player".equals(top) && !plugin.getConfig().getBoolean("pex.show-player", true)) {
+            return null;
+        }
+        Component c = SpecialRanks.comp(top, true, false);
+        return c.equals(Component.empty()) ? null : c;
+    }
+
+    /** Pillole (pex_n) da mostrare in chat e tab: staff piu' alto, VIP, rank speciali (massimo pex.chat-max). */
+    public Component pills(Player p) {
+        if (!plugin.getConfig().getBoolean("pex.enabled", true)) {
+            return Component.empty();
+        }
+        List<String> all = SpecialRanks.of(plugin).displayRanks(p.getUniqueId());
+        if (all.isEmpty()) {
+            if (!plugin.getConfig().getBoolean("pex.show-player", true)) {
+                return Component.empty();
+            }
+            all = List.of("player");
+        }
+        int max = Math.max(1, plugin.getConfig().getInt("pex.chat-max", 3));
+        List<Component> parts = new ArrayList<>();
+        for (String r : all) {
+            if (parts.size() >= max) {
+                break;
+            }
+            parts.add(SpecialRanks.comp(r, false, true));
+        }
+        return Component.join(JoinConfiguration.separator(Component.text(" ")), parts);
+    }
+
+    /** Aggiorna il nome in tab (solo pillola) senza Vault. */
+    private void refreshTab(Player p) {
+        if (!plugin.getConfig().getBoolean("pex.enabled", true) || vaultActive(p)) {
+            return;
+        }
+        Component pills = pills(p);
+        p.playerListName(pills.equals(Component.empty()) ? null : pills.append(Component.text(" ")).append(Component.text(p.getName())));
+    }
+
+    @EventHandler(priority = org.bukkit.event.EventPriority.HIGH, ignoreCancelled = true)
+    public void onChat(AsyncChatEvent event) {
+        Player p = event.getPlayer();
+        if (!plugin.getConfig().getBoolean("pex.enabled", true) || vaultActive(p)) {
+            return;   // con Vault i nomi in chat non si toccano
+        }
+        // calcolato qui (thread di chat): solo letture di dati in memoria
+        Component pills = pills(p);
+        if (pills.equals(Component.empty())) {
+            return;
+        }
+        event.renderer((source, name, message, viewer) -> Component.empty().append(pills).append(Component.text(" "))
+                .append(name).append(Component.text(": ")).append(message));
+    }
+
     /** Prefisso (con codici &) del player: Vault/LuckPerms, altrimenti il grado staff del plugin, altrimenti vuoto. */
     private String prefixOf(Player p) {
         String pre = vaultPrefix(p);
-        if (pre != null && !pre.isBlank()) {
-            return pre.trim();
-        }
-        StaffRoles sr = plugin.getStaffRoles();
-        if (sr == null) {
-            return "";
-        }
-        List<String> r = sr.rolesOf(p.getUniqueId());
-        return r.isEmpty() ? "" : "&7" + sr.filterLabel(r.get(0));
+        return pre != null && !pre.isBlank() ? pre.trim() : "";
     }
 
     /** Prefisso del gruppo dal permission plugin tramite Vault (se presente): nessuna dipendenza in compilazione. */
@@ -107,7 +169,15 @@ public final class Nametags implements Listener {
             return;   // il player e' gia' in un team di un altro plugin: non si tocca
         }
         String pre = prefixOf(p);
+        Component prefix = null;
         if (pre.isEmpty()) {
+            Component logo = pexLogo(p);
+            if (logo != null) {
+                prefix = logo.append(Component.text(" "));
+            }
+            refreshTab(p);
+        }
+        if (pre.isEmpty() && prefix == null) {
             if (mine != null) {
                 mine.removeEntry(p.getName());
                 mine.unregister();
@@ -117,7 +187,7 @@ public final class Nametags implements Listener {
         if (mine == null) {
             mine = sb.registerNewTeam(name);
         }
-        mine.prefix(plugin.color(pre + " "));
+        mine.prefix(prefix != null ? prefix : plugin.color(pre + " "));
         if (!mine.hasEntry(p.getName())) {
             mine.addEntry(p.getName());
         }
