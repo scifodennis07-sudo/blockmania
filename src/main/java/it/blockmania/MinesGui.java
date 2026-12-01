@@ -370,8 +370,8 @@ public final class MinesGui implements Listener {
         Component body = content.build();
         g.atComponent(0, dim ? tint(body, null) : body, content.cursor());
         if (dim) {
-            // inventario del player a colori pieni (mines.png: inventario 1 px piu' in basso), poi il pannello
-            UserProfilePowers.drawInventoryFull(plugin, g, UserProfilePowers.INV_LOW);
+            // inventario del player a colori pieni (mines.png: inventario come task.png (U+E000)), poi il pannello
+            UserProfilePowers.drawInventoryFull(plugin, g, UserProfilePowers.INV_HIGH);
             g.at(-15, "&f" + (confirmText != null ? UserProfilePowers.CONFIRM_EMPTY : G_CONFIRM), F_MINES, 186);
         }
         g.atComponent(g.cursor(), Component.empty(), -7);   // cursore 7 px indietro rispetto al reale

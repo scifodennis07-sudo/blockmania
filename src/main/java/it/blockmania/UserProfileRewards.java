@@ -337,7 +337,7 @@ public final class UserProfileRewards implements Listener {
             // con il nome nella barra in alto: resta uguale, scurito. v.cursor() e' quello del titolo normale (immagine
             // dichiarata 179 = reale - 7): + 7 per lasciare il cursore REALE, come vogliono inventario e popup sopra
             g.atComponent(0, v.title(), v.cursor() + REAL_SHIFT);
-            UserProfilePowers.invVariant(g, UserProfilePowers.INV_LOW);   // ricompense
+            UserProfilePowers.invVariant(g, UserProfilePowers.INV_HIGH);   // ricompense
             // i popup comandi a pagina intera coprono la barra in alto: il nome si riscrive sopra (scurito)
             UserProfilePowers.titleRedraw(g, tt -> {
                 rewards().staffBarTitle(tt, t, kind, type, imgs);
@@ -353,7 +353,7 @@ public final class UserProfileRewards implements Listener {
         // lo scurimento lo fa confirmOver; nella barra in alto resta (scurito) il nome della GUI ricompense
         ui.confirmOver(staff, text, g -> {
             g.atComponent(0, v.title(), v.cursor() + REAL_SHIFT);   // cursore reale (vedi rewardsBg)
-            UserProfilePowers.invVariant(g, UserProfilePowers.INV_LOW);   // ricompense
+            UserProfilePowers.invVariant(g, UserProfilePowers.INV_HIGH);   // ricompense
         }, onYes, () -> later(() -> show(staff, s)));
     }
 

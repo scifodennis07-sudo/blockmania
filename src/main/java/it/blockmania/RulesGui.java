@@ -82,14 +82,14 @@ public final class RulesGui implements Listener {
      * "?" nel colore scuro del gruppo: glifo = RULE_QMARK_COLOR_BASE + colore (0..7). DA COLLEGARE ai glifi nuovi di Sara:
      * finche' RULE_QMARK_PER_COLOR e' false si usa il grigio U+E008 per tutti.
      */
-    private static final boolean RULE_QMARK_PER_COLOR = false;
-    private static final char RULE_QMARK_COLOR_BASE = '\ue030';
+    private static final boolean RULE_QMARK_PER_COLOR = true;
+    private static final char RULE_QMARK_COLOR_BASE = '\ue020';
     /**
      * Targhetta larga (2 slot, per codici che non stanno in 16 px, es. 99.99): sfondo = RULE_WIDE_BG_BASE + colore, advance 35.
      * DA COLLEGARE ai glifi di Sara: finche' RULE_WIDE_PER_COLOR e' false si disegnano due sfondi normali affiancati.
      */
-    private static final boolean RULE_WIDE_PER_COLOR = false;
-    private static final char RULE_WIDE_BG_BASE = '\ue040';
+    private static final boolean RULE_WIDE_PER_COLOR = true;
+    private static final char RULE_WIDE_BG_BASE = '\ue030';
     private static final int RULE_WIDE_ADV = 35;
     /** Larghezza visibile di una targhetta doppia (18 + 16). */
     private static final int RULE_WIDE_CELL = 34;

@@ -577,7 +577,7 @@ public final class RuleDetailGui implements Listener {
         scene(g, r, scroll, true);
         strip(g, r, IMG + 7);
         UserProfilePowers.topTitleDim(plugin, g, topText(r));
-        UserProfilePowers.invVariant(g, UserProfilePowers.INV_LOW);   // regole-3 (dettaglio)
+        UserProfilePowers.invVariant(g, UserProfilePowers.INV_HIGH);   // regole-3 (dettaglio)
     }
 
     /** Chiave del titolo: se cambia serve un inventario nuovo. */

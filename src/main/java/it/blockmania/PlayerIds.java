@@ -139,6 +139,33 @@ public final class PlayerIds implements Listener {
         return format("u", n);
     }
 
+    /**
+     * Cambio account (NickChange): l'id utente (u-xxxxx) e l'id staffer (s-xxxxx) di old passano al nuovo UUID e restano
+     * gli stessi numeri. False (e niente cambiato) se il nuovo uuid ha gia' un id suo.
+     */
+    public boolean replaceUuid(UUID old, UUID neu) {
+        if (old == null || neu == null || old.equals(neu) || users.containsKey(neu) || staff.containsKey(neu)) {
+            return false;
+        }
+        Integer u = users.remove(old);
+        if (u != null) {
+            users.put(neu, u);
+            userById.put(u, neu);
+        }
+        Integer s = staff.remove(old);
+        if (s != null) {
+            staff.put(neu, s);
+            staffById.put(s, neu);
+        }
+        save();
+        return true;
+    }
+
+    /** Il player ha gia' un id (utente o staffer)? Non ne assegna di nuovi. */
+    public boolean knows(UUID id) {
+        return id != null && (users.containsKey(id) || staff.containsKey(id));
+    }
+
     /** Tutti i player con un id (utente o staffer): per la ricerca fuzzy dei nomi (anche offline). */
     public java.util.Set<UUID> knownIds() {
         java.util.Set<UUID> out = new java.util.HashSet<>(users.keySet());

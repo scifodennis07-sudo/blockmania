@@ -1148,7 +1148,7 @@ public final class Rewards implements Listener {
         GuiTitle t = new GuiTitle(plugin);
         // cursore REALE (+7): l'inventario e il pannello si mettono a -15 con l'avanzamento vero
         t.atComponent(0, MinesGui.tint(under.build(), null), under.cursor() + IMG_SHIFT);
-        UserProfilePowers.drawInventoryFull(plugin, t, UserProfilePowers.INV_LOW);
+        UserProfilePowers.drawInventoryFull(plugin, t, UserProfilePowers.INV_HIGH);
         String panel = img(pass ? "pass-panel" : "levels-panel",
                 c.getString(GUI + (pass ? "image-pass-panel" : "image-levels-panel"), pass ? "\u3d06" : "\u3d05"));
         t.at(-15, "&f" + panel, font(), PANEL_ADV);

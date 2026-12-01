@@ -67,9 +67,9 @@ public final class UserProfilePowers implements Listener {
 
     // ---------- inventario a colori pieni sopra lo sfondo scurito (font inv_full di Sara, docs/INV_FULL.md) ----------
     private static final String FONT_INV = "minecraft:inv_full";
-    /** inv_full_b.png: userprofile*, mines, regole-3 (dettaglio regola), ricompense*, ticket, ticket-2 (inventario 1 px piu' in basso). */
+    /** inv_full_b.png: userprofile*, ticket, ticket-2 (inventario 1 px piu' in basso). */
     static final char INV_LOW = '\uE001';
-    /** inv_full.png: task, regole, regole-2, potenziamenti, shopitem, oggetti. */
+    /** inv_full.png: task, regole, regole-2, regole-3, mines, ricompense*, potenziamenti, shopitem, oggetti. */
     static final char INV_HIGH = '\uE000';
     /** inv_full_sp.png: staffprofile e staffprofile-p2 (pannello piu' corto). */
     static final char INV_STAFF = '\uE002';

@@ -1024,7 +1024,13 @@ public final class StaffProfileGui implements Listener {
             plugin.getUserProfile().open(p, target, () -> open(p, target, page));
         } else if (action.equals("nick")) {
             if (isAdminPlus(p)) {
-                NickChange.begin(plugin, p, target, () -> open(p, target, page));
+                NickChange.begin(plugin, p, target, id -> {
+                    if (id != null && everStaff(id)) {
+                        open(p, id, page);
+                    } else {
+                        plugin.getUserProfile().open(p, id == null ? target : id);
+                    }
+                }, g -> drawDimmedBackground(g, target, page));
             }
         } else if (action.startsWith("cat:")) {
             openCategory(p, target, StaffStats.Cat.valueOf(action.substring(4)));

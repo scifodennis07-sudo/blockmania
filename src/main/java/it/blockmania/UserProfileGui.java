@@ -1019,7 +1019,7 @@ public final class UserProfileGui implements Listener {
         } else if (action.equals("head_q")) {
             AdminCommand ac = plugin.getAdminCommand();
             if (ac != null && ac.level(p) >= ac.levelOfRole("admin")) {
-                NickChange.begin(plugin, p, target, () -> back(p, target));
+                NickChange.begin(plugin, p, target, id -> back(p, id), popupBg(target, page));
             }
         } else if (action.equals("head")) {
             if (right && hasStaffProfile(target)) {

@@ -84,20 +84,9 @@ public final class RoleGui implements Listener {
         Holder holder;
     }
 
-    /** Gradi in cima alla gerarchia: li puo' dare solo un founder. */
-    private static final List<String> TOP = List.of("co_founder", "founder");
-    /** Quanti glifi barra ruolo esistono nel pack (ruoli-1..11): oltre, la barra non si disegna (DA COLLEGARE: grafica co-founder/founder). */
-    private static final int BAR_GLYPHS = 11;
-
-    /** ORDER di StaffRoles piu' co-founder e founder in coda (se StaffRoles non li ha gia'). */
+    /** Gradi mostrati: StaffRoles.ORDER (comprende co-founder e founder). */
     static List<String> ids() {
-        List<String> l = new ArrayList<>(StaffRoles.ORDER);
-        for (String t : TOP) {
-            if (!l.contains(t)) {
-                l.add(t);
-            }
-        }
-        return l;
+        return StaffRoles.ORDER;
     }
 
     private final BlockMania plugin;
@@ -142,8 +131,9 @@ public final class RoleGui implements Listener {
             UserProfilePowers.drawDimmed(plugin, g, s.background);
         }
         g.at(IMG, "&f" + POPUP, FONT_POPUP, ADV);
-        if (s.index < BAR_GLYPHS) {
-            g.at(IMG + ROLE_SHIFT, "&f" + (char) (ROLE_BASE + s.index), FONT_ROLES, ADV_ROLE);
+        int bar = StaffRoles.barIndex(ids().get(s.index));
+        if (bar >= 0) {   // co-founder e founder: nessun glifo nel pack (DA COLLEGARE grafica)
+            g.at(IMG + ROLE_SHIFT, "&f" + (char) (ROLE_BASE + bar), FONT_ROLES, ADV_ROLE);
         }
         navText(g, s.index - s.from + 1, s.to - s.from);   // grado N/M nella barra a frecce (R-NAV)
         return g;
@@ -242,7 +232,7 @@ public final class RoleGui implements Listener {
             }
         }
         String cur = roles == null ? null : roles.roleOf(target);
-        if (TOP.contains(id) || (cur != null && TOP.contains(cur))) {
+        if (StaffRoles.isTop(id) || StaffRoles.isTop(cur)) {
             return founder ? null : "solo un founder puo' pexare founder e co-founder.";
         }
         if (who.isOp()) {
@@ -277,9 +267,6 @@ public final class RoleGui implements Listener {
         } else if (in(SLOTS_YES, slot)) {
             String id = ids().get(s.index);
             String deny = denyReason(p, s.target, id);
-            if (deny == null && !StaffRoles.SCALE.contains(id) && !StaffRoles.isSpecial(id)) {
-                deny = "grado non ancora disponibile in StaffRoles.";   // DA COLLEGARE (Giovanni): evita un depex involontario
-            }
             if (deny != null) {
                 GuiMsg.send(plugin, p, "&c" + deny);
                 plugin.playConfiguredSound(p.getLocation(), "message-sounds.error");
