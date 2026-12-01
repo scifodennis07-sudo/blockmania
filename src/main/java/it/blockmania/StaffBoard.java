@@ -182,7 +182,8 @@ public final class StaffBoard implements Listener {
         boolean popup;
         int reopens;
         int page;          // pagina della staffboard (anche per i popup: dove tornare)
-        String sig = "";   // firma del titolo (celle, puntini): se cambia la staffboard si riapre
+        String sig = "";   // firma dei numeri importanti del titolo: se cambia la staffboard si riapre
+        long openedAt;     // quando e' stata aperta (si riapre al massimo ogni REDRAW_MS)
         final Map<Integer, Runnable> actions = new HashMap<>();
         final Map<Integer, Runnable> rightActions = new HashMap<>();
         final Map<Integer, Runnable> dropActions = new HashMap<>();
@@ -230,7 +231,11 @@ public final class StaffBoard implements Listener {
         this.seenDisc = new NamespacedKey(plugin, "sb_seen_disc");
     }
 
-    /** Ogni 5 secondi: chi ha la staffboard aperta vede lore aggiornate; il titolo si ridisegna solo se e' cambiato. */
+    /**
+     * Ogni 5 secondi: chi ha la staffboard aperta vede le lore aggiornate (senza riaprire). Il titolo si ridisegna (cioe' la
+     * GUI si riapre) solo se cambia un numero importante (notifiche, ticket, player online) e al massimo ogni 30 secondi:
+     * riaprire disturba mouse e trascinamento.
+     */
     public void start() {
         task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             for (Player p : Bukkit.getOnlinePlayers()) {
@@ -323,6 +328,7 @@ public final class StaffBoard implements Listener {
         GuiTitle g = new GuiTitle(plugin);
         drawBoard(g, p, pg, owner, lines, other, 0);
         h.sig = sig(p, lines, other);
+        h.openedAt = System.currentTimeMillis();
         h.inventory = Bukkit.createInventory(h, SIZE, g.build());
         fill(p, h, pg, owner, lines);
         p.openInventory(h.inventory);
@@ -405,12 +411,21 @@ public final class StaffBoard implements Listener {
         };
     }
 
+    /** Riapertura per titolo cambiato: al massimo una volta ogni 30 secondi. */
+    private static final long REDRAW_MS = 30_000L;
+
+    /**
+     * Firma dei numeri importanti del titolo: notifiche delle righe, player online, puntini, badge, ticket presi, se c'e' un
+     * incarico. NON il tempo dell'incarico (cambia di continuo: si legge nella lore e si aggiorna alla prossima riapertura).
+     */
     private String sig(Player p, List<Line> lines, int other) {
         StringBuilder sb = new StringBuilder();
         for (Line l : lines) {
             sb.append(l.badge()).append(',').append(l.info()).append(',').append(l.enabled()).append(';');
         }
-        sb.append(other).append('|').append(String.join("|", cardValues(p))).append('|').append(headBadge(p));
+        String[] card = cardValues(p);
+        sb.append(other).append('|').append(card[0]).append('|').append("-".equals(card[1])).append('|').append(card[2])
+                .append('|').append(headBadge(p));
         return sb.toString();
     }
 
@@ -422,8 +437,8 @@ public final class StaffBoard implements Listener {
         boolean owner = isOwner(p);
         List<Line> lines = h.page == 0 ? page1(p) : page2(p);
         int other = owner ? notifications(h.page == 0 ? page2(p) : page1(p)) : 0;
-        if (!sig(p, lines, other).equals(h.sig)) {
-            openPage(p, h.page);   // celle, puntini o scheda cambiati: titolo nuovo
+        if (!sig(p, lines, other).equals(h.sig) && System.currentTimeMillis() - h.openedAt >= REDRAW_MS) {
+            openPage(p, h.page);   // numeri importanti cambiati: titolo nuovo (al massimo ogni 30 secondi)
             return;
         }
         fill(p, h, h.page, owner, lines);   // solo lore (es. player online): al volo
@@ -505,6 +520,7 @@ public final class StaffBoard implements Listener {
             StaffTasks.Task k = st.get(ch.taskId());
             int n = k == null ? 0 : orderNumber(k, ch.orderId());
             cl.add("&7incarico: &fTask #" + ch.taskId() + (n > 0 ? ", ordine " + n : ""));
+            cl.add("&7mancano: &f" + minutesLeft(ch) + (minutesLeft(ch) == 1 ? " minuto" : " minuti"));
             cl.add("&7scade: &f" + DATE.format(Instant.ofEpochMilli(ch.expiresAt())));
             cl.add("");
             cl.add("&eclicca per aprire l'incarico");
@@ -568,6 +584,7 @@ public final class StaffBoard implements Listener {
         if (ch != null) {
             tl.add("&7incarico: &fTask #" + ch.taskId() + "&7, scade alle &f"
                     + DateTimeFormatter.ofPattern("HH:mm").withZone(ROME).format(Instant.ofEpochMilli(ch.expiresAt())));
+            tl.add("&7mancano: &f" + minutesLeft(ch) + (minutesLeft(ch) == 1 ? " minuto" : " minuti"));
         }
         tl.add("");
         tl.add(ch != null ? "&esinistro apri &8| &edestro incarico" : "&esinistro apri &8| &edestro da fare");
@@ -590,7 +607,7 @@ public final class StaffBoard implements Listener {
                 "&esinistro apri &8| &edestro da prendere &8| &eQ cerca"), () -> {
             plugin.getTicketStaffGui().open(p, backTo(p, pg));
         }, () -> {
-            plugin.getTicketStaffGui().openSection(p, "open");
+            plugin.getTicketStaffGui().openSection(p, "open", backTo(p, pg));
         }, () -> {
             askTicket(p, pg);
         }, tk[0] + tk[1], null));
@@ -838,17 +855,19 @@ public final class StaffBoard implements Listener {
         return n;
     }
 
-    /** Valori delle 3 celle della scheda: stelle 7 giorni, tempo dell'incarico, ticket presi x/limite. */
+    /** Minuti che mancano all'incarico, arrotondati per eccesso (0 solo quando e' scaduto). */
+    private static long minutesLeft(StaffTasks.Charge ch) {
+        long ms = Math.max(0, StaffTasks.remainingMs(ch));
+        return (ms + 59_999L) / 60_000L;
+    }
+
+    /** Valori delle 3 celle della scheda: stelle 7 giorni, minuti dell'incarico, ticket presi x/limite. */
     private String[] cardValues(Player p) {
         StaffStats.Ratings rt = plugin.getStaffStats() == null ? null : plugin.getStaffStats().ratings(p.getUniqueId());
         String stars = rt == null || rt.n7() == 0 ? "-" : String.format(Locale.ROOT, "%.1f", rt.avg7());
         StaffTasks st = plugin.getStaffTasks();
         StaffTasks.Charge ch = st == null ? null : st.chargeOf(p.getUniqueId());
-        String left = "-";
-        if (ch != null) {
-            long s = Math.max(0, StaffTasks.remainingMs(ch)) / 1000;
-            left = String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60);
-        }
+        String left = ch == null ? "-" : String.valueOf(minutesLeft(ch));   // in minuti: cambia una volta al minuto
         int[] tk = ticketCounts(p);
         int limit = plugin.getTickets() == null ? 0 : plugin.getTickets().staffLimit();
         return new String[]{stars, left, tk[2] + "/" + limit};
