@@ -108,6 +108,9 @@ public final class StaffRoles implements Listener {
         for (Player p : Bukkit.getOnlinePlayers()) {
             apply(p);
         }
+        if (plugin.getNametags() != null) {
+            plugin.getNametags().refreshAll();
+        }
     }
 
     private void save() {
@@ -129,6 +132,97 @@ public final class StaffRoles implements Listener {
         } catch (IOException ex) {
             plugin.getLogger().warning("roles.yml: " + ex.getMessage());
         }
+    }
+
+    /** Ruoli speciali: id del permesso (blockmania.role.<id>) e permesso di reparto equivalente (LuckPerms/PEX). */
+    private static final String[][] SPECIAL_PERMS = {
+            {"builder", "blockmania.dept.builder"},
+            {"dev", "blockmania.dept.developer"},
+            {"t-maker", "blockmania.dept.texturemaker"}};
+
+    /** Id (stile permesso, es. "jr-helper") di tutti i ruoli filtrabili, dal piu' alto: config adminmania.roles + speciali. */
+    public List<String> filterRoleIds() {
+        List<String> out = new java.util.ArrayList<>();
+        var sec = plugin.getConfig().getConfigurationSection("adminmania.roles");
+        if (sec != null) {
+            out.addAll(sec.getKeys(false));
+        }
+        java.util.Collections.reverse(out);
+        for (String[] sp : SPECIAL_PERMS) {
+            out.add(sp[0]);
+        }
+        return out;
+    }
+
+    /** Nome leggibile di un id di filterRoleIds. */
+    public String filterLabel(String permRoleId) {
+        return switch (permRoleId) {
+            case "builder" -> "Builder";
+            case "dev" -> "Developer";
+            case "t-maker" -> "Texturemaker";
+            default -> plugin.getConfig().getString("adminmania.roles." + permRoleId, permRoleId);
+        };
+    }
+
+    /**
+     * Ruoli staff ATTUALI del player (online o offline), il grado della scala per primo e poi i ruoli speciali.
+     * Unisce il grado salvato (roles.yml, profilo/pexa) e i permessi blockmania.role.* / blockmania.dept.* (LuckPerms,
+     * PEX) del player online. Vuoto = non e' staff (o e' sospeso: sospeso = non staff).
+     */
+    public List<String> rolesOf(UUID id) {
+        List<String> out = new java.util.ArrayList<>();
+        if (id == null) {
+            return out;
+        }
+        if (plugin.getStaffDiscipline() != null && plugin.getStaffDiscipline().isSuspended(id)) {
+            return out;
+        }
+        List<String> cfg = new java.util.ArrayList<>();
+        var sec = plugin.getConfig().getConfigurationSection("adminmania.roles");
+        if (sec != null) {
+            cfg.addAll(sec.getKeys(false));
+        }
+        int best = -1;
+        String stored = roles.get(id);
+        if (stored != null) {
+            best = cfg.indexOf(permId(stored));
+        }
+        java.util.Set<String> sp = new java.util.LinkedHashSet<>();
+        for (String r : specials.getOrDefault(id, java.util.Set.of())) {
+            sp.add(permId(r));
+        }
+        Player online = Bukkit.getPlayer(id);
+        if (online != null) {
+            for (int i = cfg.size() - 1; i > best; i--) {
+                if (online.hasPermission("blockmania.role." + cfg.get(i))) {
+                    best = i;
+                    break;
+                }
+            }
+            for (String[] pr : SPECIAL_PERMS) {
+                if (online.hasPermission("blockmania.role." + pr[0]) || online.hasPermission(pr[1])) {
+                    sp.add(pr[0]);
+                }
+            }
+        }
+        if (best >= 0) {
+            out.add(cfg.get(best));
+        } else if (stored != null) {
+            out.add(permId(stored));
+        }
+        for (String[] pr : SPECIAL_PERMS) {
+            if (sp.contains(pr[0])) {
+                out.add(pr[0]);
+            }
+        }
+        return out;
+    }
+
+    /** Posizione di un ruolo (id stile permesso) nella gerarchia: piu' alto = numero piu' grande. */
+    public int rankOf(String permRoleId) {
+        List<String> f = filterRoleIds();
+        int i = f.indexOf(permRoleId);
+        return i < 0 ? -1 : f.size() - i;
     }
 
     /** Grado salvato del player (id di ORDER) o null se nessuno. */
@@ -224,6 +318,9 @@ public final class StaffRoles implements Listener {
         Player p = Bukkit.getPlayer(id);
         if (p != null) {
             apply(p);
+            if (plugin.getNametags() != null) {
+                plugin.getNametags().refresh(p);   // prefisso sopra la testa aggiornato al cambio ruolo
+            }
         }
         String name = Bukkit.getOfflinePlayer(id).getName();
         plugin.getLogger().info("Grado di " + (name == null ? id : name) + ": " + old + " -> " + roles.get(id) + " " + specials.getOrDefault(id, java.util.Set.of())

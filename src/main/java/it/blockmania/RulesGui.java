@@ -31,9 +31,11 @@ import java.util.UUID;
 
 /**
  * GUI delle regole (/adminmania rules): elenco a pagine di tutte le regole (ban, warn, mute, regolamento)
- * con filtro per tipo (pulsante blu: sinistro = precedente, destro = successivo, Q = cerca per codice o titolo),
- * creazione (pulsante verde col + nello slot 53)
- * (l'eliminazione si fa solo dalla GUI di dettaglio).
+ * con pulsante FILTRA (blu): sinistro = filtro su, destro = filtro giu', Q = crea regola, shift+sinistro = cerca
+ * per codice o titolo (l'eliminazione si fa solo dalla GUI di dettaglio).
+ * Regole STAFF: niente sanzione (tipo/tempo sono soggettivi): ne' nella lore, ne' nella creazione, ne' come filtro
+ * (le regole staff nascono come tipo REGOLAMENTO senza durata).
+ * Griglia: ogni rango (primo numero del codice: 1.x, 2.x, 3.x...) comincia su una riga nuova; 5 righe (slot 9..53) per pagina.
  * Grafica: regole.png (glifo U+3E0B), font minecraft:regole.
  * Live: si ridisegna da sola a ogni Rules.onChange.
  * Istanziabile per piu' Rules (regole player e regole staff): ogni istanza riconosce solo i propri Holder.
@@ -53,8 +55,8 @@ public final class RulesGui implements Listener {
 
     // ---------- slot (pixel di regole.png: container = immagine - 7 in x, - 15 in y; slot x=8+18c, y=18+18r) ----------
     private static final int SIZE = 54;
-    /** 44: lo slot 53 (ultima casella della griglia) e' il pulsante verde "crea regola" (RULES_CREATE.md di Sara). */
-    private static final int PER_PAGE = 44;
+    /** Righe della griglia per pagina (slot 9..53, 45 caselle: lo slot 53 e' libero, il + verde non c'e' piu'). */
+    private static final int GRID_ROWS = 5;
     private static final int GRID_START = 9;
     /** X rossa: immagine (20,30,23,13) -> container (13,15): slot 0 e 1. */
     private static final int[] SLOTS_X = {0, 1};
@@ -65,8 +67,6 @@ public final class RulesGui implements Listener {
     private static final int SLOT_NEXT = 6;
     /** Barra tra le frecce: solo il numero di pagina (tooltip), nessuna azione. */
     private static final int[] SLOTS_BAR = {3, 4, 5};
-    /** Pulsante verde con il + disegnato in regole.png (x 158..176, y 122..140): crea regola. */
-    private static final int SLOT_CREATE = 53;
     private static final int WRAP = 35;
 
     // ---------- targhette delle regole disegnate a font (contratto col pack di Sara) ----------
@@ -110,7 +110,7 @@ public final class RulesGui implements Listener {
         int page;
         Holder holder;
         String titleKey;
-        /** codice regola per slot grezzo. */
+        /** codice regola per slot grezzo (lo slot dipende dal rango: ogni rango comincia su una riga nuova). */
         final Map<Integer, String> bySlot = new HashMap<>();
     }
 
@@ -192,14 +192,14 @@ public final class RulesGui implements Listener {
     private void open(Player staff, Rules.Type filter, int page) {
         Session s = new Session();
         s.staff = staff;
-        s.filter = filter;
-        filters.put(staff.getUniqueId(), filter);
+        s.filter = rules.isStaff() ? null : filter;   // regole staff: nessun filtro per tipo (sarebbe la sanzione)
+        filters.put(staff.getUniqueId(), s.filter);
         Holder h = new Holder();
         h.owner = this;
         h.session = s;
         s.holder = h;
-        List<Rules.Rule> all = list(s);
-        int pages = pageCount(all.size());
+        List<Placed> all = list(s);
+        int pages = pageCount(all);
         s.page = Math.max(0, Math.min(page, pages - 1));
         s.titleKey = key(s, pages, all);
         h.inventory = Bukkit.createInventory(h, SIZE, title(s, pages, all));
@@ -234,14 +234,51 @@ public final class RulesGui implements Listener {
     //  Disegno
     // ------------------------------------------------------------------
 
-    private List<Rules.Rule> list(Session s) {
+    /** Regola con la sua posizione: pagina e slot grezzo (9..53). */
+    private record Placed(Rules.Rule rule, int page, int slot) { }
+
+    /** Rango della regola = primo numero del codice (1.5 -> "1"). */
+    private static String rankOf(String code) {
+        int dot = code.indexOf('.');
+        return (dot < 0 ? code : code.substring(0, dot)).trim();
+    }
+
+    /**
+     * Dispone le regole sulla griglia: 9 colonne, 5 righe per pagina. Ogni cambio di rango comincia su una riga nuova
+     * (le caselle rimaste vuote restano vuote); un rango lungo continua sulla riga sotto e, finite le righe, sulla pagina dopo.
+     */
+    private static List<Placed> layout(List<Rules.Rule> rs) {
+        List<Placed> out = new ArrayList<>();
+        int page = 0;
+        int row = 0;
+        int col = 0;
+        String prev = null;
+        for (Rules.Rule r : rs) {
+            String rank = rankOf(r.code());
+            boolean newRank = prev != null && !rank.equals(prev);
+            if ((newRank && col > 0) || col >= 9) {
+                row++;
+                col = 0;
+            }
+            if (row >= GRID_ROWS) {
+                page++;
+                row = 0;
+            }
+            out.add(new Placed(r, page, GRID_START + row * 9 + col));
+            col++;
+            prev = rank;
+        }
+        return out;
+    }
+
+    private List<Placed> list(Session s) {
         List<Rules.Rule> l = rules.byType(s.filter);
         if (l == null) {
             return new ArrayList<>();
         }
         String q = s.staff == null ? null : searches.get(s.staff.getUniqueId());
         if (q == null || q.isBlank()) {
-            return l;
+            return layout(l);
         }
         String lq = q.toLowerCase(Locale.ROOT);
         List<Rules.Rule> out = new ArrayList<>();
@@ -251,25 +288,29 @@ public final class RulesGui implements Listener {
                 out.add(r);
             }
         }
+        return layout(out);
+    }
+
+    private static int pageCount(List<Placed> all) {
+        return all.isEmpty() ? 1 : all.get(all.size() - 1).page() + 1;
+    }
+
+    /** Regole visibili nella pagina corrente (con il loro slot). */
+    private static List<Placed> pageRules(Session s, List<Placed> all) {
+        List<Placed> out = new ArrayList<>();
+        for (Placed p : all) {
+            if (p.page() == s.page) {
+                out.add(p);
+            }
+        }
         return out;
     }
 
-    private static int pageCount(int n) {
-        return Math.max(1, (n + PER_PAGE - 1) / PER_PAGE);
-    }
-
-    /** Regole visibili nella pagina corrente. */
-    private static List<Rules.Rule> pageRules(Session s, List<Rules.Rule> all) {
-        int from = Math.min(all.size(), s.page * PER_PAGE);
-        int to = Math.min(all.size(), from + PER_PAGE);
-        return all.subList(from, to);
-    }
-
     /** Chiave del titolo: le targhette fanno parte del titolo, quindi contano anche i codici in pagina. */
-    private static String key(Session s, int pages, List<Rules.Rule> all) {
+    private static String key(Session s, int pages, List<Placed> all) {
         StringBuilder k = new StringBuilder(s.filter + ":" + s.page + "/" + pages);
-        for (Rules.Rule r : pageRules(s, all)) {
-            k.append('|').append(r.code());
+        for (Placed p : pageRules(s, all)) {
+            k.append('|').append(p.rule().code()).append('@').append(p.slot());
         }
         return k.toString();
     }
@@ -288,7 +329,7 @@ public final class RulesGui implements Listener {
         return v.isEmpty() ? def : v.charAt(0);
     }
 
-    private net.kyori.adventure.text.Component title(Session s, int pages, List<Rules.Rule> all) {
+    private net.kyori.adventure.text.Component title(Session s, int pages, List<Placed> all) {
         GuiTitle g = new GuiTitle(plugin);
         g.at(-15, "&f" + IMG_BASE, FONT_RULES, IMG_ADV);
         navText(g, s.page + 1, pages, IMG);
@@ -326,15 +367,14 @@ public final class RulesGui implements Listener {
     }
 
     /** Sfondo + cifre di ogni regola della pagina, cella per cella (stessa x dei cubi noteblock di ItemsGui). */
-    private void drawRuleTags(GuiTitle g, Session s, List<Rules.Rule> all, int img) {
-        List<Rules.Rule> page = pageRules(s, all);
-        for (int i = 0; i < page.size(); i++) {
-            int slot = GRID_START + i;
+    private void drawRuleTags(GuiTitle g, Session s, List<Placed> all, int img) {
+        for (Placed pl : pageRules(s, all)) {
+            int slot = pl.slot();
             int row = slot / 9;
             if (row < 1 || row > 5) {
                 continue;
             }
-            String code = page.get(i).code();
+            String code = pl.rule().code();
             int cellX = RULE_CELL_X0 + RULE_CELL_STEP * (slot % 9) + img;
             g.atComponent(cellX, ruleGlyph((char) (RULE_BG_BASE + tagColor(code)), row), RULE_BG_ADV);
             int width = -1;
@@ -427,62 +467,65 @@ public final class RulesGui implements Listener {
     private ItemStack ruleItem(Rules.Rule r) {
         // l'aspetto lo disegna il font nel titolo: qui solo l'item trasparente con nome e descrizione
         List<String> lore = new ArrayList<>();
-        // titolo in bianco in cima, poi descrizione, tipo, tempo
+        // titolo in bianco in cima, poi descrizione; tipo e tempo solo per le regole player (la sanzione staff e' soggettiva)
         lore.add("&f" + r.title());
         for (String line : wrap(r.text())) {
             lore.add("&7" + line);
         }
+        if (!rules.isStaff()) {
+            lore.add("");
+            lore.add("&7tipo: " + colorOf(r.type()) + rules.label(r.type()));
+            lore.add("&7tempo: &f" + Rules.timeLabel(r));
+        }
         lore.add("");
-        lore.add("&7tipo: " + colorOf(r.type()) + rules.label(r.type()));
-        lore.add("&7tempo: &f" + Rules.timeLabel(r));
-        lore.add("");
-        lore.add("&eclicca per aprire");
+        lore.add("&f" + KeyIcons.LEFT + "&e apri");
         return pane("&f" + r.code(), lore);
     }
 
-    private void fill(Session s, List<Rules.Rule> all) {
+    private void fill(Session s, List<Placed> all) {
         Inventory inv = s.holder.inventory;
         inv.clear();
         s.bySlot.clear();
-        int pages = pageCount(all.size());
+        int pages = pageCount(all);
         boolean board = boardBack.containsKey(s.staff.getUniqueId());
         for (int slot : SLOTS_X) {
             inv.setItem(slot, pane(board ? "&cindietro" : "&cchiudi", List.of()));
         }
         // stesso stile dei filtri dei ticket: opzioni con » verde sulla corrente
         List<String> blue = new ArrayList<>();
-        Rules.Type[] opts = {null, Rules.Type.BAN, Rules.Type.WARN, Rules.Type.MUTE};
-        for (Rules.Type o : opts) {
-            blue.add(o == s.filter ? "&a» " + filterName(o) : "&8" + filterName(o));
+        if (!rules.isStaff()) {
+            // regole staff: niente filtro per tipo (e' la sanzione); restano ricerca e creazione
+            Rules.Type[] opts = {null, Rules.Type.BAN, Rules.Type.WARN, Rules.Type.MUTE};
+            for (Rules.Type o : opts) {
+                blue.add(o == s.filter ? "&a» " + filterName(o) : "&8" + filterName(o));
+            }
         }
         String q = searches.get(s.staff.getUniqueId());
         if (q != null && !q.isBlank()) {
             blue.add("&7cerca: &f" + q);
         }
         blue.add("");
-        blue.add("&esinistro su &8| &edestro giù &8| &eQ cerca");
+        if (rules.isStaff()) {
+            blue.add("&f" + KeyIcons.Q + "&e crea regola &8| &f" + KeyIcons.SHIFT_LEFT + "&e cerca");
+        } else {
+            blue.add("&f" + KeyIcons.LEFT + "&e su &8| &f" + KeyIcons.RIGHT + "&e giù &8| &f" + KeyIcons.Q
+                    + "&e crea regola &8| &f" + KeyIcons.SHIFT_LEFT + "&e cerca");
+        }
         for (int slot : SLOTS_BLUE) {
             inv.setItem(slot, pane("&bfiltra per", blue));
         }
         for (int slot : SLOTS_BAR) {
             inv.setItem(slot, pane("&7pagina " + (s.page + 1) + "/" + pages, List.of()));
         }
-        inv.setItem(SLOT_CREATE, pane("&acrea regola", List.of("&eclicca per creare")));
         inv.setItem(SLOT_PREV, pane("&7pagina precedente", List.of()));
         inv.setItem(SLOT_NEXT, pane("&7pagina successiva", List.of()));
         if (all.isEmpty()) {
             inv.setItem(GRID_START + 22, pane("&7nessuna regola", List.of()));
             return;
         }
-        for (int i = 0; i < PER_PAGE; i++) {
-            int idx = s.page * PER_PAGE + i;
-            if (idx >= all.size()) {
-                break;
-            }
-            Rules.Rule r = all.get(idx);
-            int slot = GRID_START + i;
-            inv.setItem(slot, ruleItem(r));
-            s.bySlot.put(slot, r.code());
+        for (Placed pl : pageRules(s, all)) {
+            inv.setItem(pl.slot(), ruleItem(pl.rule()));
+            s.bySlot.put(pl.slot(), pl.rule().code());
         }
     }
 
@@ -504,8 +547,8 @@ public final class RulesGui implements Listener {
     }
 
     private void redraw(Session s) {
-        List<Rules.Rule> all = list(s);
-        int pages = pageCount(all.size());
+        List<Placed> all = list(s);
+        int pages = pageCount(all);
         s.page = Math.max(0, Math.min(s.page, pages - 1));
         if (key(s, pages, all).equals(s.titleKey)) {
             fill(s, all);
@@ -586,13 +629,17 @@ public final class RulesGui implements Listener {
                 reopen(p, currentFilter, page);
                 return;
             }
+            if (rules.isStaff()) {
+                // regole staff: nessuna sanzione (tipo/tempo sono soggettivi): nasce come regolamento senza durata
+                finishCreate(p, code, title, text, Rules.Type.REGOLAMENTO, 0L);
+                return;
+            }
             Bukkit.getScheduler().runTask(plugin, () -> askType(p, currentFilter, page, code, title, text));
         }, cancel);
     }
 
     private void askType(Player p, Rules.Type currentFilter, int page, String code, String title, String text) {
-        // stessi tasti (e immagini) per player e staff: per lo staff ban = depex, mute = sospensione
-        ui.openCommands(p, rules.isStaff() ? "tipo regola staff" : "tipo regola", List.of("ban", "warn", "mute", "regolamento"), cmd -> {
+        ui.openCommands(p, "tipo regola", List.of("ban", "warn", "mute", "regolamento"), cmd -> {
             Rules.Type t = rules.typeOf(cmd);
             if (t == null) {
                 reopen(p, currentFilter, page);
@@ -626,9 +673,9 @@ public final class RulesGui implements Listener {
         drawDimmedBackground(g);
         Session s = new Session();
         s.staff = staff;
-        s.filter = filter;
-        List<Rules.Rule> all = list(s);
-        int pages = pageCount(all.size());
+        s.filter = rules.isStaff() ? null : filter;
+        List<Placed> all = list(s);
+        int pages = pageCount(all);
         s.page = Math.max(0, Math.min(page, pages - 1));
         navText(g, s.page + 1, pages, IMG + 7);
         drawRuleTags(g, s, all, IMG + 7);
@@ -654,9 +701,10 @@ public final class RulesGui implements Listener {
         if (rules.add(r)) {
             AdminCommand a = plugin.getAdminCommand();
             if (a != null) {
-                a.record(p, logPrefix() + " add " + code + " " + rules.label(t) + " " + Rules.timeLabel(r));
+                a.record(p, logPrefix() + " add " + code + (rules.isStaff() ? "" : " " + rules.label(t) + " " + Rules.timeLabel(r)));
             }
-            GuiMsg.send(plugin, p, "&aregola " + (rules.isStaff() ? "staff " : "") + code + " creata (" + rules.label(t) + ")");
+            GuiMsg.send(plugin, p, "&aregola " + (rules.isStaff() ? "staff " : "") + code + " creata"
+                    + (rules.isStaff() ? "" : " (" + rules.label(t) + ")"));
         } else {
             GuiMsg.send(plugin, p, "&cesiste gia' una regola con il codice " + code);
         }
@@ -703,11 +751,17 @@ public final class RulesGui implements Listener {
             if (slot == b) {
                 ClickType bc = event.getClick();
                 if (bc == ClickType.DROP || bc == ClickType.CONTROL_DROP) {
-                    // Q: filtro avanzato, cerca per codice o titolo (vuoto = tutte)
+                    // Q: crea regola (azione extra del filtro)
+                    plugin.guiClick(p);
+                    final Rules.Type cur = s.filter;
+                    final int curPage = s.page;
+                    Bukkit.getScheduler().runTask(plugin, () -> startCreate(p, cur, curPage));
+                } else if (bc == ClickType.SHIFT_LEFT || bc == ClickType.SHIFT_RIGHT) {
+                    // shift + sinistro: filtro avanzato, cerca per codice o titolo (vuoto = tutte)
                     plugin.guiClick(p);
                     final Rules.Type cur = s.filter;
                     Bukkit.getScheduler().runTask(plugin, () -> askSearch(p, cur));
-                } else if (bc.isLeftClick() || bc.isRightClick()) {
+                } else if (!rules.isStaff() && (bc.isLeftClick() || bc.isRightClick())) {
                     // sinistro = filtro precedente (su), destro = filtro successivo (giu')
                     plugin.guiClick(p);
                     s.filter = bc.isLeftClick() ? prevFilter(s.filter) : nextFilter(s.filter);
@@ -718,17 +772,9 @@ public final class RulesGui implements Listener {
                 return;
             }
         }
-        if (slot == SLOT_CREATE) {
-            // crea regola: pulsante verde in basso a destra
-            plugin.guiClick(p);
-            final Rules.Type cur = s.filter;
-            final int curPage = s.page;
-            Bukkit.getScheduler().runTask(plugin, () -> startCreate(p, cur, curPage));
-            return;
-        }
         if (slot == SLOT_PREV || slot == SLOT_NEXT) {
             plugin.guiClick(p);
-            int pages = pageCount(list(s).size());
+            int pages = pageCount(list(s));
             // nessun giro: ai limiti non succede niente
             int np = Math.max(0, Math.min(s.page + (slot == SLOT_NEXT ? 1 : -1), pages - 1));
             if (np != s.page) {

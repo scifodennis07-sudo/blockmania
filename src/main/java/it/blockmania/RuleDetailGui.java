@@ -483,8 +483,10 @@ public final class RuleDetailGui implements Listener {
         String[] codeParts = r.code().split("\\.");
         String type = rules.label(r.type()).toLowerCase(Locale.ROOT);
         List<String[]> variants = new ArrayList<>();
-        variants.add(new String[]{"regola", null, type});
-        variants.add(new String[]{null, null, type});
+        if (!rules.isStaff()) {
+            variants.add(new String[]{"regola", null, type});
+            variants.add(new String[]{null, null, type});
+        }
         variants.add(new String[]{"regola", null, null});
         List<String> tokens = new ArrayList<>();
         List<Integer> gaps = new ArrayList<>();
@@ -637,14 +639,18 @@ public final class RuleDetailGui implements Listener {
             put(h, slot, pane(s.onBack != null ? "&cindietro" : "&cchiudi", List.of()), () -> back(s));
         }
         List<String> orange = new ArrayList<>();
-        orange.add("&7tipo: " + colorOf(r.type()) + rules.label(r.type()));
-        orange.add("&7tempo: &f" + Rules.timeLabel(r));
+        if (!rules.isStaff()) {
+            orange.add("&7tipo: " + colorOf(r.type()) + rules.label(r.type()));
+            orange.add("&7tempo: &f" + Rules.timeLabel(r));
+        }
         for (int slot : SLOTS_ORANGE) {
-            put(h, slot, pane("&6sanzione", orange), null);
+            put(h, slot, pane(rules.isStaff() ? "&6regola staff" : "&6sanzione", orange), null);
         }
         List<String> sq = new ArrayList<>();
         sq.add("&7codice: &f" + code);
-        sq.add("&7tipo: " + colorOf(r.type()) + rules.label(r.type()));
+        if (!rules.isStaff()) {
+            sq.add("&7tipo: " + colorOf(r.type()) + rules.label(r.type()));
+        }
         for (int slot : SLOTS_SQUARE) {
             put(h, slot, pane("&f" + (r.title() == null || r.title().isBlank() ? "Regola " + code : r.title()), sq), null);
         }
