@@ -195,7 +195,7 @@ public final class StaffBoard implements Listener {
 
     /** Una riga della staffboard: nome, lore, azioni, numero della cella (notify > 0 = gialla; info = grigia col numero). */
     private record Line(String label, boolean enabled, List<String> lore, Runnable left, Runnable right, Runnable drop,
-                        int notify, String info) {
+                        int badge, String info) {
     }
 
     /** Voce di un popup lista: item, sinistro, destro; mark = "!" giallo in basso a destra (sanzionati). */
@@ -378,9 +378,9 @@ public final class StaffBoard implements Listener {
                 glyph(g, ROW_OFF, font, ROW_OFF_X, ROW_OFF_ADV, "&f", dx);
             }
             glyph(g, String.valueOf((char) (ROW_ICON_BASE + pg * 5 + r)), font, ROW_ICON_X, ROW_ICON_ADV, color, dx);
-            if (l.enabled() && l.notify() > 0) {
+            if (l.enabled() && l.badge() > 0) {
                 glyph(g, CELL_ON, font, CELL_X, CELL_ADV, "&f", dx);
-                int n = l.notify();
+                int n = l.badge();
                 int adv = n > 9 ? 8 : 4;
                 glyph(g, String.valueOf(brown(n)), font, CELL_NUM_CX - (adv - 1) / 2, adv, "&f", dx);
             } else if (l.enabled() && l.info() != null) {
@@ -408,7 +408,7 @@ public final class StaffBoard implements Listener {
     private String sig(Player p, List<Line> lines, int other) {
         StringBuilder sb = new StringBuilder();
         for (Line l : lines) {
-            sb.append(l.notify()).append(',').append(l.info()).append(',').append(l.enabled()).append(';');
+            sb.append(l.badge()).append(',').append(l.info()).append(',').append(l.enabled()).append(';');
         }
         sb.append(other).append('|').append(String.join("|", cardValues(p))).append('|').append(headBadge(p));
         return sb.toString();
@@ -432,7 +432,7 @@ public final class StaffBoard implements Listener {
     private static int notifications(List<Line> lines) {
         int n = 0;
         for (Line l : lines) {
-            n += Math.max(0, l.notify());
+            n += Math.max(0, l.badge());
         }
         return n;
     }
