@@ -2389,6 +2389,25 @@ background:
     blu_orologio:
       char: "\u3c98"
       width: 12
+    # bossbar staff (Irene, docs/ONDATA2_irene.md): provare con /bm bgtest {icon:staff_ticket} 7 e correggere width di 1 se serve
+    staff_ticket:
+      char: "\u3ca0"
+      width: 13
+    staff_task:
+      char: "\u3ca1"
+      width: 13
+    staff_notifiche:
+      char: "\u3ca2"
+      width: 12
+    staff_player:
+      char: "\u3ca3"
+      width: 12
+    staff_staff:
+      char: "\u3ca4"
+      width: 12
+    staff_notifiche_s:           # campanella piccola dell'helper
+      char: "\u3ca5"
+      width: 12
     colpo_potenziato:            # stesso simbolo di fireball
       char: "\u3c58"
       width: 13
@@ -2654,3 +2673,20 @@ tickets:
     non_valida: "Ciao {player}, dopo un controllo la tua segnalazione non risulta valida. Se pensi sia un errore scrivici qui."
     prove: "Ciao {player}, per verificare ci servono delle prove (screenshot o video). Caricale su https://imgur.com/upload e mandaci il link qui."
     attendi: "Ciao {player}, ci stiamo lavorando. Ti chiediamo ancora un po' di pazienza, ti aggiorniamo appena possibile."
+
+# ----------------------------------------------------------------------
+#  BOSSBAR STAFF (dal jr-mod in su) e notifiche dell'helper
+# ----------------------------------------------------------------------
+staffbar:
+  refresh-seconds: 3           # ogni quanto si ridisegna
+  wait-minutes: 10             # ticket aperto senza risposta da tanto = urgenza (numero giallo)
+  color-normal: "&f"
+  color-zero: "&#9a9a9a"
+  color-urgent: "&#ffcd28"
+  icons:                       # nomi di background.icons
+    tickets: staff_ticket
+    tasks: staff_task
+    notifications: staff_notifiche
+    notifications-small: staff_notifiche_s
+    players: staff_player
+    staff: staff_staff

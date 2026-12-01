@@ -224,11 +224,18 @@ public final class BarStack {
             return (String) c[1];
         }
         int n = notificationsOf(plugin, player);
-        // DA COLLEGARE: icona piccola di Irene (docs/ONDATA2_irene.md); intanto icona esistente giallo_esclamativo
-        String icon = plugin.getConfig().getString("staffbar.icons.notifications", "giallo_esclamativo");
-        String seg = "{icon:" + icon + "} " + (n > 0 ? "&e" : "&7") + n;
+        String icon = plugin.getConfig().getString("staffbar.icons.notifications-small", "staff_notifiche_s");
+        String seg = "{icon:" + icon + "} " + numColor(plugin, n > 0 ? 1 : 0, false) + n;
         helperCache.put(player.getUniqueId(), new Object[]{now, seg});
         return seg;
+    }
+
+    private static String numColor(BlockMania plugin, int n, boolean urgent) {
+        var c = plugin.getConfig();
+        if (urgent) {
+            return c.getString("staffbar.color-urgent", "&#ffcd28");
+        }
+        return n > 0 ? c.getString("staffbar.color-normal", "&f") : c.getString("staffbar.color-zero", "&#9a9a9a");
     }
 
     private static int notificationsOf(BlockMania plugin, Player player) {
@@ -274,20 +281,20 @@ public final class BarStack {
                 staffOnline++;
             }
         }
-        String iTicket = c.getString("staffbar.icons.tickets", "blu_info");
-        String iTask = c.getString("staffbar.icons.tasks", "giallo_matita");
-        String iNotif = c.getString("staffbar.icons.notifications", "giallo_esclamativo");
-        String iPlayers = c.getString("staffbar.icons.players", "verde_stella");
-        String iStaff = c.getString("staffbar.icons.staff", "viola_corona");
+        var cf = plugin.getConfig();
+        String iTicket = cf.getString("staffbar.icons.tickets", "staff_ticket");
+        String iTask = cf.getString("staffbar.icons.tasks", "staff_task");
+        String iNotif = cf.getString("staffbar.icons.notifications", "staff_notifiche");
+        String iPlayers = cf.getString("staffbar.icons.players", "staff_player");
+        String iStaff = cf.getString("staffbar.icons.staff", "staff_staff");
         int notif = notificationsOf(plugin, player);
-        // DA COLLEGARE: grafica della bossbar staff di Irene (docs/ONDATA2_irene.md); per ora riquadri di testo con icone esistenti
+        // solo icona + numero, un riquadro per voce (grafica di Irene): giallo = urgenza ticket, grigio = zero
         java.util.List<String> out = new ArrayList<>();
-        out.add("{icon:" + iTicket + "} " + (waiting > 0 ? "&e" : "&f") + "ticket: " + open
-                + (waiting > 0 ? " &e(" + waiting + " in attesa)" : ""));
-        out.add("{icon:" + iTask + "} &ftask: " + tasks);
-        out.add("{icon:" + iNotif + "} " + (notif > 0 ? "&e" : "&f") + "notifiche: " + notif);
-        out.add("{icon:" + iPlayers + "} &fplayer: " + Bukkit.getOnlinePlayers().size());
-        out.add("{icon:" + iStaff + "} &fstaff: " + staffOnline);
+        out.add("{icon:" + iTicket + "} " + numColor(plugin, open, waiting > 0) + open);
+        out.add("{icon:" + iTask + "} " + numColor(plugin, tasks, false) + tasks);
+        out.add("{icon:" + iNotif + "} " + numColor(plugin, notif, false) + notif);
+        out.add("{icon:" + iPlayers + "} " + numColor(plugin, 1, false) + Bukkit.getOnlinePlayers().size());
+        out.add("{icon:" + iStaff + "} " + numColor(plugin, 1, false) + staffOnline);
         return out;
     }
 

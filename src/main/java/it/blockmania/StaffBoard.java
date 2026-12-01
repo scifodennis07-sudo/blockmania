@@ -91,7 +91,11 @@ public final class StaffBoard implements Listener {
      * NON e' uguale per tutte (15 17 16 15 16 | 16 17 14 17 16): Minecraft sposta il cursore di quel valore, quindi se il plugin
      * dichiara un advance diverso ogni glifo disegnato dopo scivola della differenza (e il popup scurito con lui).
      */
-    private static final int[] ROW_ICON_ADVS = {15, 17, 16, 15, 16, 16, 17, 14, 17, 16};
+    private static final int[] ROW_ICON_ADVS = {15, 17, 16, 15, 16, 16, 17, 14, 17, 16, 8, 16, 17, 17, 17, 0, 0, 0, 0, 121, 17, 17};
+    /** Velo largo delle righe spente "in arrivo" (U+E013, x 55, advance 121), icone spente (TURNI U+E014, IN LAVORAZIONE U+E015), nome centrato 126 (max 92). */
+    private static final String ROW_OFF_WIDE = "\ue013";
+    private static final int ROW_OFF_WIDE_LABEL_CX = 126;
+    private static final int ROW_OFF_WIDE_LABEL_MAX = 92;
     /** Glifo (indice U+E000..) di ogni riga per nome; PLAYER ONLINE usa lo stesso su tutte le pagine. -1 = icona nuova non ancora nel pack (DA COLLEGARE: Irene). */
     private static int iconIndex(String label) {
         return switch (label) {
@@ -104,7 +108,11 @@ public final class StaffBoard implements Listener {
             case "LISTA STAFF" -> 6;
             case "RESOCONTO" -> 7;
             case "ANDAMENTO" -> 8;
-            default -> -1;   // TAG, TURNI, ANNUNCI STAFF, IN LAVORAZIONE: DA COLLEGARE
+            case "TAG" -> 11;               // U+E00B
+            case "TURNI" -> 12;             // U+E00C (colore, quando sara' attivo); spenta: U+E014
+            case "ANNUNCI STAFF" -> 13;     // U+E00D
+            case "IN LAVORAZIONE" -> 14;    // U+E00E (colore); spenta: U+E015
+            default -> -1;
         };
     }
     private static final int PAGE_STAFF = 2;
@@ -193,6 +201,11 @@ public final class StaffBoard implements Listener {
     private static final int L_PREV = 38;
     private static final int L_NEXT = 42;
 
+    /** Popup admin piccolo (ANDAMENTO): font popup_admin U+E000, advance reale 155, 5 icone negli slot 20..24. */
+    private static final String COMPACT_FONT = "minecraft:popup_admin";
+    private static final String COMPACT_IMAGE = "\ue000";
+    private static final int COMPACT_ADV = 155;
+
     private static final ZoneId ROME = ZoneId.of("Europe/Rome");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ROME);
     private static final long DAY = 24L * 60 * 60 * 1000;
@@ -225,7 +238,11 @@ public final class StaffBoard implements Listener {
     }
 
     /** Voce di un popup lista: item, sinistro, destro; mark = "!" giallo in basso a destra (sanzionati). */
-    private record Entry(ItemStack item, Runnable left, Runnable right, boolean mark, UUID head) {
+    private record Entry(ItemStack item, Runnable left, Runnable right, boolean mark, UUID head, char tile) {
+        Entry(ItemStack item, Runnable left, Runnable right, boolean mark, UUID head) {
+            this(item, left, right, mark, head, '\0');
+        }
+
         Entry(ItemStack item, Runnable left, Runnable right) {
             this(item, left, right, false, null);
         }
@@ -451,12 +468,23 @@ public final class StaffBoard implements Listener {
             Line l = lines.get(r);
             String font = ROW_GLYPH_FONTS[r];
             String color = l.enabled() ? "&f" : OFF_COLOR;
-            if (!l.enabled()) {
+            boolean wide = !l.enabled() && comingSoon(l.label());
+            if (wide) {
+                glyph(g, ROW_OFF_WIDE, font, ROW_OFF_X, ROW_OFF_ADV, "&f", dx);   // velo con barra larga, niente cella numero
+            } else if (!l.enabled()) {
                 glyph(g, ROW_OFF, font, ROW_OFF_X, ROW_OFF_ADV, "&f", dx);
             }
             int ic = iconIndex(l.label());
+            if (wide) {
+                ic = l.label().equals("TURNI") ? 20 : 21;   // icona gia' scurita: colore &f, non tingerla
+                color = "&f";
+            }
             if (ic >= 0) {
                 glyph(g, String.valueOf((char) (ROW_ICON_BASE + ic)), font, ROW_ICON_X, ROW_ICON_ADVS[ic], color, dx);
+            }
+            if (wide) {
+                smallText(g, l.label(), ROW_FONTS[r], ROW_OFF_WIDE_LABEL_CX + dx, ROW_OFF_WIDE_LABEL_MAX, true, OFF_COLOR);
+                continue;
             }
             if (l.enabled() && l.badge() > 0) {
                 glyph(g, CELL_ON, font, CELL_X, CELL_ADV, "&f", dx);
@@ -1933,47 +1961,45 @@ public final class StaffBoard implements Listener {
         l.add("&7da: &f" + clean(who));
         l.add("&7quando: &f" + (ts > 0 ? DATE.format(Instant.ofEpochMilli(ts)) : "-"));
         l.add("&f" + clean(what));
-        String[] kind = logKind(line, neg);   // {icona, colore, nome del tipo}
-        return new Entry(icon(kind[0], kind[1] + kind[2] + " &7- &f" + clean(who.split(" ")[0]), l), null, null);
+        String[] kind = logKind(line);   // {tessera, colore, nome del tipo}
+        if (neg) {
+            l.add(0, "&cnegato");
+        }
+        // item invisibile: la tessera colorata e' disegnata nel titolo sopra lo slot (font resoconto_r1..r3)
+        return new Entry(pane(kind[1] + kind[2] + " &7- &f" + clean(who.split(" ")[0]), l), null, null, false, null, kind[0].charAt(0));
     }
 
-    /** Ogni tipo di azione ha la sua icona e il suo colore: {modello, colore, nome}. */
-    private static String[] logKind(String line, boolean neg) {
+    /** Tipo di azione del registro: {tessera U+E000..E009, colore, nome} (sanzione, pexa, depexa, warn, task, ticket, regola, reset, cambio nick, altro). */
+    private static String[] logKind(String line) {
         String low = line.toLowerCase(Locale.ROOT);
-        if (neg) {
-            return new String[]{"task_rifiutato", "&c", "negato"};
+        if (low.contains("depex")) {
+            return new String[]{"\ue002", "&#df9c42", "depexa"};
         }
-        if (low.contains("ban")) {
-            return new String[]{"task_elimina", "&4", "ban"};
-        }
-        if (low.contains("mute")) {
-            return new String[]{"task_nulla", "&5", "mute"};
+        if (low.contains("pex")) {
+            return new String[]{"\ue001", "&#58ad39", "pexa"};
         }
         if (low.contains("warn")) {
-            return new String[]{"task_dubbio", "&6", "warn"};
+            return new String[]{"\ue003", "&#ffcd28", "warn"};
         }
-        if (low.contains("sanzion")) {
-            return new String[]{"task_azione_sanzione", "&c", "sanzione"};
+        if (low.contains("ban") || low.contains("mute") || low.contains("sanzion")) {
+            return new String[]{"\ue000", "&#df4249", "sanzione"};
         }
         if (low.contains("ticket")) {
-            return new String[]{"ticket_ev_open", "&a", "ticket"};
+            return new String[]{"\ue005", "&#8c5cce", "ticket"};
         }
         if (low.contains("task")) {
-            return new String[]{"task_prendi", "&e", "task"};
+            return new String[]{"\ue004", "&#4297df", "task"};
+        }
+        if (low.contains("regol") || low.contains("rule")) {
+            return new String[]{"\ue006", "&#2fb8b8", "regola"};
         }
         if (low.contains("azzera") || low.contains("reset")) {
-            return new String[]{"task_azione_azzera", "&d", "azzeramento"};
+            return new String[]{"\ue007", "&#dc58b0", "reset"};
         }
-        if (low.contains(" give") || low.contains(" dai") || low.contains(" add")) {
-            return new String[]{"task_azione_dai", "&b", "assegnazione"};
+        if (low.contains("nick")) {
+            return new String[]{"\ue008", "&#a8703c", "cambio nick"};
         }
-        if (low.contains("togli") || low.contains("remove")) {
-            return new String[]{"task_azione_togli", "&9", "rimozione"};
-        }
-        if (low.contains(" set") || low.contains("setta")) {
-            return new String[]{"task_azione_setta", "&3", "modifica"};
-        }
-        return new String[]{"task_testo", "&f", "comando"};
+        return new String[]{"\ue009", "&#969696", "altro"};
     }
 
     private static long logTime(String line) {
@@ -2181,7 +2207,7 @@ public final class StaffBoard implements Listener {
 
     /**
      * compact = popup admin piccolo (ANDAMENTO, 5 icone): le voci stanno centrate nella riga di mezzo (slot 20..24).
-     * DA COLLEGARE: lo sfondo piccolo grigio pieno senza slot lo disegna Irene (ONDATA2_irene.md); finche' manca resta U+E119.
+     * Sfondo: font popup_admin (Irene), grigio pieno senza slot; indietro = slot 19, classifica = slot 25 (invisibili).
      */
     private void listPopup(Player p, int pg, String bar, List<Filter> filters, int fi, int page, List<Entry> rows, Reopen reopen,
                            Runnable onBack, ItemStack blueItem, Runnable blueAction, Runnable search, boolean compact) {
@@ -2192,9 +2218,20 @@ public final class StaffBoard implements Listener {
         h.page = pg;
         GuiTitle g = new GuiTitle(plugin);
         UserProfilePowers.drawDimmed(plugin, g, under(p, pg));
-        g.at(-15, "&f" + L_IMAGE, L_FONT, L_ADV);
-        smallText(g, bar, L_BAR_FONT, L_BAR_CX, L_BAR_MAX, false);
-        navText(g, cur + 1, pages, "", L_NAV, L_NAV_SH, L_NAV_CX, 0);
+        if (compact) {
+            g.at(-15, "&f" + COMPACT_IMAGE, COMPACT_FONT, COMPACT_ADV);   // popup admin piccolo: pannello grigio pieno, senza slot
+        } else {
+            g.at(-15, "&f" + L_IMAGE, L_FONT, L_ADV);
+            smallText(g, bar, L_BAR_FONT, L_BAR_CX, L_BAR_MAX, false);
+            navText(g, cur + 1, pages, "", L_NAV, L_NAV_SH, L_NAV_CX, 0);
+        }
+        // tessere colorate del resoconto: sopra gli slot della griglia (font resoconto_r1..r3, x = 15 + 18c, advance 17)
+        for (int i = 0; i < L_PER_PAGE && !compact; i++) {
+            int idx = cur * L_PER_PAGE + i;
+            if (idx < rows.size() && rows.get(idx).tile() != '\0') {
+                glyph(g, String.valueOf(rows.get(idx).tile()), "minecraft:resoconto_r" + (i / 7 + 1), 15 + 18 * (1 + i % 7), 17, "&f", 0);
+            }
+        }
         // "!" giallo sulle teste dei sanzionati: angolo in basso a destra dell'item (x = 15 + 18c + 9), font della riga di slot
         for (int i = 0; i < L_PER_PAGE; i++) {
             int idx = cur * L_PER_PAGE + i;
@@ -2204,6 +2241,13 @@ public final class StaffBoard implements Listener {
         }
         h.inventory = Bukkit.createInventory(h, SIZE, g.build());
 
+        if (compact) {
+            // senza pulsanti disegnati: indietro e classifica sono slot invisibili ai lati delle 5 icone (19 e 25)
+            put(h, new int[]{19}, pane("&cindietro", List.of()), onBack);
+            if (blueItem != null) {
+                put(h, new int[]{25}, blueItem, blueAction);
+            }
+        } else {
         put(h, L_X, pane("&cindietro", List.of()), onBack);
         if (blueItem != null) {
             put(h, L_BTN, blueItem, blueAction);
@@ -2239,6 +2283,7 @@ public final class StaffBoard implements Listener {
         put(h, new int[]{L_NEXT}, pane("&7pagina successiva", List.of(pgLore)), cur < pages - 1 ? () -> {
             reopen.open(fi, cur + 1);
         } : null);
+        }
         if (rows.isEmpty()) {
             h.inventory.setItem(22, icon("task_cartella_vuota", "&7nessuna voce", List.of()));   // centro della griglia 7x3 (come TaskGui)
         }
