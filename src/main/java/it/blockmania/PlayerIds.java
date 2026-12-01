@@ -139,6 +139,13 @@ public final class PlayerIds implements Listener {
         return format("u", n);
     }
 
+    /** Tutti i player con un id (utente o staffer): per la ricerca fuzzy dei nomi (anche offline). */
+    public java.util.Set<UUID> knownIds() {
+        java.util.Set<UUID> out = new java.util.HashSet<>(users.keySet());
+        out.addAll(staff.keySet());
+        return out;
+    }
+
     /** Id staffer (s-00003) o null se non e' mai stato staff. */
     public String staffId(UUID id) {
         Integer n = id == null ? null : staff.get(id);

@@ -81,10 +81,15 @@ public final class StaffBoard implements Listener {
     private static final String[] ROW_GLYPH_FONTS = {
             "minecraft:staffboard_r1", "minecraft:staffboard_r2", "minecraft:staffboard_r3", "minecraft:staffboard_r4",
             "minecraft:staffboard_r5"};
-    /** Icone delle righe: pagina 1 U+E000..E004, pagina 2 U+E005..E009; x 58, advance 17. */
+    /** Icone delle righe: pagina 1 U+E000..E004, pagina 2 U+E005..E009; x 58, advance reale per icona (ROW_ICON_ADVS). */
     private static final char ROW_ICON_BASE = '\ue000';
     private static final int ROW_ICON_X = 58;
-    private static final int ROW_ICON_ADV = 17;
+    /**
+     * Advance REALE di ogni icona di riga (U+E000..E009), misurato sui PNG: ultima colonna opaca + 2 (docs/STAFFBOARD_ALLINEAMENTO.md).
+     * NON e' uguale per tutte (15 17 16 15 16 | 16 17 14 17 16): Minecraft sposta il cursore di quel valore, quindi se il plugin
+     * dichiara un advance diverso ogni glifo disegnato dopo scivola della differenza (e il popup scurito con lui).
+     */
+    private static final int[] ROW_ICON_ADVS = {15, 17, 16, 15, 16, 16, 17, 14, 17, 16};
     /** "!" giallo delle teste dei sanzionati (popup lista, righe di slot 1..3): x = 15 + 18c + 9, advance 8. */
     private static final String HEAD_MARK = "\ue00a";
     private static final int HEAD_MARK_ADV = 8;
@@ -114,9 +119,10 @@ public final class StaffBoard implements Listener {
     /** Celle della scheda: font per cella, icona U+E000 a x 17 (advance 14), valore con le cifre bianche, centro 38. */
     private static final String[] CARD_FONTS = {"minecraft:staffboard_c1", "minecraft:staffboard_c2", "minecraft:staffboard_c3"};
     private static final String CARD_ICON = "\ue000";
-    private static final int CARD_ICON_X = 17;
-    private static final int CARD_ICON_ADV = 14;
-    private static final int CARD_NUM_CX = 38;
+    private static final int CARD_ICON_X = 16;
+    /** Advance REALE delle icone delle celle (stella 15, clessidra 13, ticket 14; PNG 14x14 aggiornati da Sara): ultima colonna opaca + 2 dei PNG. */
+    private static final int[] CARD_ICON_ADVS = {15, 13, 14};
+    private static final int CARD_NUM_CX = 41;
     private static final int CARD_NUM_MAX = 16;
 
     /** Varie (font staffboard_x): badge della testa, puntino giallo sulle frecce, cifre marroni del badge. */
@@ -200,9 +206,13 @@ public final class StaffBoard implements Listener {
     }
 
     /** Voce di un popup lista: item, sinistro, destro; mark = "!" giallo in basso a destra (sanzionati). */
-    private record Entry(ItemStack item, Runnable left, Runnable right, boolean mark) {
+    private record Entry(ItemStack item, Runnable left, Runnable right, boolean mark, UUID head) {
         Entry(ItemStack item, Runnable left, Runnable right) {
-            this(item, left, right, false);
+            this(item, left, right, false, null);
+        }
+
+        Entry(ItemStack item, Runnable left, Runnable right, UUID head) {
+            this(item, left, right, false, head);
         }
     }
 
@@ -369,7 +379,7 @@ public final class StaffBoard implements Listener {
         // scheda: icona e valore delle 3 celle
         String[] card = cardValues(p);
         for (int i = 0; i < 3; i++) {
-            glyph(g, CARD_ICON, CARD_FONTS[i], CARD_ICON_X, CARD_ICON_ADV, "&f", dx);
+            glyph(g, CARD_ICON, CARD_FONTS[i], CARD_ICON_X, CARD_ICON_ADVS[i], "&f", dx);
             whiteNum(g, card[i], CARD_FONTS[i], CARD_NUM_CX, CARD_NUM_MAX, dx);
         }
         // righe: riga spenta = velo, poi icona e nome grigi; accesa = icona, nome, cella numero gialla (o grigia col numero)
@@ -383,7 +393,7 @@ public final class StaffBoard implements Listener {
             if (!l.enabled()) {
                 glyph(g, ROW_OFF, font, ROW_OFF_X, ROW_OFF_ADV, "&f", dx);
             }
-            glyph(g, String.valueOf((char) (ROW_ICON_BASE + pg * 5 + r)), font, ROW_ICON_X, ROW_ICON_ADV, color, dx);
+            glyph(g, String.valueOf((char) (ROW_ICON_BASE + pg * 5 + r)), font, ROW_ICON_X, ROW_ICON_ADVS[pg * 5 + r], color, dx);
             if (l.enabled() && l.badge() > 0) {
                 glyph(g, CELL_ON, font, CELL_X, CELL_ADV, "&f", dx);
                 int n = l.badge();
@@ -915,11 +925,26 @@ public final class StaffBoard implements Listener {
             String q = text == null ? "" : text.trim();
             int id = tk.ticketIdOf(q);
             if (id < 0 && !q.isEmpty()) {
+                // nick (anche scritto male): il ticket del nome piu' simile (soglia SIM_PICK); a parita' prima aperto, poi il piu' recente
                 Tickets.StaffTicket best = null;
+                double bestScore = 0;
                 for (Tickets.StaffTicket v : tk.staffTickets(p.getUniqueId())) {
-                    if (v.ownerName() != null && v.ownerName().equalsIgnoreCase(q)
-                            && (best == null || (best.status() == 2 && v.status() != 2))) {
+                    if (v.ownerName() == null) {
+                        continue;
+                    }
+                    double sc = similarity(q, v.ownerName());
+                    if (sc < SIM_PICK) {
+                        continue;
+                    }
+                    boolean better = best == null || sc > bestScore + 1e-9;
+                    if (!better && Math.abs(sc - bestScore) <= 1e-9) {
+                        boolean bestClosed = best.status() == 2;
+                        boolean vClosed = v.status() == 2;
+                        better = (bestClosed && !vClosed) || (bestClosed == vClosed && v.created() > best.created());
+                    }
+                    if (better) {
                         best = v;
+                        bestScore = sc;
                     }
                 }
                 id = best == null ? -1 : best.id();
@@ -947,14 +972,16 @@ public final class StaffBoard implements Listener {
                 return;
             }
             UUID exact = null;
-            if (plugin.getPlayerIds() != null && q.matches("(?i)[us]-\\d+")) {
+            boolean idQuery = q.matches("(?i)[us]-\\d+");
+            if (plugin.getPlayerIds() != null && idQuery) {
                 exact = plugin.getPlayerIds().byId(q.toLowerCase(Locale.ROOT));
             }
-            Map<String, UUID> names = staff ? staffNames() : knownNames();
-            if (exact == null) {
-                for (Map.Entry<String, UUID> e : names.entrySet()) {
-                    if (e.getKey().equalsIgnoreCase(q)) {
-                        exact = e.getValue();
+            Map<UUID, String> names = staff ? staffNames() : allKnownPlayers();
+            if (exact == null && !idQuery) {
+                for (Map.Entry<UUID, String> e : names.entrySet()) {
+                    if (e.getValue().equalsIgnoreCase(q)) {
+                        exact = e.getKey();
+                        break;
                     }
                 }
             }
@@ -962,7 +989,8 @@ public final class StaffBoard implements Listener {
                 openProfile(p, exact, staff, backTo(p, pg));
                 return;
             }
-            List<UUID> found = similar(q, names);
+            // nessun match esatto: i nomi piu' simili (anche scritti male) tra tutti i player noti, online e offline
+            List<UUID> found = idQuery ? List.of() : similar(q, names);
             openResults(p, pg, q, found, staff, 0);
         }, () -> {
             openPage(p, pg);
@@ -977,7 +1005,7 @@ public final class StaffBoard implements Listener {
         }
     }
 
-    /** Risultati della ricerca: popup teste; nessun risultato = barra "NESSUN RISULTATO" e il blu "CERCA ANCORA". */
+    /** Risultati della ricerca: popup teste ordinate per somiglianza (barra SIMILI A 'nick'); nessuno = barra "NESSUN NICK" e il blu "CERCA ANCORA". */
     private void openResults(Player p, int pg, String q, List<UUID> found, boolean staff, int page) {
         List<Entry> rows = new ArrayList<>();
         Runnable self = () -> {
@@ -986,7 +1014,7 @@ public final class StaffBoard implements Listener {
         for (UUID id : found) {
             rows.add(headEntry(p, id, self, staff));
         }
-        String bar = found.isEmpty() ? "nessun risultato" : "risultati: " + q;
+        String bar = found.isEmpty() ? (q.matches("(?i)[us]-\\d+") ? "NESSUN ID" : "NESSUN NICK") : similarBar(q);
         listPopup(p, pg, bar, List.of(new Filter(bar, "")), 0, page, rows, (f, n) -> {
             openResults(p, pg, q, found, staff, n);
         }, () -> {
@@ -1039,7 +1067,7 @@ public final class StaffBoard implements Listener {
         } : staffish ? () -> {
             plugin.getStaffProfile().open(p, id, 0, self);
         } : null;
-        return new Entry(item, left, right, sanc != null);
+        return new Entry(item, left, right, sanc != null, id);
     }
 
     private String sanctionOf(UUID id) {
@@ -1057,45 +1085,259 @@ public final class StaffBoard implements Listener {
         return w >= 3 ? w + " warn" : null;
     }
 
-    /** Ordine: inizia con il testo, poi lo contiene, poi simile (Levenshtein <= 2); dentro ogni gruppo online prima, poi ultimo accesso. */
-    private List<UUID> similar(String q, Map<String, UUID> names) {
-        String lq = q.toLowerCase(Locale.ROOT);
-        Map<UUID, Integer> group = new LinkedHashMap<>();
-        for (Map.Entry<String, UUID> e : names.entrySet()) {
-            String n = e.getKey().toLowerCase(Locale.ROOT);
-            int gr = n.startsWith(lq) ? 0 : n.contains(lq) ? 1 : TaskText.levenshtein(lq, n) <= 2 ? 2 : -1;
-            if (gr >= 0 && e.getValue() != null) {
-                group.merge(e.getValue(), gr, Math::min);
+    // ---------- somiglianza dei nomi (ricerca player: fuzzy vera) ----------
+
+    /** Massimo di teste mostrate nel popup dei simili (una pagina del popup lista). */
+    private static final int SIM_MAX = L_PER_PAGE;
+    /** Soglia generosa del popup dei simili; se nessuno la raggiunge si scende a SIM_FALLBACK (meglio troppi che "nessun risultato"). */
+    private static final double SIM_MIN = 0.40;
+    private static final double SIM_FALLBACK = 0.22;
+    /** Filtri Q (online / staff): nome abbastanza simile. */
+    private static final double SIM_FILTER = 0.45;
+    /** Scelta di un solo player dal nick scritto male (ticket): serve un nome davvero vicino. */
+    private static final double SIM_PICK = 0.60;
+
+    /** Solo lettere minuscole (senza accenti): ignora "_", numeri e simboli. */
+    private static String letters(String s) {
+        String n = java.text.Normalizer.normalize(s == null ? "" : s, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        StringBuilder sb = new StringBuilder();
+        for (char c : n.toLowerCase(Locale.ROOT).toCharArray()) {
+            if (c >= 'a' && c <= 'z') {
+                sb.append(c);
             }
         }
-        List<UUID> out = new ArrayList<>(group.keySet());
-        out.sort(Comparator.<UUID>comparingInt(group::get)
-                .thenComparing((UUID u) -> Bukkit.getOfflinePlayer(u).isOnline() ? 0 : 1)
-                .thenComparing((UUID u) -> -Bukkit.getOfflinePlayer(u).getLastSeen()));
-        return out;
+        return sb.toString();
     }
 
-    private Map<String, UUID> knownNames() {
-        Map<String, UUID> out = new HashMap<>();
+    /** Lettere e numeri minuscoli (senza "_" e simboli): per chi cerca con i numeri ("123"). */
+    private static String alnum(String s) {
+        String n = java.text.Normalizer.normalize(s == null ? "" : s, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        StringBuilder sb = new StringBuilder();
+        for (char c : n.toLowerCase(Locale.ROOT).toCharArray()) {
+            if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Somiglianza 0..1 tra quello che ha scritto lo staffer e un nick, senza maiuscole e ignorando "_" e numeri (se la ricerca e'
+     * solo numeri si confrontano anche quelli). Il massimo tra: distanza di Damerau-Levenshtein sul nome intero, inizio uguale,
+     * nome che contiene il testo (o viceversa), inizio scritto con errori, bigrammi in comune (lettere scambiate / nome
+     * "girato"). 1.0 = uguale a meno di maiuscole, "_" e numeri.
+     */
+    static double similarity(String query, String name) {
+        String a = letters(query);
+        String b = letters(name);
+        double best = 0;
+        if (!a.isEmpty() && !b.isEmpty()) {
+            best = simCore(a, b);
+        }
+        String a2 = alnum(query);
+        String b2 = alnum(name);
+        if (!a2.isEmpty() && !b2.isEmpty() && (!a2.equals(a) || !b2.equals(b))) {
+            best = Math.max(best, 0.95 * simCore(a2, b2));
+        }
+        return best;
+    }
+
+    private static double simCore(String a, String b) {
+        if (a.equals(b)) {
+            return 1.0;
+        }
+        int la = a.length();
+        int lb = b.length();
+        double best = 1.0 - (double) TaskText.levenshtein(a, b) / Math.max(la, lb);   // Damerau-Levenshtein (scambi inclusi)
+        if (b.startsWith(a)) {
+            best = Math.max(best, 0.88 + 0.10 * la / lb);                               // inizia con il testo
+        } else if (b.contains(a)) {
+            best = Math.max(best, 0.72 + 0.16 * la / lb);                               // lo contiene
+        } else if (lb >= 3 && a.contains(b)) {
+            best = Math.max(best, 0.55 + 0.30 * lb / la);                               // il nick e' dentro quello che ha scritto
+        }
+        if (la >= 3) {                                                                  // inizio del nick scritto con errori
+            for (int len = Math.max(1, la - 1); len <= Math.min(lb, la + 1); len++) {
+                int d = TaskText.levenshtein(a, b.substring(0, len));
+                best = Math.max(best, 0.80 * (1.0 - (double) d / la));
+            }
+        }
+        if (la >= 3 && lb > la) {                                                       // testo scritto con errori dentro il nick (xX_Notch_Xx)
+            best = Math.max(best, 0.80 * (1.0 - (double) substringDistance(a, b) / la));
+        }
+        return Math.max(best, 0.85 * dice(a, b));
+    }
+
+    /** Distanza minima tra a e una qualunque parte contigua di b (Sellers: Levenshtein con inizio e fine liberi in b). */
+    private static int substringDistance(String a, String b) {
+        int[] prev = new int[b.length() + 1];   // riga 0: iniziare ovunque in b costa 0
+        for (int i = 1; i <= a.length(); i++) {
+            int[] cur = new int[b.length() + 1];
+            cur[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+                cur[j] = Math.min(Math.min(prev[j] + 1, cur[j - 1] + 1), prev[j - 1] + cost);
+            }
+            prev = cur;
+        }
+        int best = Integer.MAX_VALUE;
+        for (int v : prev) {
+            best = Math.min(best, v);
+        }
+        return best;
+    }
+
+    /** Coefficiente di Dice sui bigrammi (0..1). */
+    private static double dice(String a, String b) {
+        if (a.length() < 2 || b.length() < 2) {
+            return a.equals(b) ? 1.0 : 0.0;
+        }
+        Map<String, Integer> grams = new HashMap<>();
+        for (int i = 0; i < a.length() - 1; i++) {
+            grams.merge(a.substring(i, i + 2), 1, Integer::sum);
+        }
+        int common = 0;
+        for (int i = 0; i < b.length() - 1; i++) {
+            String g = b.substring(i, i + 2);
+            Integer n = grams.get(g);
+            if (n != null && n > 0) {
+                grams.put(g, n - 1);
+                common++;
+            }
+        }
+        return 2.0 * common / ((a.length() - 1) + (b.length() - 1));
+    }
+
+    /**
+     * I nomi piu' simili a q (al massimo SIM_MAX), dal piu' simile: soglia generosa, e se nessuno la raggiunge i meno lontani
+     * (cosi' con dei player noti non esce "nessun risultato" per un nick molto sbagliato). A pari somiglianza: online prima,
+     * poi ultimo accesso piu' recente, poi nome.
+     */
+    private List<UUID> similar(String q, Map<UUID, String> names) {
+        Map<UUID, Double> score = new HashMap<>();
+        for (Map.Entry<UUID, String> e : names.entrySet()) {
+            if (e.getKey() == null || e.getValue() == null || e.getValue().isEmpty()) {
+                continue;
+            }
+            double sc = similarity(q, e.getValue());
+            if (sc >= SIM_FALLBACK) {
+                score.put(e.getKey(), sc);
+            }
+        }
+        List<UUID> out = new ArrayList<>();
+        for (Map.Entry<UUID, Double> e : score.entrySet()) {
+            if (e.getValue() >= SIM_MIN) {
+                out.add(e.getKey());
+            }
+        }
+        if (out.isEmpty()) {
+            out.addAll(score.keySet());
+        }
+        List<UUID> top = new ArrayList<>(out);
+        top.sort(Comparator.<UUID>comparingDouble(u -> -score.get(u)).thenComparing(u -> names.get(u), String.CASE_INSENSITIVE_ORDER));
+        if (top.size() > SIM_MAX * 3) {
+            top = new ArrayList<>(top.subList(0, SIM_MAX * 3));   // a pari somiglianza servono online / ultimo accesso: solo sui migliori
+        }
+        top.sort(Comparator.<UUID>comparingDouble(u -> -Math.round(score.get(u) * 100.0))
+                .thenComparingInt((UUID u) -> Bukkit.getOfflinePlayer(u).isOnline() ? 0 : 1)
+                .thenComparingLong((UUID u) -> -Bukkit.getOfflinePlayer(u).getLastSeen())
+                .thenComparing(u -> names.get(u), String.CASE_INSENSITIVE_ORDER));
+        return top.size() > SIM_MAX ? new ArrayList<>(top.subList(0, SIM_MAX)) : top;
+    }
+
+    /** Barra del popup dei simili: SIMILI A 'nick' (il nick si accorcia col punto se non ci sta in L_BAR_MAX). */
+    private static String similarBar(String q) {
+        StringBuilder safe = new StringBuilder();
+        for (char ch : (q == null ? "" : q).toUpperCase(Locale.ROOT).toCharArray()) {
+            if (tinyChar(ch) && ch != ' ' && ch != '\'') {
+                safe.append(ch);
+            }
+        }
+        String nick = safe.toString();
+        for (int n = nick.length(); n >= 1; n--) {
+            String s = "SIMILI A '" + nick.substring(0, n) + (n < nick.length() ? "." : "") + "'";
+            if (tinyAdvance(s) <= L_BAR_MAX) {
+                return s;
+            }
+        }
+        return "SIMILI";
+    }
+
+    /** Tutti i player noti (uuid -> nick), online e offline: online, OfflinePlayer del server, usercache.json, id del plugin, staff. */
+    private Map<UUID, String> allKnownPlayers() {
+        Map<UUID, String> out = new LinkedHashMap<>();
         for (Player o : Bukkit.getOnlinePlayers()) {
-            out.put(o.getName(), o.getUniqueId());
+            out.put(o.getUniqueId(), o.getName());
         }
         for (OfflinePlayer o : Bukkit.getOfflinePlayers()) {
             if (o.getName() != null && !o.getName().isEmpty()) {
-                out.putIfAbsent(o.getName(), o.getUniqueId());
+                out.putIfAbsent(o.getUniqueId(), o.getName());
+            }
+        }
+        for (Map.Entry<UUID, String> e : userCacheNames().entrySet()) {
+            out.putIfAbsent(e.getKey(), e.getValue());
+        }
+        Set<UUID> ids = new java.util.HashSet<>();
+        if (plugin.getPlayerIds() != null) {
+            ids.addAll(plugin.getPlayerIds().knownIds());
+        }
+        if (plugin.getStaffRoles() != null) {
+            ids.addAll(plugin.getStaffRoles().knownStaff());
+        }
+        for (UUID id : ids) {
+            if (!out.containsKey(id)) {
+                String n = Bukkit.getOfflinePlayer(id).getName();
+                if (n != null && !n.isEmpty()) {
+                    out.put(id, n);
+                }
             }
         }
         return out;
     }
 
-    private Map<String, UUID> staffNames() {
-        Map<String, UUID> out = new HashMap<>();
+    private Map<UUID, String> userCache = Map.of();
+    private long userCacheAt;
+
+    /** usercache.json del server (nick di chi e' entrato anche se manca il playerdata), riletto al massimo ogni minuto. */
+    private Map<UUID, String> userCacheNames() {
+        long now = System.currentTimeMillis();
+        if (now - userCacheAt < 60_000L) {
+            return userCache;
+        }
+        userCacheAt = now;
+        Map<UUID, String> out = new HashMap<>();
+        File f = new File(Bukkit.getWorldContainer(), "usercache.json");
+        if (f.isFile()) {
+            try {
+                String text = new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+                for (com.google.gson.JsonElement el : com.google.gson.JsonParser.parseString(text).getAsJsonArray()) {
+                    try {
+                        com.google.gson.JsonObject o = el.getAsJsonObject();
+                        String name = o.get("name").getAsString();
+                        UUID id = UUID.fromString(o.get("uuid").getAsString());
+                        if (name != null && !name.isEmpty()) {
+                            out.put(id, name);
+                        }
+                    } catch (RuntimeException ignored) {
+                        // voce rovinata: si salta
+                    }
+                }
+            } catch (IOException | RuntimeException ex) {
+                plugin.getLogger().warning("StaffBoard: usercache.json non leggibile: " + ex.getMessage());
+            }
+        }
+        userCache = out;
+        return out;
+    }
+
+    private Map<UUID, String> staffNames() {
+        Map<UUID, String> out = new LinkedHashMap<>();
         StaffRoles roles = plugin.getStaffRoles();
         if (roles != null) {
             for (UUID id : roles.knownStaff()) {
                 String n = UserProfilePowers.nameOf(id);
                 if (!n.isEmpty()) {
-                    out.put(n, id);
+                    out.put(id, n);
                 }
             }
         }
@@ -1139,9 +1381,8 @@ public final class StaffBoard implements Listener {
     /** Filtro avanzato: il nome (o l'id) contiene il testo, o e' simile. */
     private boolean matchesQuery(String key, UUID id) {
         String q = key.substring(2);
-        String n = UserProfilePowers.nameOf(id).toLowerCase(Locale.ROOT);
-        if (n.contains(q) || TaskText.levenshtein(q, n) <= 2) {
-            return true;
+        if (similarity(q, UserProfilePowers.nameOf(id)) >= SIM_FILTER) {
+            return true;   // nome simile (anche scritto male, senza maiuscole, "_" e numeri)
         }
         PlayerIds ids = plugin.getPlayerIds();
         String sid = ids == null ? null : ids.staffId(id);
@@ -1294,7 +1535,7 @@ public final class StaffBoard implements Listener {
             plugin.getStaffProfile().open(p, id, 0, self);
         }, () -> {
             plugin.getStaffProfile().open(p, id, 1, self);
-        });
+        }, id);
     }
 
     // ==================================================================
@@ -1541,7 +1782,7 @@ public final class StaffBoard implements Listener {
             ItemStack item = Heads.head2d(id, false, plugin.text("&f" + UserProfilePowers.nameOf(id)), lore(l));
             rows.add(new Entry(item, () -> {
                 plugin.getStaffProfile().open(p, id, 0, self);
-            }, null));
+            }, null, id));
             pos++;
         }
         String bar = "classifica";
@@ -1663,7 +1904,7 @@ public final class StaffBoard implements Listener {
             reopen.open(fi, cur + 1);
         } : null);
         if (rows.isEmpty()) {
-            h.inventory.setItem(10, icon("task_cartella_vuota", "&7nessuna voce", List.of()));
+            h.inventory.setItem(22, icon("task_cartella_vuota", "&7nessuna voce", List.of()));   // centro della griglia 7x3 (come TaskGui)
         }
         for (int i = 0; i < L_PER_PAGE; i++) {
             int idx = cur * L_PER_PAGE + i;
@@ -1673,6 +1914,14 @@ public final class StaffBoard implements Listener {
             Entry e = rows.get(idx);
             int slot = 10 + (i / 7) * 9 + (i % 7);
             h.inventory.setItem(slot, e.item());
+            if (e.head() != null) {   // skin di un player offline non ancora nota: a caricamento finito si ridisegna la testa
+                UUID hid = e.head();
+                Heads.whenReady(hid, () -> {
+                    if (p.isOnline() && p.getOpenInventory().getTopInventory().getHolder() == h) {
+                        h.inventory.setItem(slot, Heads.head2dLike(hid, false, e.item()));
+                    }
+                });
+            }
             if (e.left() != null) {
                 h.actions.put(slot, e.left());
             }

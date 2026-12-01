@@ -31,7 +31,7 @@ import java.util.UUID;
 
 /**
  * GUI delle regole (/adminmania rules): elenco a pagine di tutte le regole (ban, warn, mute, regolamento)
- * con pulsante FILTRA (blu): sinistro = filtro su, destro = filtro giu', Q = crea regola, shift+sinistro = cerca
+ * con pulsante FILTRA (blu): sinistro = filtro su, destro = filtro giu', Q = cerca, shift+sinistro = crea regola
  * per codice o titolo (l'eliminazione si fa solo dalla GUI di dettaglio).
  * Regole STAFF: niente sanzione (tipo/tempo sono soggettivi): ne' nella lore, ne' nella creazione, ne' come filtro
  * (le regole staff nascono come tipo REGOLAMENTO senza durata).
@@ -505,12 +505,11 @@ public final class RulesGui implements Listener {
             blue.add("&7cerca: &f" + q);
         }
         blue.add("");
-        if (rules.isStaff()) {
-            blue.add("&f" + KeyIcons.Q + "&e crea regola &8| &f" + KeyIcons.SHIFT_LEFT + "&e cerca");
-        } else {
-            blue.add("&f" + KeyIcons.LEFT + "&e su &8| &f" + KeyIcons.RIGHT + "&e giù &8| &f" + KeyIcons.Q
-                    + "&e crea regola &8| &f" + KeyIcons.SHIFT_LEFT + "&e cerca");
+        // istruzioni strette (mai piu' larghe delle righe filtro): icona + parola minima
+        if (!rules.isStaff()) {
+            blue.add("&f" + KeyIcons.LEFT + "&e su &8| &f" + KeyIcons.RIGHT + "&e giù");
         }
+        blue.add("&f" + KeyIcons.Q + "&e cerca &8| &f" + KeyIcons.SHIFT_LEFT + "&e crea");
         for (int slot : SLOTS_BLUE) {
             inv.setItem(slot, pane("&bfiltra per", blue));
         }
@@ -526,6 +525,27 @@ public final class RulesGui implements Listener {
         for (Placed pl : pageRules(s, all)) {
             inv.setItem(pl.slot(), ruleItem(pl.rule()));
             s.bySlot.put(pl.slot(), pl.rule().code());
+        }
+        // "?" subito dopo l'ultima regola di un rango, se la riga non e' completa (solo senza filtro ne' ricerca)
+        String q2 = searches.get(s.staff.getUniqueId());
+        if (s.filter == null && (q2 == null || q2.isBlank())) {
+            for (int i = 0; i < all.size(); i++) {
+                Placed pl = all.get(i);
+                if (pl.page() != s.page || pl.slot() % 9 >= 8) {
+                    continue;
+                }
+                boolean last = i + 1 >= all.size()
+                        || !rankOf(all.get(i + 1).rule().code()).equals(rankOf(pl.rule().code()));
+                if (last && inv.getItem(pl.slot() + 1) == null) {
+                    ItemStack q = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
+                    ItemMeta qm = q.getItemMeta();
+                    qm.displayName(plugin.text("&7?"));
+                    qm.lore(List.of(plugin.text("&7ancora nessun'altra regola")));
+                    LoreWrap.fix(qm);
+                    q.setItemMeta(qm);
+                    inv.setItem(pl.slot() + 1, q);   // non e' in bySlot: non cliccabile
+                }
+            }
         }
     }
 
@@ -751,16 +771,18 @@ public final class RulesGui implements Listener {
             if (slot == b) {
                 ClickType bc = event.getClick();
                 if (bc == ClickType.DROP || bc == ClickType.CONTROL_DROP) {
-                    // Q: crea regola (azione extra del filtro)
+                    // Q: filtro avanzato, cerca per codice o titolo (vuoto = tutte)
+                    plugin.guiClick(p);
+                    final Rules.Type cur = s.filter;
+                    Bukkit.getScheduler().runTask(plugin, () -> askSearch(p, cur));
+                } else if (bc == ClickType.SHIFT_LEFT) {
+                    // shift + sinistro: crea regola
                     plugin.guiClick(p);
                     final Rules.Type cur = s.filter;
                     final int curPage = s.page;
                     Bukkit.getScheduler().runTask(plugin, () -> startCreate(p, cur, curPage));
-                } else if (bc == ClickType.SHIFT_LEFT || bc == ClickType.SHIFT_RIGHT) {
-                    // shift + sinistro: filtro avanzato, cerca per codice o titolo (vuoto = tutte)
-                    plugin.guiClick(p);
-                    final Rules.Type cur = s.filter;
-                    Bukkit.getScheduler().runTask(plugin, () -> askSearch(p, cur));
+                } else if (bc == ClickType.SHIFT_RIGHT) {
+                    // niente
                 } else if (!rules.isStaff() && (bc.isLeftClick() || bc.isRightClick())) {
                     // sinistro = filtro precedente (su), destro = filtro successivo (giu')
                     plugin.guiClick(p);

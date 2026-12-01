@@ -2354,18 +2354,34 @@ public final class Tickets implements Listener {
             }
             String ruolo = "&7ruolo: &f" + (rl.isEmpty() ? "staff" : String.join("&7, &f", rl));
             String stato = Bukkit.getPlayer(u) != null ? "&7stato: &aonline" : "&7stato: &8offline";
-            ItemStack head = new ItemStack(Material.PLAYER_HEAD);
-            SkullMeta meta = (SkullMeta) head.getItemMeta();
-            OfflinePlayer off = Bukkit.getOfflinePlayer(u);
-            meta.setOwningPlayer(off);
-            meta.displayName(plugin.text((full ? "&c" : "&f") + staffName(u)));
-            meta.lore(loreComponents(full ? List.of(ruolo, "&7ticket: &f" + cnt + "&8/&f" + maxStaffOpen(), stato, "&7posti: &cpieno")
-                    : List.of(ruolo, "&7ticket: &f" + cnt + "&8/&f" + maxStaffOpen(), stato, "", "&eclicca per taggarlo")));
-            LoreWrap.fix(meta);   // lore a capo, nome non troppo lungo
-            head.setItemMeta(meta);
+            // testa 2D piatta (item_model del pack, come StaffBoard/UserProfileGui), non il PLAYER_HEAD 3D
+            ItemStack head = Heads.head2d(u, false, plugin.text((full ? "&c" : "&f") + staffName(u)),
+                    loreComponents(full ? List.of(ruolo, "&7ticket: &f" + cnt + "&8/&f" + maxStaffOpen(), stato, "&7posti: &cpieno")
+                            : List.of(ruolo, "&7ticket: &f" + cnt + "&8/&f" + maxStaffOpen(), stato, "",
+                                    "&7lo tagghi nel ticket e gli arriva una notifica con il tuo messaggio", "&eclicca per taggarlo e scrivere il messaggio")));
+            ItemMeta hm = head.getItemMeta();
+            if (hm != null) {
+                LoreWrap.fix(hm);   // lore a capo, nome non troppo lungo
+                head.setItemMeta(hm);
+            }
             put(h, gridSlot(i), head, full ? "deny" : "tagpick:" + u);
+            final int fPage = page;
+            final int fFilter = filter;
+            Heads.whenReady(u, () -> {
+                if (p.isOnline() && p.getOpenInventory().getTopInventory().getHolder() instanceof Holder oh
+                        && "tag".equals(oh.kind) && oh.ticketId == t.id) {
+                    openTag(p, t, fPage, fFilter);
+                }
+            });
         }
         open(p, h);
+    }
+
+    /** Notifica che riceve lo staffer taggato (usata anche da /adminmania ticket tagme, identica). */
+    private void sendTagNotice(Player tp, String by, int ticketId, String note) {
+        tp.sendMessage(plugin.color("&6[ticket] &f" + by + " ti ha taggato nel ticket &e#" + ticketId + "&f: &7" + clean(note))
+                .clickEvent(ClickEvent.runCommand("/ticket " + ticketId)));
+        plugin.playConfiguredSound(tp.getLocation(), "message-sounds.success");
     }
 
     private void doTag(Player p, Ticket t, UUID target, String note) {
@@ -2384,11 +2400,9 @@ public final class Tickets implements Listener {
         save();
         Player tp = Bukkit.getPlayer(target);
         if (tp != null) {
-            tp.sendMessage(plugin.color("&6[ticket] &f" + p.getName() + " ti ha taggato nel ticket &e#" + t.id + "&f: &7" + clean(note))
-                    .clickEvent(ClickEvent.runCommand("/ticket " + t.id)));
-            plugin.playConfiguredSound(tp.getLocation(), "message-sounds.success");
+            sendTagNotice(tp, p.getName(), t.id, note);
         }
-        ok(p, "hai taggato " + name);
+        ok(p, "hai taggato " + name + ": entra nel ticket e riceve questa notifica (se e offline la vede nel ticket)");
         for (Player pl : Bukkit.getOnlinePlayers()) {
             refreshChat(pl, t);
         }
@@ -2488,6 +2502,11 @@ public final class Tickets implements Listener {
             p.openInventory(view);
         } finally {
             switching.remove(id);
+        }
+        // descrizione: actionbar sempre, bossbar+chat se c'e un testo esteso
+        p.sendActionBar(plugin.text("&e" + title));
+        if (chatHint != null && !chatHint.isEmpty()) {
+            GuiMsg.send(plugin, p, chatHint);
         }
     }
 
@@ -2776,7 +2795,10 @@ public final class Tickets implements Listener {
         } else if (action.startsWith("tagpick:")) {
             UUID target = UUID.fromString(action.substring(8));
             int back = chatScroll.getOrDefault(id, 0);
-            askText(p, "messaggio per lo staffer", "", txt -> doTag(p, t, target, txt), () -> openChat(p, t.id, back));
+            String tn = staffName(target) == null ? "lo staffer" : staffName(target);
+            askText(p, "scrivi il messaggio per " + tn, "&6[ticket] &fScrivi il messaggio per &e" + tn
+                    + "&f nell'incudine e conferma: verrà taggato nel ticket &e#" + t.id + "&f e riceverà una notifica con il tuo testo.",
+                    txt -> doTag(p, t, target, txt), () -> openChat(p, t.id, back));
         } else if (action.startsWith("star:")) {
             if (!t.open && t.rating == 0 && t.owner.equals(id)) {
                 stars.put(id, Integer.parseInt(action.substring(5)) + 1);
@@ -3056,6 +3078,11 @@ public final class Tickets implements Listener {
                     openStaffList(p, "open", 0);
                 }
             }
+            case "tagme" -> {
+                // anteprima: stessa notifica che riceve lo staffer taggato, ticket fittizio, nessun dato modificato
+                sendTagNotice(p, "NomeStaff", 9999, "esempio di messaggio del tag: puoi guardare questo ticket?");
+                p.sendActionBar(plugin.text("&7anteprima del tag: ticket di prova #9999, nessun ticket reale modificato"));
+            }
             case "test" -> {
                 Ticket t = new Ticket();
                 t.id = nextId++;
@@ -3087,7 +3114,7 @@ public final class Tickets implements Listener {
                     chatBack.remove(p.getUniqueId());
                     openChat(p, tid, 0);
                 } else {
-                    err(p, "usa: /adminmania ticket aperti | miei | chiusi | <numero o codice>");
+                    err(p, "usa: /adminmania ticket aperti | miei | chiusi | tagme | <numero o codice>");
                 }
             }
         }
@@ -3096,7 +3123,7 @@ public final class Tickets implements Listener {
 
     public List<String> staffComplete(String[] args) {
         if (args.length == 2) {
-            List<String> out = new ArrayList<>(List.of("aperti", "miei", "chiusi", "test"));
+            List<String> out = new ArrayList<>(List.of("aperti", "miei", "chiusi", "test", "tagme"));
             for (Ticket t : tickets.values()) {
                 if (t.open) {
                     out.add(String.valueOf(t.id));   // numeri dei ticket aperti
