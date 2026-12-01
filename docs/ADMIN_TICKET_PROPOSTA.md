@@ -54,18 +54,19 @@ Nuova classe `TicketStaffGui` (copia della struttura di `TaskGui`). La logica de
   - La GUI ticket non conosce la staffboard: riceve solo il `Runnable`. Così la staffboard si può fare dopo, senza toccare i ticket. Lo stesso schema vale per task e profili (`TaskGui.open(p, back)` andrà aggiunto quando faremo la staffboard).
   - Il `back` viene salvato per player (mappa `UUID -> Runnable`) così sopravvive ai giri tra popup, chat e incudine. Si toglie alla chiusura vera della GUI (come `advFilters` in TaskGui) e al quit.
 
-### 2.2 Schermata principale (stesso layout di task.png: 3 card + 2 pulsanti in basso)
+### 2.2 Schermata principale (aggiornata: grafica originale a "biglietti", 4 pulsanti; niente VALUTAZIONI)
+
+Layout a mosaico (slot come TaskGui, item di (c,r) a (15+18c, 33+18r)): APERTI = biglietto grande c0..5 r1..3; MIEI = biglietto verticale c6..8 r1..3; CHIUSI = c0..3 r4..5; RESOCONTO = biglietto blu c4..8 r4..5.
 
 | Zona (slot come TaskGui) | Pulsante | Click | Lore (compatta) |
 |---|---|---|---|
 | X (0,1) | chiudi / indietro | chiude, oppure `back` | - |
 | barra frecce (2..6) | "1/1" sempre; item "il tuo carico" | apre il ticket più recente con messaggi non letti tra i tuoi (se c'è) | `presi da te: 3/9`, `non letti: 5`, `in attesa del player: 1` |
 | i (7,8) | info | - | `prendi: rispondi al ticket`, `massimo: 9 a testa`, `chiusura auto: 6h dopo il messaggio`, `voto: entro 6h, poi 5 stelle` |
-| card sinistra (S_LIST) | **APERTI** | popup lista "aperti" | `aperti: 12`, `da prendere: 4` |
-| card centrale (S_CREATE) | **MIEI** | popup lista "miei" | `presi da te: 3/9`, `non letti: 5` |
-| card destra (S_TRASH) | **CHIUSI** | popup lista "chiusi" | `chiusi: 230`, `chiusi da te: 41` |
-| basso sx (S_DONE) | **STELLE** (valutazioni; "VALUTAZIONI" e' 61 px e non sta nei 59) | popup lista valutazioni | `media: 4,6`, `da valutare: 2` |
-| basso dx (S_LOG) | **RESOCONTO** | popup lista registro | `voci: 812`, `mostra: tutto` (admin) / `le tue` |
+| biglietto grande (S_OPEN: 9..14, 18..23, 27..32) | **APERTI** | popup lista "aperti" | `aperti: 12`, `da prendere: 4` |
+| biglietto verticale (S_MINE: 15..17, 24..26, 33..35) | **MIEI** | popup lista "miei" | `presi da te: 3/9`, `non letti: 5` |
+| biglietto basso sx (S_CLOSED: 36..39, 45..48) | **CHIUSI** | popup lista "chiusi" | `chiusi: 230`, `chiusi da te: 41` |
+| biglietto blu basso dx (S_LOG: 40..44, 49..53) | **RESOCONTO** | popup lista registro | `voci: 812`, `mostra: tutto` (admin) / `le tue` |
 
 Non c'è il CESTINO: i ticket non si eliminano (oggi non esiste e non lo aggiungo). Se un giorno servirà, si userà Q + conferma, come vogliono le regole.
 
@@ -77,7 +78,6 @@ Sotto c'è la schermata TICKET scurita, con il titolo "TICKET" identico e solo p
 | APERTI | Tutti, Da prendere (nessuno staff), In attesa (chiusura auto avviata), Assistenza, Bug, Report | modello stato |
 | MIEI | Tutti, Non letti, In attesa del player, Taggati da altri (aggiunto con nota) | modello stato |
 | CHIUSI | Tutti, Chiusi da me, Chiusi in automatico, Da valutare, Assistenza, Bug, Report | `ticket_closed` |
-| VALUTAZIONI | Tutte, 5..1 stelle, Automatiche, Dove ho risposto io | `ticket_closed` |
 | RESOCONTO | Tutto, Aperti, Risposte, Messaggi pronti, Sezione cambiata, Tag, Chiusi, Valutati | icona per evento (sotto) |
 
 **Lore di un ticket** (al massimo 6-7 righe, formato "&7etichetta: &fvalore"):
@@ -101,8 +101,6 @@ valutazione: ★★★★☆ (4/5) | da dare entro 24/11/2026 22:00 | 5/5 automa
 
 **RESOCONTO**: non serve un registro nuovo. Si ricostruisce dai messaggi `sys` / `note` / `canned` / staff dei ticket. Voce: `evento - ticket #12`, lore `da: Luca`, `quando: ...`, una riga di dettaglio. Il non admin vede solo i ticket a cui ha risposto. Sinistro = apre la chat.
 
-**VALUTAZIONI, vista per staffer** (filtro aggiunto con Q su un nick di staff): media e numero di ticket dello staffer nel nome del filtro. Va benissimo anche solo la lista: niente cartella U+E11E, perché il dettaglio di un ticket è già la chat.
-
 ### 2.4 Conferme e scelte
 - Chiudere un ticket resta nella chat, con la sua conferma (ticket-6).
 - Le nuove conferme della sezione usano `UserProfilePowers.confirmOver` sopra la schermata TICKET scurita (`bgHere`). Per ora c'è solo quella della presa in carico facoltativa qui sotto ("Prendere il ticket #12?"). Se lo staffer è al limite, compare il messaggio d'errore di `postMessage`.
@@ -118,7 +116,7 @@ valutazione: ★★★★☆ (4/5) | da dare entro 24/11/2026 22:00 | 5/5 automa
 ## 3. Grafica
 
 ### 3.1 Si riusa così com'è
-- `task.png` (U+E180, font `minecraft:task`) come struttura: cornice, header, 3 card, 2 pulsanti in basso, inventario corretto. Si riusano anche `inv_full` U+E000, `background()` / `drawDimmed` e `mainLabels` (scritte dei pulsanti in basso col font `tiny_y123`).
+- `task.png` (U+E180, font `minecraft:task`) solo per cornice, header e inventario corretto (l'interno di `ticket_staff.png` e' ridisegnato). Si riusano anche `inv_full` U+E000, `background()` / `drawDimmed` e `mainLabels` (scritte dei biglietti con i font `tiny_y66 / y89 / y118`).
 - Popup lista U+E119 (`userprofile3`) con barra `tiny3`, numeri pagina U+E4A0 / U+E4B0.
 - Conferma `confirmOver` (U+E208 / U+E209, font mines). Popup frecce U+E11F se serve una scelta.
 - Item `ticket_open / ticket_wait / ticket_closed / ticket_link`, `icone-profilo/ticket.png` U+E305.
@@ -126,11 +124,7 @@ valutazione: ★★★★☆ (4/5) | da dare entro 24/11/2026 22:00 | 5/5 automa
 - Cartella U+E11E: **non serve** (vedi 2.3).
 
 ### 3.2 Cosa serve a Sara (nuovo)
-1. **`custom-gui/ticket/ticket_staff.png`**: copia di `task.png` con solo l'interno cambiato:
-   - 3 icone delle card ridisegnate a 16x16 come le cartelline: **APERTI** = vassoio/posta con ticket, **MIEI** = ticket con omino/spilla, **CHIUSI** = ticket con lucchetto;
-   - etichette disegnate APERTI / MIEI / CHIUSI con i glifi di `tiny.png`. In alternativa, strisce vuote e scritte del plugin come per COMPLETATE/RESOCONTO: preferisco la seconda, così non serve rifare il PNG se cambiano i nomi;
-   - le 2 icone 12x15 dei pulsanti in basso: **VALUTAZIONI** = stella con ticket, **RESOCONTO** = cartellina con grafico (si riusa quella di task).
-   - Nuovo carattere nel font `minecraft:task` (es. U+E181), stesse misure di task.png, così vanno bene `inv_full` U+E000 e tutti i centri.
+1. **`custom-gui/ticket/ticket_staff.png`** (consegnato, vedi `maniablock5/docs/TICKET_STAFF.md`): cornice, header e inventario di `task.png`, interno ridisegnato a biglietti (pila di ticket, ticket con omino, ticket con lucchetto, registro blu); scritte del plugin. Carattere U+E181 del font `minecraft:task`, stesse misure di task.png, quindi vanno bene `inv_full` U+E000 e tutti i centri.
 2. **Icone item per il RESOCONTO** (16x16, contorno tinto `#221628`), `blockmania:ticket_ev_*`: aperto, risposta, messaggio pronto, sezione, tag, chiuso, valutato. Si possono rimandare: all'inizio si usano `ticket_open/wait/closed/link`.
 3. **STAFFBOARD** (quando la faremo): un'icona "ticket" 16x16 per il suo pulsante. Si può riusare U+E305 ridisegnata alla misura giusta, mai scalata.
 
@@ -173,7 +167,7 @@ valutazione: ★★★★☆ (4/5) | da dare entro 24/11/2026 22:00 | 5/5 automa
 ## 6. Grafica di Sara (applicata)
 
 Valori da `maniablock5/docs/TICKET_STAFF.md`, costanti `PACK` in `TicketStaffGui`: sfondo `ticket_staff.png` = U+E181 del font
-`minecraft:task`; etichette card col font `tiny_y95` (centri 40 / 94 / 148, max 41); VALUTAZIONI (centro 58, max 62) e
-RESOCONTO (centro 145, max 60) col font `tiny_y123`; icone del resoconto `ticket_ev_open / reply / canned / section / tag /
+`minecraft:task`; scritte APERTI (`tiny_y66`, centro 85), MIEI (`tiny_y89`, 148), CHIUSI (`tiny_y118`, 64), RESOCONTO (`tiny_y118`,
+143, ombra blu); icone del resoconto `ticket_ev_open / reply / canned / section / tag /
 closed / rated` ("preso in carico" usa `ticket_open`). L'icona `blockmania:staffboard` serve alla futura STAFFBOARD.
 Font aggiunto da Davide nel pack: `font/tiny_y147.json` (= tiny_y123 con ascent -119/-120) per il "1/1" del popup "cambia sezione" (ticket-4).

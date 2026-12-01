@@ -44,7 +44,7 @@ I nomi in MAIUSCOLO sono le etichette dei pulsanti. Le ho scelte corte apposta (
 
 | # | Sezione | Chi la vede | Cosa fa | Cosa apre |
 |---|---|---|---|---|
-| 1 | **TICKET** | tutto lo staff | ticket aperti, i miei, chiusi, valutazioni, resoconto | la nuova GUI ticket staff di Davide (`TicketStaffGui.open(p, back)`) |
+| 1 | **TICKET** | tutto lo staff | ticket aperti, i miei, chiusi, resoconto | la nuova GUI ticket staff di Davide (`TicketStaffGui.open(p, back)`) |
 | 2 | **TASK** | tutto lo staff (crea da helper, prende da mod) | lista, crea, cestino, completate, resoconto, e il mio incarico in corso | `TaskGui.open(p, back)` (il `back` va aggiunto) |
 | 3 | **PLAYER** | helper+ | player online, cerca per nick o id (u-00012, s-3), ultimi profili aperti | popup lista con le teste, poi `UserProfileGui` (anche offline) |
 | 4 | **SANZIONI** | helper+ | sanzioni attive (mute, ban, blacklist), player a 3 warn, in scadenza, fatte da me, cronologia di oggi | popup lista; il click apre il profilo del player sulla parte sanzioni |

@@ -32,9 +32,9 @@ import java.util.function.Consumer;
 
 /**
  * Sezione TICKET dello staff (/adminmania ticket, e dalla futura STAFFBOARD con {@link #open(Player, Runnable)}).
- * Stessa struttura della GUI task (TaskGui): schermata principale con 3 pulsanti grandi APERTI / MIEI / CHIUSI e due in basso
- * VALUTAZIONI / RESOCONTO; ogni pulsante apre il popup lista U+E119 sopra la schermata scurita (titolo "TICKET"
- * identico, solo scurito; inventario chiaro; numero pagina sempre, anche 1/1).
+ * Schermata principale a "biglietti" (grafica originale, diversa da TaskGui): APERTI (biglietto grande), MIEI (biglietto
+ * verticale), CHIUSI e RESOCONTO (blu); ogni pulsante apre il popup lista U+E119 sopra la schermata scurita (titolo "TICKET"
+ * identico, solo scurito; inventario chiaro; numero pagina sempre, anche 1/1). Niente sezione valutazioni.
  * Filtro: sinistro = su, destro = giu', Q = cerca (#numero, codice o nick; sparisce chiudendo la GUI).
  * Ticket nelle liste: sinistro = apre la chat (ticket-3, l'indietro torna alla stessa lista/filtro/pagina), destro = profilo
  * del player, shift + click = prendi in carico (con conferma, solo ticket aperti non tuoi). Niente si elimina.
@@ -44,16 +44,24 @@ import java.util.function.Consumer;
 public final class TicketStaffGui implements Listener {
 
     // ---------- PACK (Sara, maniablock5/docs/TICKET_STAFF.md): schermata principale ticket_staff.png ----------
-    // Copia di task.png (header, card, pulsanti e inventario identici al pixel): icone ticket, strisce delle scritte vuote.
+    // Disegno originale a biglietti sulla cornice, l'header e l'inventario di task.png (identici al pixel); le scritte le fa il plugin.
     private static final String FONT = "minecraft:task";
     private static final String IMAGE = "\ue181";            // PACK: ticket_staff.png, U+E181 nel font minecraft:task
-    /** PACK: font delle etichette delle card (lettere y 96..100, ombra 97..101: tiny_y123 con ascent -67/-68). */
-    private static final String CARD_FONT = "minecraft:tiny_y95";
-    // PACK: centri delle strisce etichetta (interni x 19..62, 73..116, 127..170; larghezza utile 40 -> max 41)
-    private static final int CARD_OPEN_CX = 40;
-    private static final int CARD_MINE_CX = 94;
-    private static final int CARD_CLOSED_CX = 148;
-    private static final int CARD_MAX = 41;
+    // PACK: scritte dei 4 biglietti (font tiny_y{N}: prima riga di lettere a y N+1, ombra +1). Centri = centro della parte utile
+    // (dopo la linea di strappo, senza bordo); max = larghezza utile - 4.
+    private static final String OPEN_FONT = "minecraft:tiny_y66";     // APERTI: lettere y 67..71, corpo x 54..116
+    private static final int OPEN_CX = 85;
+    private static final int OPEN_MAX = 59;
+    private static final String MINE_FONT = "minecraft:tiny_y89";     // MIEI: lettere y 90..94, sotto lo strappo, x 125..171
+    private static final int MINE_CX = 148;
+    private static final int MINE_MAX = 43;
+    private static final String CLOSED_FONT = "minecraft:tiny_y118";  // CHIUSI: lettere y 119..123, corpo x 46..82
+    private static final int CLOSED_CX = 64;
+    private static final int CLOSED_MAX = 33;
+    private static final String LOG_FONT = "minecraft:tiny_y118";     // RESOCONTO (blu): lettere y 119..123, corpo x 115..171
+    private static final int LOG_CX = 143;
+    private static final int LOG_MAX = 55;
+    private static final String LOG_SHADOW = "&#27779f";               // ombra delle scritte sul pulsante blu (GUIDA 8.2)
     private static final int IMG_ADV = 179;    // avanzamento nel titolo normale (reale 186 - 7), come TaskGui
     private static final int IMG_REAL = 186;   // avanzamento reale (sfondo dei popup)
     private static final int SIZE = 54;
@@ -64,19 +72,12 @@ public final class TicketStaffGui implements Listener {
     private static final int[] S_BAR = {3, 4, 5};
     private static final int[] S_NEXT = {6};
     private static final int[] S_INFO = {7, 8};
-    private static final int[] S_OPEN = {9, 10, 11, 18, 19, 20, 27, 28, 29};
-    private static final int[] S_MINE = {12, 13, 14, 21, 22, 23, 30, 31, 32};
-    private static final int[] S_CLOSED = {15, 16, 17, 24, 25, 26, 33, 34, 35};
-    private static final int[] S_STARS = {36, 37, 38, 39, 45, 46, 47, 48};
-    private static final int[] S_LOG = {41, 42, 43, 44, 50, 51, 52, 53};
-    private static final int[] S_GAP = {40, 49};
-    // PACK: scritte dei due pulsanti in basso (font tiny_y123, lettere y 124..128). A sinistra la stella e' di 11 px e la scritta
-    // parte da x 28: VALUTAZIONI (61 px) ci sta giusta, centro 58, max 62. RESOCONTO come in task: centro 145, max 60.
-    private static final String M_BTN_FONT = "minecraft:tiny_y123";
-    private static final int M_STARS_CX = 58;
-    private static final int M_STARS_MAX = 62;
-    private static final int M_LOG_CX = 145;
-    private static final int M_LOG_MAX = 60;
+    // PACK: biglietti = gruppi di slot (item dello slot (c,r) a (15+18c, 33+18r)); APERTI c0..5 r1..3, MIEI c6..8 r1..3,
+    // CHIUSI c0..3 r4..5, RESOCONTO c4..8 r4..5: coprono tutta l'area sotto la riga dei comandi, nessuno slot libero.
+    private static final int[] S_OPEN = {9, 10, 11, 12, 13, 14, 18, 19, 20, 21, 22, 23, 27, 28, 29, 30, 31, 32};
+    private static final int[] S_MINE = {15, 16, 17, 24, 25, 26, 33, 34, 35};
+    private static final int[] S_CLOSED = {36, 37, 38, 39, 45, 46, 47, 48};
+    private static final int[] S_LOG = {40, 41, 42, 43, 44, 49, 50, 51, 52, 53};
     // numero pagina della schermata principale (come TaskGui: tiny5, centro 94, sempre "1/1")
     private static final String M_NAV_FONT = "minecraft:tiny5";
     private static final char M_NAV = '\uf700';
@@ -154,7 +155,7 @@ public final class TicketStaffGui implements Listener {
     private final BlockMania plugin;
     /** Indietro della X della schermata principale (STAFFBOARD); assente = la X chiude. */
     private final Map<UUID, Runnable> boardBack = new HashMap<>();
-    /** Filtri cercati per player e per lista ("open", "mine", "closed", "stars", "log"). */
+    /** Filtri cercati per player e per lista ("open", "mine", "closed", "log"). */
     private final Map<UUID, Map<String, List<Adv>>> advFilters = new HashMap<>();
 
     public TicketStaffGui(BlockMania plugin) {
@@ -258,9 +259,6 @@ public final class TicketStaffGui implements Listener {
         int waitPlayer = 0;
         int closed = 0;
         int closedMe = 0;
-        int rated = 0;
-        int starsSum = 0;
-        int toRate = 0;
         Tickets.StaffTicket unreadFirst = null;
         for (Tickets.StaffTicket v : all) {
             if (v.status() != 2) {
@@ -282,12 +280,6 @@ public final class TicketStaffGui implements Listener {
                 closed++;
                 if (me.equals(v.closedByUuid())) {
                     closedMe++;
-                }
-                if (v.rating() > 0) {
-                    rated++;
-                    starsSum += v.rating();
-                } else if (v.rating() == 0) {
-                    toRate++;
                 }
             }
         }
@@ -356,14 +348,6 @@ public final class TicketStaffGui implements Listener {
                 "&eclicca per aprire")), () -> {
             openClosed(p, 0, 0);
         });
-        put(h, S_GAP, pane(" ", List.of()), null);
-        put(h, S_STARS, pane("&6valutazioni", List.of(
-                "&7media: &f" + (rated == 0 ? "-" : String.format(Locale.ITALY, "%.1f", starsSum / (double) rated)) + " &8(&f" + rated + " voti&8)",
-                "&7da valutare: &f" + toRate,
-                "",
-                "&eclicca per aprire")), () -> {
-            openStars(p, 0, 0);
-        });
         boolean admin = isAdmin(p);
         put(h, S_LOG, pane("&bresoconto ticket", List.of(
                 "&7voci: &f" + tk().staffLog(me, admin).size(),
@@ -389,11 +373,10 @@ public final class TicketStaffGui implements Listener {
 
     /** Scritte che non sono nel PNG. dx = 0 nel titolo normale, 7 nello sfondo (cursore reale). */
     private void mainLabels(GuiTitle g, int dx) {
-        smallText(g, "aperti", CARD_FONT, CARD_OPEN_CX + dx, CARD_MAX, true);
-        smallText(g, "miei", CARD_FONT, CARD_MINE_CX + dx, CARD_MAX, true);
-        smallText(g, "chiusi", CARD_FONT, CARD_CLOSED_CX + dx, CARD_MAX, true);
-        smallText(g, "valutazioni", M_BTN_FONT, M_STARS_CX + dx, M_STARS_MAX, true);
-        smallText(g, "resoconto", M_BTN_FONT, M_LOG_CX + dx, M_LOG_MAX, true);
+        smallText(g, "aperti", OPEN_FONT, OPEN_CX + dx, OPEN_MAX, true);
+        smallText(g, "miei", MINE_FONT, MINE_CX + dx, MINE_MAX, true);
+        smallText(g, "chiusi", CLOSED_FONT, CLOSED_CX + dx, CLOSED_MAX, true);
+        smallText(g, "resoconto", LOG_FONT, LOG_CX + dx, LOG_MAX, true, LOG_SHADOW);
     }
 
     private Consumer<GuiTitle> bg() {
@@ -443,16 +426,6 @@ public final class TicketStaffGui implements Listener {
             new Filter("Assistenza", "assistenza"),
             new Filter("Bug", "bug"),
             new Filter("Report", "report"));
-
-    private static final List<Filter> STAR_FILTERS = List.of(
-            new Filter("Tutte", ""),
-            new Filter("5 stelle", "S5"),
-            new Filter("4 stelle", "S4"),
-            new Filter("3 stelle", "S3"),
-            new Filter("2 stelle", "S2"),
-            new Filter("1 stella", "S1"),
-            new Filter("Automatiche", "AUTO", "Il player non ha votato in tempo."),
-            new Filter("Con me", "ME", "Ticket in cui hai risposto tu."));
 
     private void openOpen(Player p, int filterIdx, int page) {
         if (!guard(p)) {
@@ -559,42 +532,6 @@ public final class TicketStaffGui implements Listener {
         }
         listPanel(p, "closed", filters, fi, page, rows, (f, pg) -> {
             openClosed(p, f, pg);
-        });
-    }
-
-    private void openStars(Player p, int filterIdx, int page) {
-        if (!guard(p)) {
-            return;
-        }
-        List<Filter> filters = withAdv(p, "stars", STAR_FILTERS);
-        int fi = Math.max(0, Math.min(filterIdx, filters.size() - 1));
-        String key = filters.get(fi).key();
-        Adv adv = advOf(p, "stars", key);
-        UUID me = p.getUniqueId();
-        Runnable self = () -> {
-            openStars(p, fi, page);
-        };
-        List<Row> rows = new ArrayList<>();
-        for (Tickets.StaffTicket v : tk().staffTickets(me)) {
-            if (v.status() != 2 || v.rating() <= 0) {
-                continue;
-            }
-            if (key.length() == 2 && key.charAt(0) == 'S' && v.rating() != key.charAt(1) - '0') {
-                continue;
-            }
-            if ("AUTO".equals(key) && !v.ratedAuto()) {
-                continue;
-            }
-            if ("ME".equals(key) && !v.repliers().contains(me)) {
-                continue;
-            }
-            if (adv != null && !matchesTicket(adv, v)) {
-                continue;
-            }
-            rows.add(ticketRow(p, v, self));
-        }
-        listPanel(p, "stars", filters, fi, page, rows, (f, pg) -> {
-            openStars(p, f, pg);
         });
     }
 
@@ -1081,6 +1018,11 @@ public final class TicketStaffGui implements Listener {
     }
 
     private void smallText(GuiTitle g, String raw, String font, int cx, int max, boolean upper) {
+        smallText(g, raw, font, cx, max, upper, GuiTitle.shadowCode(plugin));
+    }
+
+    /** Come sopra, con il colore dell'ombra (&#rrggbb): sui pulsanti colorati e' il bordo scuro del pulsante. */
+    private void smallText(GuiTitle g, String raw, String font, int cx, int max, boolean upper, String shadow) {
         String src = raw == null ? "" : upper ? raw.toUpperCase(Locale.ROOT) : raw;
         StringBuilder safe = new StringBuilder();
         for (char ch : src.toCharArray()) {
@@ -1097,7 +1039,7 @@ public final class TicketStaffGui implements Listener {
                 continue;
             }
             int wa = tinyAdvance(w);
-            g.at(st + off + 1 + L_IMG, GuiTitle.shadowCode(plugin) + letters(w, BAR_SHADOW), font, wa);
+            g.at(st + off + 1 + L_IMG, shadow + letters(w, BAR_SHADOW), font, wa);
             g.at(st + off + L_IMG, "&f" + letters(w, BAR_BASE), font, wa);
             off += wa + 4;
         }
