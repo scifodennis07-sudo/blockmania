@@ -76,6 +76,8 @@ public final class RulesGui implements Listener {
     /** Sfondo = U+E000 + colore (0..7). */
     private static final char RULE_BG_BASE = '';
     private static final int RULE_COLORS = 8;
+    /** Cella "?" (ancora nessun'altra regola): U+E008, advance 17 come gli sfondi, nessuna cifra. */
+    private static final char RULE_QMARK = '\ue008';
     /** Cifra d = U+E010 + d, punto = U+E01A. */
     private static final char RULE_DIGIT_BASE = '';
     private static final char RULE_DOT = '';
@@ -306,11 +308,35 @@ public final class RulesGui implements Listener {
         return out;
     }
 
+    /** Slot della cella "?": subito dopo l'ultima regola di un rango a riga non completa (solo senza filtro ne' ricerca). */
+    private List<Integer> qSlots(Session s, List<Placed> all) {
+        List<Integer> out = new ArrayList<>();
+        String q = s.staff == null ? null : searches.get(s.staff.getUniqueId());
+        if (s.filter != null || (q != null && !q.isBlank())) {
+            return out;
+        }
+        for (int i = 0; i < all.size(); i++) {
+            Placed pl = all.get(i);
+            if (pl.page() != s.page || pl.slot() % 9 >= 8) {
+                continue;
+            }
+            boolean last = i + 1 >= all.size()
+                    || !rankOf(all.get(i + 1).rule().code()).equals(rankOf(pl.rule().code()));
+            if (last) {
+                out.add(pl.slot() + 1);
+            }
+        }
+        return out;
+    }
+
     /** Chiave del titolo: le targhette fanno parte del titolo, quindi contano anche i codici in pagina. */
-    private static String key(Session s, int pages, List<Placed> all) {
+    private String key(Session s, int pages, List<Placed> all) {
         StringBuilder k = new StringBuilder(s.filter + ":" + s.page + "/" + pages);
         for (Placed p : pageRules(s, all)) {
             k.append('|').append(p.rule().code()).append('@').append(p.slot());
+        }
+        for (int qs : qSlots(s, all)) {
+            k.append("|?@").append(qs);
         }
         return k.toString();
     }
@@ -368,6 +394,12 @@ public final class RulesGui implements Listener {
 
     /** Sfondo + cifre di ogni regola della pagina, cella per cella (stessa x dei cubi noteblock di ItemsGui). */
     private void drawRuleTags(GuiTitle g, Session s, List<Placed> all, int img) {
+        for (int qs : qSlots(s, all)) {
+            int qrow = qs / 9;
+            if (qrow >= 1 && qrow <= 5) {
+                g.atComponent(RULE_CELL_X0 + RULE_CELL_STEP * (qs % 9) + img, ruleGlyph(RULE_QMARK, qrow), RULE_BG_ADV);
+            }
+        }
         for (Placed pl : pageRules(s, all)) {
             int slot = pl.slot();
             int row = slot / 9;
@@ -526,26 +558,9 @@ public final class RulesGui implements Listener {
             inv.setItem(pl.slot(), ruleItem(pl.rule()));
             s.bySlot.put(pl.slot(), pl.rule().code());
         }
-        // "?" subito dopo l'ultima regola di un rango, se la riga non e' completa (solo senza filtro ne' ricerca)
-        String q2 = searches.get(s.staff.getUniqueId());
-        if (s.filter == null && (q2 == null || q2.isBlank())) {
-            for (int i = 0; i < all.size(); i++) {
-                Placed pl = all.get(i);
-                if (pl.page() != s.page || pl.slot() % 9 >= 8) {
-                    continue;
-                }
-                boolean last = i + 1 >= all.size()
-                        || !rankOf(all.get(i + 1).rule().code()).equals(rankOf(pl.rule().code()));
-                if (last && inv.getItem(pl.slot() + 1) == null) {
-                    ItemStack q = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
-                    ItemMeta qm = q.getItemMeta();
-                    qm.displayName(plugin.text("&7?"));
-                    qm.lore(List.of(plugin.text("&7ancora nessun'altra regola")));
-                    LoreWrap.fix(qm);
-                    q.setItemMeta(qm);
-                    inv.setItem(pl.slot() + 1, q);   // non e' in bySlot: non cliccabile
-                }
-            }
+        // "?" (grafica nel titolo): item trasparente solo per la lore, non cliccabile (non e' in bySlot)
+        for (int qs : qSlots(s, all)) {
+            inv.setItem(qs, pane("&7?", List.of("&7ancora nessun'altra regola")));
         }
     }
 
