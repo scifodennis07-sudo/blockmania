@@ -1,5 +1,5 @@
 name: BlockMania
-version: 1.81.0
+version: 1.82.0
 main: it.blockmania.BlockMania
 api-version: '1.21'
 description: Oggetti speciali con modello custom
@@ -15,6 +15,10 @@ commands:
     description: Comandi dello staff di BlockMania
     usage: /<command> help | userprofile <nome>
     aliases: [am]
+  staffboard:
+    description: Bacheca dello staff (task, ticket, profili, regolamento, player online)
+    usage: /<command>
+    aliases: [sb]
   ticket:
     description: Apre i tuoi ticket (assistenza, bug, segnalazioni)
     usage: /<command>

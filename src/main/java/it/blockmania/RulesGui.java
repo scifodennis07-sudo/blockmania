@@ -14,6 +14,7 @@ import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -121,6 +122,8 @@ public final class RulesGui implements Listener {
     private final Map<UUID, Rules.Type> filters = new HashMap<>();
     /** Filtro avanzato (Q sul filtro): testo cercato in codice e titolo; si azzera a ogni nuova apertura della GUI. */
     private final Map<UUID, String> searches = new HashMap<>();
+    /** Aperta dalla STAFFBOARD: la X diventa "indietro" e torna li'. Tolto alla chiusura vera e al quit. */
+    private final Map<UUID, Runnable> boardBack = new HashMap<>();
     private final Set<UUID> switching = new HashSet<>();
     /** Dettaglio usato da questa lista (null = plugin.getRuleDetailGui()). */
     private RuleDetailGui detail;
@@ -163,10 +166,20 @@ public final class RulesGui implements Listener {
     //  API
     // ------------------------------------------------------------------
 
-    /** Apre la GUI sul filtro ricordato, pagina 1. */
+    /** Apre la GUI sul filtro ricordato, pagina 1 (da comando: la X chiude). */
     public void open(Player staff) {
+        open(staff, (Runnable) null);
+    }
+
+    /** Dalla STAFFBOARD: back = cosa fa la X ("indietro"); null = la X chiude. */
+    public void open(Player staff, Runnable back) {
         if (!authorize(staff, "see")) {
             return;
+        }
+        if (back == null) {
+            boardBack.remove(staff.getUniqueId());
+        } else {
+            boardBack.put(staff.getUniqueId(), back);
         }
         open(staff, filters.get(staff.getUniqueId()), 0);
     }
@@ -432,8 +445,9 @@ public final class RulesGui implements Listener {
         inv.clear();
         s.bySlot.clear();
         int pages = pageCount(all.size());
+        boolean board = boardBack.containsKey(s.staff.getUniqueId());
         for (int slot : SLOTS_X) {
-            inv.setItem(slot, pane("&cchiudi", List.of()));
+            inv.setItem(slot, pane(board ? "&cindietro" : "&cchiudi", List.of()));
         }
         // stesso stile dei filtri dei ticket: opzioni con » verde sulla corrente
         List<String> blue = new ArrayList<>();
@@ -672,7 +686,16 @@ public final class RulesGui implements Listener {
             if (slot == x) {
                 plugin.guiClick(p);
                 sessions.remove(p.getUniqueId());
-                p.closeInventory();
+                Runnable back = boardBack.get(p.getUniqueId());
+                if (back != null) {
+                    Bukkit.getScheduler().runTask(plugin, () -> {
+                        if (p.isOnline()) {
+                            back.run();
+                        }
+                    });
+                } else {
+                    p.closeInventory();
+                }
                 return;
             }
         }
@@ -774,12 +797,19 @@ public final class RulesGui implements Listener {
         }
         // la ricerca vale finche' lo staffer resta nelle GUI delle regole (lista, dettaglio, popup, incudine): si toglie
         // solo quando, dopo una chiusura che non apre un'altra GUI, non ha piu' niente aperto
-        if (searches.containsKey(id) && event.getReason() != InventoryCloseEvent.Reason.OPEN_NEW && plugin.isEnabled()) {
+        if ((searches.containsKey(id) || boardBack.containsKey(id)) && event.getReason() != InventoryCloseEvent.Reason.OPEN_NEW
+                && plugin.isEnabled()) {
             Bukkit.getScheduler().runTask(plugin, () -> {
                 if (!p.isOnline() || p.getOpenInventory().getTopInventory().getType() == org.bukkit.event.inventory.InventoryType.CRAFTING) {
                     searches.remove(id);
+                    boardBack.remove(id);   // chiusura vera: il "indietro" alla staffboard non vale piu'
                 }
             });
         }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        boardBack.remove(event.getPlayer().getUniqueId());
     }
 }

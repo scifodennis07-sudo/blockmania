@@ -71,6 +71,7 @@ public final class BlockMania extends JavaPlugin {
     private PlayerIds playerIds;
     private RoleGui roleGui;
     private TaskGui taskGui;
+    private StaffBoard staffBoard;
     private TicketStaffGui ticketStaffGui;
     private Tutorial tutorial;
     private final BarStack bars = new BarStack();
@@ -263,6 +264,17 @@ public final class BlockMania extends JavaPlugin {
         // sezione TICKET dello staff (/adminmania ticket): dopo profileUi e taskGui
         ticketStaffGui = new TicketStaffGui(this);
         getServer().getPluginManager().registerEvents(ticketStaffGui, this);
+        // STAFFBOARD (/staffboard, /sb, /adminmania staffboard): dopo tutte le GUI che apre
+        staffBoard = new StaffBoard(this);
+        getServer().getPluginManager().registerEvents(staffBoard, this);
+        staffBoard.start();
+        PluginCommand boardCommand = getCommand("staffboard");
+        if (boardCommand != null) {
+            boardCommand.setExecutor((sender, cmd, label, args) -> {
+                staffBoard.command(sender);
+                return true;
+            });
+        }
         shops.start();
         getServer().getScheduler().runTaskTimer(this, () -> blocks.saveIfDirtyAsync(), 1200L, 1200L);
 
@@ -510,6 +522,9 @@ public final class BlockMania extends JavaPlugin {
         if (userProfile != null) {
             userProfile.stop();
         }
+        if (staffBoard != null) {
+            staffBoard.stop();
+        }
         if (staffProfile != null) {
             staffProfile.stop();
         }
@@ -726,6 +741,10 @@ public final class BlockMania extends JavaPlugin {
 
     public TaskGui getTaskGui() {
         return taskGui;
+    }
+
+    public StaffBoard getStaffBoard() {
+        return staffBoard;
     }
 
     public UserProfileGui getUserProfile() {

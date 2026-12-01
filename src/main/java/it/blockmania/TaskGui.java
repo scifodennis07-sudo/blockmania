@@ -235,6 +235,8 @@ public final class TaskGui implements Listener {
     private final Map<UUID, Draft> drafts = new HashMap<>();
     /** Filtri avanzati per player e per lista ("list", "trash", "log", "done"), in ordine di creazione. */
     private final Map<UUID, Map<String, List<Adv>>> advFilters = new HashMap<>();
+    /** Aperta dalla STAFFBOARD: la X della schermata task diventa "indietro". Tolto alla chiusura vera e al quit. */
+    private final Map<UUID, Runnable> boardBack = new HashMap<>();
 
     public TaskGui(BlockMania plugin) {
         this.plugin = plugin;
@@ -284,6 +286,44 @@ public final class TaskGui implements Listener {
     //  Schermata principale
     // ------------------------------------------------------------------
 
+    /** Da comando (back null: la X chiude) o dalla STAFFBOARD (back = cosa fa la X, "indietro"). */
+    public void open(Player p, Runnable back) {
+        if (back == null) {
+            boardBack.remove(p.getUniqueId());
+        } else {
+            boardBack.put(p.getUniqueId(), back);
+        }
+        open(p);
+    }
+
+    /**
+     * STAFFBOARD (click destro su TASK, cella incarico): incarico in corso = la sua cartella (custom: popup FATTO / CONTINUA /
+     * DISDICI); altrimenti la lista sul filtro "Da fare" (ordini prendibili). back = la X della schermata task.
+     */
+    public void openCharge(Player p, Runnable back) {
+        if (back == null) {
+            boardBack.remove(p.getUniqueId());
+        } else {
+            boardBack.put(p.getUniqueId(), back);
+        }
+        if (!guard(p)) {
+            return;
+        }
+        StaffTasks.Charge c = tasks().chargeOf(p.getUniqueId());
+        if (c == null) {
+            openList(p, 1, 0);   // LIST_FILTERS[1] = "Da fare"
+        } else if (customCharge(p) != null) {
+            customPopup(p, bg(), () -> {
+                open(p);
+            });
+        } else {
+            viewTask(p, c.taskId(), 0, () -> {
+                open(p);
+            });
+        }
+    }
+
+    /** Schermata task (anche come ritorno dai pannelli: il "back" della staffboard resta). */
     public void open(Player p) {
         if (!guard(p)) {
             return;
@@ -326,9 +366,14 @@ public final class TaskGui implements Listener {
         boolean create = t.canCreate(p);
         StaffTasks.Charge ch = t.chargeOf(me);
 
-        put(h, S_CLOSE, pane("&cchiudi", List.of()), () -> {
-            p.closeInventory();
-        });
+        Runnable board = boardBack.get(me);
+        if (board != null) {
+            put(h, S_CLOSE, pane("&cindietro", List.of()), board);
+        } else {
+            put(h, S_CLOSE, pane("&cchiudi", List.of()), () -> {
+                p.closeInventory();
+            });
+        }
         put(h, S_PREV, pane("&8pagina precedente", List.of()), null);
         put(h, S_NEXT, pane("&8pagina successiva", List.of()), null);
         List<String> barLore = new ArrayList<>();
@@ -2377,6 +2422,7 @@ public final class TaskGui implements Listener {
         }
         if (event.getReason() != InventoryCloseEvent.Reason.OPEN_NEW) {
             advFilters.remove(event.getPlayer().getUniqueId());
+            boardBack.remove(event.getPlayer().getUniqueId());
         }
     }
 
@@ -2384,5 +2430,6 @@ public final class TaskGui implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         drafts.remove(event.getPlayer().getUniqueId());
         advFilters.remove(event.getPlayer().getUniqueId());
+        boardBack.remove(event.getPlayer().getUniqueId());
     }
 }

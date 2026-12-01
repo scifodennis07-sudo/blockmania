@@ -217,12 +217,21 @@ public final class TicketStaffGui implements Listener {
 
     /** /adminmania ticket aperti|miei|chiusi: schermata principale con sopra la lista della sezione. */
     public void openSection(Player p, String section) {
+        openSection(p, section, null);
+    }
+
+    /** Come sopra, dalla STAFFBOARD: back = cosa fa la X della schermata TICKET ("indietro"); null = la X chiude. */
+    public void openSection(Player p, String section, Runnable back) {
         if (!guard(p)) {
             return;
         }
         UUID id = p.getUniqueId();
         advFilters.remove(id);
-        boardBack.remove(id);
+        if (back == null) {
+            boardBack.remove(id);
+        } else {
+            boardBack.put(id, back);
+        }
         tk().markStaffSeen(p);
         // la lista si disegna gia' sopra la schermata TICKET scurita; la X della lista riporta alla schermata
         switch (section) {
