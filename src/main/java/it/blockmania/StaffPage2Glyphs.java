@@ -36,7 +36,7 @@ public final class StaffPage2Glyphs {
         return ROLE_REAL;
     }
 
-    /** orderIndex = StaffRoles.ORDER.indexOf(id) (0..10). */
+    /** orderIndex = StaffRoles.barIndex(id) (0..10). */
     public static Glyph role(int orderIndex) {
         if (orderIndex < 0 || orderIndex > 10) throw new IllegalArgumentException("ruolo staff fuori range: " + orderIndex);
         return new Glyph(roleChar(orderIndex), ROLE_FONT, ROLE_REAL);

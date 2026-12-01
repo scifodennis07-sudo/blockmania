@@ -565,11 +565,11 @@ public final class StaffBoard implements Listener {
         hl.add("&esinistro profilo &8| &edestro grado e disciplina");
         Runnable myProfile = () -> {
             markSeen(p, seenDisc);
-            plugin.getStaffProfile().open(p, me, 0, backTo(p, pg));
+            plugin.getStaffProfile().open(p, me, 1, backTo(p, pg));
         };
         Runnable myDisc = () -> {
             markSeen(p, seenDisc);
-            plugin.getStaffProfile().open(p, me, 1, backTo(p, pg));
+            plugin.getStaffProfile().open(p, me, 0, backTo(p, pg));
         };
         h.inventory.setItem(S_HEAD, Heads.head2d(me, true, plugin.text("&f" + p.getName()), lore(hl)));
         h.actions.put(S_HEAD, myProfile);
@@ -1390,12 +1390,12 @@ public final class StaffBoard implements Listener {
                 : staffish ? "&esinistro profilo &8| &edestro staffprofile" : "&esinistro profilo");
         ItemStack item = Heads.head2d(id, false, plugin.text((online ? "&a" : "&7") + name), lore(l));
         Runnable left = staffFirst ? () -> {
-            plugin.getStaffProfile().open(p, id, 0, self);
+            plugin.getStaffProfile().open(p, id, 1, self);
         } : () -> {
             plugin.getUserProfile().open(p, id, self);
         };
         Runnable right = staffFirst ? () -> {
-            plugin.getStaffProfile().open(p, id, 1, self);
+            plugin.getStaffProfile().open(p, id, 0, self);
         } : staffish ? () -> {
             plugin.getStaffProfile().open(p, id, 0, self);
         } : null;
@@ -1864,9 +1864,9 @@ public final class StaffBoard implements Listener {
         l.add("&esinistro staffprofile &8| &edestro grado e disciplina");
         ItemStack item = Heads.head2d(id, false, plugin.text((online ? "&a" : "&7") + UserProfilePowers.nameOf(id)), lore(l));
         return new Entry(item, () -> {
-            plugin.getStaffProfile().open(p, id, 0, self);
-        }, () -> {
             plugin.getStaffProfile().open(p, id, 1, self);
+        }, () -> {
+            plugin.getStaffProfile().open(p, id, 0, self);
         }, id);
     }
 

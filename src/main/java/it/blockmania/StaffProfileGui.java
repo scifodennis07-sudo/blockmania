@@ -126,6 +126,19 @@ public final class StaffProfileGui implements Listener {
 
     // pagina 2: barra ruolo (riga 3, colonne 0..5), pezzetti ruoli aggiuntivi (riga 4, colonne 0..5), pannello icone 3x2
     private static final int PAGES = 2;
+    /** Pagine (indice): 0 = grado/pex/warn (si apre su questa), 1 = statistiche (stelle, info, carriera, conteggi). */
+    private static final int PG_ROLE = 0;
+    private static final int PG_STATS = 1;
+    // sesta riga (pagina grado): 4 tacche warn separate, stato staff, tasto profilo utente (pagina grado e statistiche)
+    private static final int[] S_WARNBAR = {45, 46, 47, 48};
+    private static final int[] S_STATUS = {50, 51};
+    private static final int[] S_USER = {53};
+    /**
+     * DA COLLEGARE (Davide, ONDATA2_davide.md): quando le tacche warn e lo stato sono disegnati nel titolo, mettere true:
+     * gli slot diventano invisibili (solo tooltip) invece dei pannelli colorati di ripiego.
+     */
+    private static final boolean WARN_GLYPHS = false;
+    private static final long DAY_MS = 24L * 3600_000L;
     private static final int[] S_ROLE = {27, 28, 29, 30, 31, 32};
     private static final int[] S_SUB = {36, 37, 38, 39, 40, 41};
     private static final int[] S_DEPEX = {33};
@@ -152,6 +165,7 @@ public final class StaffProfileGui implements Listener {
         private final int page;
         private String sig = "";
         private boolean board;   // aperto dalla staffboard: la X e' "indietro"
+        private boolean admin;   // chi guarda e' admin o piu': Q sulla testa = cambio nick
         private final Map<Integer, String> actions = new HashMap<>();
 
         Holder(UUID target, int page) {
@@ -235,25 +249,25 @@ public final class StaffProfileGui implements Listener {
         if (!authorize(staff, target)) {
             return;
         }
-        if (!isStaff(target)) {
-            GuiMsg.send(plugin, staff, "&c" + nameOf(target) + " non e' uno staffer.");
+        if (!everStaff(target)) {
+            GuiMsg.send(plugin, staff, "&c" + nameOf(target) + " non e' mai stato staffer.");
             return;
         }
         Heads.whenReady(target, () -> refresh(target));
-        Holder h = build(target, Math.max(0, Math.min(PAGES - 1, page)), boardBack.containsKey(staff.getUniqueId()));
+        Holder h = build(staff, target, Math.max(0, Math.min(PAGES - 1, page)), boardBack.containsKey(staff.getUniqueId()));
         staff.openInventory(h.inventory);
     }
 
     /**
-     * Sfondo dello staffprofile per i popup (da scurire come UserProfileGui.drawDimmedBackground):
+     * Sfondo dello staffprofile per i popup (da scurire come UserProfileGui.drawDimmedBackground), pagina statistiche:
      * immagine, testa e barre con avanzamento reale 186. Non scurisce.
      */
     public void drawDimmedBackground(GuiTitle g, UUID target) {
-        drawDimmedBackground(g, target, 0);
+        drawDimmedBackground(g, target, PG_STATS);
     }
 
     /**
-     * Come sopra, per la pagina indicata (0 = pagina 1, 1 = pagina 2), con il titolo "STAFF nome" nella barra in alto
+     * Come sopra, per la pagina indicata (0 = grado/pex, 1 = statistiche), con il titolo "STAFF nome" nella barra in alto
      * (lo scurisce il popup insieme al resto: i popup non scrivono un loro titolo).
      */
     public void drawDimmedBackground(GuiTitle g, UUID target, int page) {
@@ -291,6 +305,17 @@ public final class StaffProfileGui implements Listener {
             return p.isOp();
         }
         return a.authorize(p, "profile", "see", target, 0);
+    }
+
+    /** Vero se il player e' o e' mai stato staff (anche depexato): solo lui ha lo staffprofile. */
+    private boolean everStaff(UUID id) {
+        StaffDiscipline disc = plugin.getStaffDiscipline();
+        return disc != null ? disc.everStaff(id) : isStaff(id);
+    }
+
+    /** Admin o piu' (OP incluso): puo' cambiare il nick. */
+    private boolean isAdminPlus(Player p) {
+        return p != null && !StaffDiscipline.suspendedStaff(plugin, p) && (p.isOp() || p.hasPermission("blockmania.role.admin"));
     }
 
     /** Vero se il player ha un grado staff (ruolo salvato, ruolo speciale, OP o permesso di ruolo). */
@@ -375,9 +400,11 @@ public final class StaffProfileGui implements Listener {
         StaffStats.Ratings r = d.ratings();
         String base = fill(r.avg30(), BAR30_N) + "/" + fill(r.avg7(), BAR7_N) + "/" + fill(r.avgAll(), BARALL_N)
                 + "/" + valText(r.avg30()) + "/" + valText(r.avg7()) + "/" + valText(r.avgAll());
-        if (page == 1) {
-            // pagina 2: nel titolo ci sono anche la barra del grado e i pezzetti dei ruoli aggiuntivi
-            base += "/r" + roleIndex(target) + "/" + String.join(",", subsOf(target));
+        if (page == PG_ROLE) {
+            // pagina grado: nel titolo ci sono anche la barra del grado, i pezzetti dei ruoli aggiuntivi, le tacche warn e lo stato
+            StaffDiscipline disc = plugin.getStaffDiscipline();
+            base += "/r" + roleIndex(target) + "/" + String.join(",", subsOf(target))
+                    + "/w" + (disc == null ? 0 : disc.warnCount(target)) + "/" + (disc == null ? "" : disc.statusOf(target) + disc.repexCount(target));
         }
         return base;
     }
@@ -403,10 +430,10 @@ public final class StaffProfileGui implements Listener {
         StaffRoles roles = plugin.getStaffRoles();
         String r = roles == null ? null : roles.roleOf(target);
         if (r != null) {
-            return StaffRoles.ORDER.indexOf(r);
+            return StaffRoles.barIndex(r);
         }
         List<String> subs = subsOf(target);
-        return subs.isEmpty() ? -1 : StaffRoles.ORDER.indexOf(subs.get(0));
+        return subs.isEmpty() ? -1 : StaffRoles.barIndex(subs.get(0));
     }
 
     // ------------------------------------------------------------------
@@ -523,8 +550,8 @@ public final class StaffProfileGui implements Listener {
     private void scene(GuiTitle g, UUID target, Data d, int page, boolean real) {
         final int shift = real ? IMG_REAL - IMG_ADV : 0;
         final int ox = IMG + shift;
-        if (page == 1) {
-            // sfondo pagina 2: stesso schema della pagina 1 (a -15, avanzamento reale o dichiarato = reale - 7)
+        if (page == PG_ROLE) {
+            // sfondo pagina grado: stesso schema della pagina statistiche (a -15, avanzamento reale o dichiarato = reale - 7)
             g.at(-15, "&f" + StaffPage2Glyphs.BG, StaffPage2Glyphs.BG_FONT, real ? StaffPage2Glyphs.BG_REAL : StaffPage2Glyphs.BG_REAL - 7);
         } else {
             g.at(-15, "&f" + IMAGE, FONT, real ? IMG_REAL : IMG_ADV);
@@ -537,8 +564,9 @@ public final class StaffProfileGui implements Listener {
         drawMini(g, valText(r.avg30()), VAL30_X, VAL30_Y, ox);
         drawMini(g, valText(r.avg7()), VAL7_X, VAL7_Y, ox);
         drawMini(g, valText(r.avgAll()), VALALL_X, VALALL_Y, ox);
-        if (page == 1) {
+        if (page == PG_ROLE) {
             drawRoleAndSubs(g, target, real);
+            drawWarnAndStatus(g, target, real);
         }
         var num = page == 1 ? StaffPage2Glyphs.PAGE_2_2 : StaffPage2Glyphs.PAGE_1_2;
         overlay(g, num.ch(), num.font(), num.real(), real);
@@ -560,7 +588,19 @@ public final class StaffProfileGui implements Listener {
         }
     }
 
-    /** Pagina 2: barra del grado (glifo colorato del ruolo) e pezzetti dei ruoli aggiuntivi (0 = nessuno, 1 intero, 2 meta', 3 terzi). */
+    /**
+     * Sesta riga della pagina grado: 4 tacche warn separate e stato staff.
+     * DA COLLEGARE: i glifi di Davide (ONDATA2_davide.md) non ci sono ancora; finche' WARN_GLYPHS e' false le tacche e lo stato
+     * sono item colorati negli slot S_WARNBAR / S_STATUS (fillWarnRow) e il titolo non disegna niente qui.
+     */
+    private void drawWarnAndStatus(GuiTitle g, UUID target, boolean real) {
+        if (!WARN_GLYPHS) {
+            return;
+        }
+        // qui: overlay(g, glifo, font, avanzamento, real) per warnCount(target) tacche accese e per statusOf(target)
+    }
+
+    /** Pagina grado: barra del grado (glifo colorato del ruolo) e pezzetti dei ruoli aggiuntivi (0 = nessuno, 1 intero, 2 meta', 3 terzi). */
     private void drawRoleAndSubs(GuiTitle g, UUID target, boolean real) {
         int ri = roleIndex(target);
         if (ri >= 0) {
@@ -597,10 +637,11 @@ public final class StaffProfileGui implements Listener {
     //  Costruzione e aggiornamento
     // ------------------------------------------------------------------
 
-    private Holder build(UUID target, int page, boolean board) {
+    private Holder build(Player viewer, UUID target, int page, boolean board) {
         Data d = data(target);
         Holder h = new Holder(target, page);
         h.board = board;
+        h.admin = isAdminPlus(viewer);
         h.sig = sig(target, d, page);
         h.inventory = Bukkit.createInventory(h, SIZE, title(target, d, page));
         fill(h, target, d);
@@ -611,8 +652,9 @@ public final class StaffProfileGui implements Listener {
         Data d = data(h.target);
         String sg = sig(h.target, d, h.page);
         if (!sg.equals(h.sig)) {
-            p.openInventory(build(h.target, h.page, h.board).inventory);   // il titolo (barre, numeri, testa) cambia: inventario nuovo
+            p.openInventory(build(p, h.target, h.page, h.board).inventory);   // il titolo (barre, numeri, testa) cambia: inventario nuovo
         } else {
+            h.admin = isAdminPlus(p);
             fill(h, h.target, d);   // solo lore: si aggiorna al volo senza richiudere
         }
     }
@@ -644,26 +686,30 @@ public final class StaffProfileGui implements Listener {
         setAll(h, S_NEXT, pane(hasNext ? "&epagina successiva" : "&8pagina successiva", List.of("&7pagina: &f" + (h.page + 1) + "&8/&f" + PAGES)),
                 hasNext ? "pg:next" : null);
         // riquadro testa: slot 9 = testa 2D grande (sborda su 10/18/19), gli altri pane invisibili con lo stesso nome/lore
-        ItemStack headPane = headItem(target, d);
-        set(h, S_HEAD[0], Heads.head2dLike(target, true, headPane), null);
+        ItemStack headPane = headItem(target, d, h.admin);
+        String headAction = h.admin ? "nick" : null;   // Q sulla testa = cambio nick (solo admin in su)
+        set(h, S_HEAD[0], Heads.head2dLike(target, true, headPane), headAction);
         for (int i = 1; i < S_HEAD.length; i++) {
-            set(h, S_HEAD[i], headPane, null);
+            set(h, S_HEAD[i], headPane, headAction);
         }
+        setAll(h, S_USER, Heads.head2d(target, false, plugin.text("&bprofilo utente"), List.of(
+                plugin.text("&7profilo di: &f" + nameOf(target)), plugin.color(" "), plugin.text("&eclicca per aprire"))), "user");
         StaffStats.Ratings r0 = d.ratings();
-        setAll(h, S_STAR30, starItem("ultimi 30 giorni", r0.avg30(), r0.n30()), null);
-        setAll(h, S_STAR7, starItem("ultimi 7 giorni", r0.avg7(), r0.n7()), null);
-        setAll(h, S_STARALL, starItem("generale", r0.avgAll(), r0.nAll()), null);
-        if (h.page == 1) {
+        setAll(h, S_STAR30, starItem("ultimi 30 giorni", r0.avg30(), r0.n30()), "rev:30");
+        setAll(h, S_STAR7, starItem("ultimi 7 giorni", r0.avg7(), r0.n7()), "rev:7");
+        setAll(h, S_STARALL, starItem("generale", r0.avgAll(), r0.nAll()), "rev:0");
+        if (h.page == PG_ROLE) {
             fillPage2(h, target, d);
             return;
         }
         setAll(h, S_INFO, pane("&6informazioni", List.of(
-                "&7pagina: &f1&8/&f" + PAGES,
+                "&7pagina: &f2&8/&f" + PAGES,
                 "&7stelle: &fvoti dei ticket",
-                "&7pagina 2: &fgrado, warn, tutor")), null);
+                "&7pagina 1: &fgrado, warn, tutor")), null);
 
-        setAll(h, S_CLOCK, infoItem(d.info()), null);
-        setAll(h, S_CAREER, careerItem(d.careerKinds()), "career");
+        // INFO STAFFER apre la carriera (pex, cambi di grado, storico); CARRIERA STAFF (task) apre le task dello staffer
+        setAll(h, S_CLOCK, infoItem(d.info(), d.careerKinds()), "career");
+        setAll(h, S_CAREER, tasksItem(target), "tasks");
         setAll(h, S_TICKET, catItem(StaffStats.Cat.TICKET, d, "&b"), "cat:TICKET");
         setAll(h, S_VOICE, catItem(StaffStats.Cat.VOICE, d, "&9"), "cat:VOICE");
         setAll(h, S_MUTE, catItem(StaffStats.Cat.MUTE, d, "&6"), "cat:MUTE");
@@ -697,7 +743,7 @@ public final class StaffProfileGui implements Listener {
         return stack;
     }
 
-    private ItemStack headItem(UUID target, Data d) {
+    private ItemStack headItem(UUID target, Data d, boolean admin) {
         boolean online = Bukkit.getPlayer(target) != null;
         List<String> lore = new ArrayList<>();
         if (plugin.getPlayerIds() != null) {
@@ -710,10 +756,14 @@ public final class StaffProfileGui implements Listener {
         lore.add("&7stato: " + (online ? "&aonline" : "&8offline"));
         String role = d.info().role();
         lore.add("&7grado: &f" + (role == null || role.isEmpty() ? "nessuno" : role));
+        if (admin) {
+            lore.add("");
+            lore.add("&eQ per cambiare nick");
+        }
         return pane("&f" + nameOf(target), lore);
     }
 
-    private ItemStack infoItem(StaffStats.Info i) {
+    private ItemStack infoItem(StaffStats.Info i, int[] k) {
         List<String> lore = new ArrayList<>();
         lore.add("&7primo accesso: &f" + (i.firstJoin() > 0 ? date(i.firstJoin()) : "n/d"));
         lore.add("&7playtime: &f" + (i.playMs() < 0 ? "n/d" : minutes(i.playMs() / 60000L)));
@@ -723,15 +773,47 @@ public final class StaffProfileGui implements Listener {
             lore.add("&7staffer da: &8mai");
         }
         lore.add("&7grado: &f" + (i.role() == null || i.role().isEmpty() ? "nessuno" : i.role()));
+        lore.add("&7pex: &f" + k[0] + " &8| &7cambi ruolo: &f" + k[1]);
+        lore.add("&7depex: &f" + k[2] + " &8| &7ripex: &f" + k[3]);
+        lore.add("");
+        lore.add("&eclicca per aprire");
         return pane("&binfo staffer", lore);
     }
 
-    private ItemStack careerItem(int[] k) {
+    /** Task dello staffer dal resoconto delle task: completate, prese in carico, annullate. */
+    private List<StaffTasks.LogEntry> taskLog(UUID target) {
+        List<StaffTasks.LogEntry> out = new ArrayList<>();
+        StaffTasks tasks = plugin.getStaffTasks();
+        if (tasks == null || target == null) {
+            return out;
+        }
+        for (StaffTasks.LogEntry e : tasks.log(null)) {
+            if (target.equals(e.by()) && TASK_EVENTS.contains(e.event())) {
+                out.add(e);
+            }
+        }
+        return out;
+    }
+
+    private static final List<String> TASK_EVENTS = List.of("PRESA", "AZIONE", "COMPLETATA", "ANNULLATA", "TOLTO");
+
+    private ItemStack tasksItem(UUID target) {
+        int done = 0;
+        int taken = 0;
+        int cancelled = 0;
+        for (StaffTasks.LogEntry e : taskLog(target)) {
+            switch (e.event()) {
+                case "COMPLETATA" -> done++;
+                case "PRESA" -> taken++;
+                case "ANNULLATA" -> cancelled++;
+                default -> {
+                }
+            }
+        }
         List<String> lore = new ArrayList<>();
-        lore.add("&7pex: &f" + k[0]);
-        lore.add("&7cambi ruolo: &f" + k[1]);
-        lore.add("&7depex: &f" + k[2]);
-        lore.add("&7ripex: &f" + k[3]);
+        lore.add("&7completate: &f" + done);
+        lore.add("&7prese in carico: &f" + taken);
+        lore.add("&7annullate: &f" + cancelled);
         lore.add("");
         lore.add("&eclicca per aprire");
         return pane("&6carriera staff", lore);
@@ -892,7 +974,11 @@ public final class StaffProfileGui implements Listener {
         plugin.guiClick(p);
         final UUID target = h.target;
         final boolean right = event.isRightClick();
+        final boolean drop = event.getClick() == ClickType.DROP || event.getClick() == ClickType.CONTROL_DROP;
         final int page = h.page;
+        if (drop != action.equals("nick")) {
+            return;   // Q serve solo per il cambio nick (testa); il cambio nick risponde solo a Q
+        }
         // tutto al tick dopo: aprire o chiudere inventari dentro l'evento click lascia la gui in stato incerto
         Bukkit.getScheduler().runTask(plugin, () -> {
             handle(p, target, action, right, page);
@@ -929,6 +1015,17 @@ public final class StaffProfileGui implements Listener {
             openPromote(p, target);
         } else if (action.equals("career")) {
             openCareer(p, target);
+        } else if (action.equals("tasks")) {
+            openTasks(p, target, page);
+        } else if (action.startsWith("rev:")) {
+            openReviews(p, target, Integer.parseInt(action.substring(4)), page, 0);
+        } else if (action.equals("user")) {
+            // torna al PROFILO UTENTE di questo player (anche se offline); la X del profilo riporta qui
+            plugin.getUserProfile().open(p, target, () -> open(p, target, page));
+        } else if (action.equals("nick")) {
+            if (isAdminPlus(p)) {
+                NickChange.begin(plugin, p, target, () -> open(p, target, page));
+            }
         } else if (action.startsWith("cat:")) {
             openCategory(p, target, StaffStats.Cat.valueOf(action.substring(4)));
         }
@@ -954,7 +1051,7 @@ public final class StaffProfileGui implements Listener {
                     drawDimmedBackground(g, target);
                 },
                 () -> {
-                    open(p, target);
+                    open(p, target, PG_STATS);
                 });
     }
 
@@ -1021,8 +1118,123 @@ public final class StaffProfileGui implements Listener {
                     drawDimmedBackground(g, target);
                 },
                 () -> {
-                    open(p, target);
+                    open(p, target, PG_STATS);
                 });
+    }
+
+    /** Popup task dello staffer: filtri tutte / completate / in carico / annullate (sinistro su, destro giu, Q cerca). */
+    private void openTasks(Player p, UUID target, int fromPage) {
+        List<ProfileLists.Filter> filters = List.of(
+                new ProfileLists.Filter("Completate", "COMPLETATA"),
+                new ProfileLists.Filter("In carico", "PRESA"),
+                new ProfileLists.Filter("Annullate", "ANNULLATA"));
+        plugin.getProfileLists().open(p, "task di " + nameOf(target), filters,
+                key -> taskRows(target, key),
+                g -> {
+                    drawDimmedBackground(g, target, fromPage);
+                },
+                () -> {
+                    open(p, target, fromPage);
+                });
+    }
+
+    private List<ProfileLists.Row> taskRows(UUID target, String key) {
+        List<ProfileLists.Row> out = new ArrayList<>();
+        for (StaffTasks.LogEntry e : taskLog(target)) {
+            if (key != null && !key.isEmpty() && !key.equals(e.event())) {
+                continue;
+            }
+            String color;
+            String label;
+            switch (e.event()) {
+                case "COMPLETATA" -> {
+                    color = "&a";
+                    label = "completata";
+                }
+                case "PRESA" -> {
+                    color = "&e";
+                    label = "presa in carico";
+                }
+                case "ANNULLATA", "TOLTO" -> {
+                    color = "&c";
+                    label = "annullata";
+                }
+                default -> {
+                    color = "&b";
+                    label = "azione eseguita";
+                }
+            }
+            List<String> lore = new ArrayList<>();
+            lore.add("&7task: &f#" + clean(e.taskId()) + (e.orderId() == null ? "" : " &8(ordine " + clean(e.orderId()) + ")"));
+            lore.add("&7quando: &f" + date(e.ts()));
+            if (e.detail() != null && !e.detail().isBlank()) {
+                for (String line : wrap(clean(e.detail()), LoreWrap.LIMIT)) {
+                    lore.add("&f" + line);
+                }
+            }
+            out.add(row(color + label + " &7- &f#" + clean(e.taskId()), lore, "other"));
+        }
+        return out;
+    }
+
+    /** Popup recensioni ricevute nel periodo (days 7 o 30, 0 = tutte), dalla piu' recente; click su una voce = apre il ticket. */
+    private void openReviews(Player p, UUID target, int days, int fromPage, int page) {
+        Tickets tk = plugin.getTickets();
+        long now = System.currentTimeMillis();
+        List<Tickets.StaffView> list = new ArrayList<>();
+        if (tk != null) {
+            for (Tickets.StaffView v : tk.ticketsRepliedBy(target)) {
+                if (v.open() || v.rating() <= 0) {
+                    continue;
+                }
+                if (days > 0 && now - reviewTs(v) > days * DAY_MS) {
+                    continue;
+                }
+                list.add(v);
+            }
+        }
+        list.sort((a, b) -> Long.compare(reviewTs(b), reviewTs(a)));
+        double sum = 0;
+        List<PRow> rows = new ArrayList<>();
+        for (Tickets.StaffView v : list) {
+            sum += v.rating();
+            List<String> lore = new ArrayList<>();
+            lore.add("&7ticket di: &f" + (v.ownerName() == null || v.ownerName().isEmpty() ? "?" : clean(v.ownerName())));
+            lore.add("&7voto: &f" + v.rating() + "&8/&f5" + (v.ratedAuto() ? " &8(automatico)" : ""));
+            lore.add("&7chiuso il: &f" + date(reviewTs(v)));
+            lore.add("");
+            lore.add("&eclicca per aprire il ticket");
+            rows.add(new PRow(pane("&e" + v.rating() + "/5 &7- ticket #" + v.id(), lore), ProfileLists.iconIndex("ticket"), null,
+                    String.valueOf(v.id())));
+        }
+        String period = days == 7 ? "ultimi 7 giorni" : days == 30 ? "ultimi 30 giorni" : "generale";
+        Popup s = new Popup();
+        s.staff = p;
+        s.title = "recensioni di " + nameOf(target);
+        s.bar = period;
+        s.rows = rows;
+        s.reset = false;
+        s.buttonName = "&erecensioni";
+        s.buttonLore = List.of("&7periodo: &f" + period, "&7ticket valutati: &f" + list.size(),
+                "&7media: " + (list.isEmpty() ? "&8nessuna" : "&f" + valText(sum / list.size()) + "&8/&f5"));
+        s.background = g -> drawDimmedBackground(g, target, fromPage);
+        s.onBack = () -> open(p, target, fromPage);
+        s.onButton = null;
+        s.onRow = (key, click, pg) -> {
+            if (click == ClickType.LEFT || click == ClickType.RIGHT || click == ClickType.SHIFT_LEFT || click == ClickType.SHIFT_RIGHT) {
+                Tickets t = plugin.getTickets();
+                if (t == null || !t.staffAccess(p)) {
+                    deny(p, "non hai accesso ai ticket.");
+                    return;
+                }
+                t.openChatFrom(p, Integer.parseInt(key), () -> openReviews(p, target, days, fromPage, pg));
+            }
+        };
+        showPopup(s, page);
+    }
+
+    private static long reviewTs(Tickets.StaffView v) {
+        return v.closedAt() > 0 ? v.closedAt() : v.created();
     }
 
     private List<ProfileLists.Row> careerRows(UUID target, String key) {
@@ -1102,7 +1314,7 @@ public final class StaffProfileGui implements Listener {
 
     private void fillPage2(Holder h, UUID target, Data d) {
         setAll(h, S_INFO, pane("&6informazioni", List.of(
-                "&7pagina: &f2&8/&f" + PAGES,
+                "&7pagina: &f1&8/&f" + PAGES,
                 "&7barra: &fgrado staff",
                 "&7pezzetti: &fruoli aggiuntivi")), null);
 
@@ -1135,6 +1347,8 @@ public final class StaffProfileGui implements Listener {
                 set(h, S_SUB[i], pane("&b" + roleLabel(id), List.of("&7ruoli aggiuntivi: &f" + subsText(subs))), null);
             }
         }
+
+        fillWarnRow(h, target);
 
         int nWarn = disc == null ? 0 : disc.entries(target, StaffDiscipline.Kind.WARN).size();
         int nDepex = disc == null ? 0 : disc.entries(target, StaffDiscipline.Kind.DEPEX).size();
@@ -1182,6 +1396,80 @@ public final class StaffProfileGui implements Listener {
         setAll(h, S_PROMOTE, pane("&apromuovi/degrada staff", List.of(
                 "&7grado: &f" + (role == null ? "nessuno" : roleLabel(role)), "",
                 "&eclicca per scegliere")), "promote");
+    }
+
+    /** Sesta riga: 4 tacche warn (gialla, arancione, rossa, rosso scuro: si accendono una alla volta) e stato STAFF / DEPEXATO / RIPEXATO N. */
+    private void fillWarnRow(Holder h, UUID target) {
+        StaffDiscipline disc = plugin.getStaffDiscipline();
+        int warns = disc == null ? 0 : disc.warnCount(target);
+        // le ultime "warns" voci warn, dalla piu' vecchia: la tacca N descrive il warn N
+        List<StaffDiscipline.Entry> cur = new ArrayList<>();
+        if (disc != null) {
+            List<StaffDiscipline.Entry> all = disc.entries(target, StaffDiscipline.Kind.WARN);   // dalla piu' recente
+            cur.addAll(all.subList(0, Math.min(warns, all.size())));
+            java.util.Collections.reverse(cur);
+        }
+        String[] colors = {"&e", "&6", "&c", "&4"};
+        Material[] mats = {Material.YELLOW_STAINED_GLASS_PANE, Material.ORANGE_STAINED_GLASS_PANE, Material.RED_STAINED_GLASS_PANE,
+                Material.BROWN_STAINED_GLASS_PANE};
+        Rules rules = plugin.getStaffRules();
+        for (int i = 0; i < S_WARNBAR.length; i++) {
+            boolean on = i < warns;
+            List<String> lore = new ArrayList<>();
+            if (on) {
+                lore.add("&7warn: &f" + (i + 1) + "&8/&f" + StaffDiscipline.WARN_MAX);
+                if (i < cur.size()) {
+                    StaffDiscipline.Entry e = cur.get(i);
+                    Rules.Rule r = rules == null || e.ruleCode() == null ? null : rules.get(e.ruleCode());
+                    lore.add("&7regola: &f" + clean(e.ruleCode()) + (r == null || r.title() == null ? "" : " &8(" + clean(r.title()) + ")"));
+                    lore.add("&7da: &f" + (e.byName() == null || e.byName().isBlank() ? "sistema" : clean(e.byName())));
+                    lore.add("&7quando: &f" + date(e.ts()));
+                }
+            } else {
+                lore.add("&7warn: &8" + (i + 1) + "/" + StaffDiscipline.WARN_MAX + " (non assegnato)");
+            }
+            if (i == S_WARNBAR.length - 1) {
+                lore.add("");
+                lore.add("&7al " + StaffDiscipline.WARN_MAX + "&7 warn: &fdepex automatico");
+            }
+            set(h, S_WARNBAR[i], warnPiece(on ? mats[i] : Material.GRAY_STAINED_GLASS_PANE, (on ? colors[i] : "&8") + "warn " + (i + 1), lore), "d:WARN");
+        }
+        String status = disc == null ? "STAFF" : disc.statusOf(target);
+        int repex = disc == null ? 0 : disc.repexCount(target);
+        String color = status.equals("DEPEXATO") ? "&c" : status.equals("RIPEXATO") ? "&e" : "&a";
+        Material sm = status.equals("DEPEXATO") ? Material.RED_STAINED_GLASS_PANE
+                : status.equals("RIPEXATO") ? Material.YELLOW_STAINED_GLASS_PANE : Material.LIME_STAINED_GLASS_PANE;
+        List<String> sl = new ArrayList<>();
+        sl.add("&7depexato: &f" + (disc == null ? 0 : disc.depexCount(target)) + (disc != null && disc.depexCount(target) == 1 ? " volta" : " volte"));
+        sl.add("&7ripexato: &f" + repex + (repex == 1 ? " volta" : " volte"));
+        StaffDiscipline.Change ch = disc == null ? null : disc.lastChange(target);
+        if (ch != null) {
+            sl.add("&7ultimo cambio: &f" + ("DEPEX".equals(ch.kind()) ? "depex" : "REPEX".equals(ch.kind()) ? "ripex" : "pex"));
+            sl.add("&7quando: &f" + date(ch.ts()));
+            sl.add("&7da: &f" + (ch.byName() == null || ch.byName().isBlank() ? "sistema" : clean(ch.byName())));
+        }
+        ItemStack st = warnPiece(sm, color + status + (status.equals("RIPEXATO") ? " " + repex : ""), sl);
+        for (int slot : S_STATUS) {
+            set(h, slot, st, null);
+        }
+    }
+
+    /** Pezzo della sesta riga: invisibile quando i glifi di Davide sono collegati, altrimenti pannello colorato di ripiego. */
+    private ItemStack warnPiece(Material mat, String name, List<String> lore) {
+        if (WARN_GLYPHS) {
+            return pane(name, lore);
+        }
+        ItemStack stack = new ItemStack(mat);
+        ItemMeta meta = stack.getItemMeta();
+        meta.displayName(plugin.text(name));
+        List<Component> out = new ArrayList<>();
+        for (String raw : lore) {
+            out.add(raw == null || raw.isBlank() ? plugin.color(" ") : plugin.text(raw));
+        }
+        meta.lore(out);
+        LoreWrap.fix(meta);
+        stack.setItemMeta(meta);
+        return stack;
     }
 
     private String subsText(List<String> subs) {
@@ -1298,7 +1586,7 @@ public final class StaffProfileGui implements Listener {
     /** Sfondo dei popup della pagina 2. */
     private Consumer<GuiTitle> bg2(UUID target) {
         return g -> {
-            drawDimmedBackground(g, target, 1);
+            drawDimmedBackground(g, target, PG_ROLE);
         };
     }
 
@@ -1310,7 +1598,7 @@ public final class StaffProfileGui implements Listener {
         // il popup lista aperto adesso: sotto la conferma si vede tutto (barra, "N/M", icone delle righe), R-BG
         final Popup cur = p.getOpenInventory().getTopInventory().getHolder() instanceof PopupHolder ph ? ph.popup : null;
         return g -> {
-            drawDimmedBackground(g, target, 1);
+            drawDimmedBackground(g, target, PG_ROLE);
             g.at(-15, "&f" + (reset ? P_IMG_RESET : P_IMG_INFO), reset ? P_FONT_RESET : P_FONT_INFO, P_ADV + 7);
             if (cur != null) {
                 g.atComponent(g.cursor(), Component.empty(), -7);   // testi calibrati col cursore 7 px indietro
@@ -1320,11 +1608,11 @@ public final class StaffProfileGui implements Listener {
         };
     }
 
-    /** Riapre la pagina 2 al tick dopo. */
+    /** Riapre la pagina grado al tick dopo. */
     private void back2(Player p, UUID target) {
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (p.isOnline()) {
-                open(p, target, 1);
+                open(p, target, PG_ROLE);
             }
         });
     }
