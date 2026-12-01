@@ -162,6 +162,8 @@ public final class Rules {
 
     /** Cambia il codice (sposta anche cronologia e sanzioni). null se ok, altrimenti errore. */
     public String editCode(String code, String newCode, Player by) {
+        String renamedFrom;
+        String renamedTo;
         synchronized (this) {
             Rule r = code == null ? null : rules.get(code.trim());
             if (r == null) {
@@ -190,8 +192,10 @@ public final class Rules {
             }
             addChange(nc, by, "codice", old, nc);
             save();
+            renamedFrom = old;
+            renamedTo = nc;
         }
-        fireRenames(List.of(new String[]{code.trim(), nc}));
+        fireRenames(java.util.Collections.singletonList(new String[]{renamedFrom, renamedTo}));
         fire();
         return null;
     }
