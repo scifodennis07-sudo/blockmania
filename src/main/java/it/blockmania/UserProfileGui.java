@@ -48,35 +48,32 @@ public final class UserProfileGui implements Listener {
     private static final String IMG_MAIN = "";
     private static final int SIZE = 54;
 
-    // pagine 2/3 (font userprofile3: E117 = pagina 2, E118 = pagina 3)
-    private static final String FONT3 = "minecraft:userprofile3";
-    private static final String IMG_PAGE2 = "\uE117";
-    private static final String IMG_PAGE3 = "\uE118";
     private static final int PAGES = 3;
     /** Pagine: 0 = grado VIP e rank speciali (nuova), 1 = principale (la vecchia pagina 1), 2 = i sei bottoni. */
     private static final int PAGE_RANKS = 0;
     private static final int PAGE_MAIN = 1;
     private static final int PAGE_BTN = 2;
-    /** Pagina 0 (ripiego senza grafica di Davide, DA COLLEGARE): riquadro grande VIP a sinistra, due rank a destra, frecce tra i due. */
-    private static final int[] S_VIP = {36, 37, 38, 39, 45, 46, 47, 48};
-    private static final int[] S_RANK1 = {41, 42, 43, 44};
-    private static final int[] S_RANK2 = {50, 51, 52, 53};
-    private static final int S_RANK_UP = 40;
-    private static final int S_RANK_DOWN = 49;
-    /** Pagina 2 (ripiego): MODIFICA VIP e RANK SPECIALI sulla riga della stamina. */
-    private static final int[] S_BTN_ML = {27, 28, 29, 30};
-    private static final int[] S_BTN_MR = {32, 33, 34, 35};
+    /** Pagina 0 (userprofile-p1, U+E1C0): riquadro GRADO 27-30/36-39/45-48, 3 caselle rank (31-34, 40-43, 49-52), frecce 35 / 44 / 53. */
+    private static final int[] S_VIP = {27, 28, 29, 30, 36, 37, 38, 39, 45, 46, 47, 48};
+    private static final int[][] S_RANK_CARDS = {{31, 32, 33, 34}, {40, 41, 42, 43}, {49, 50, 51, 52}};
+    private static final int S_RANK_UP = 35;
+    private static final int S_RANK_MID = 44;
+    private static final int S_RANK_DOWN = 53;
+    /** Pagina 2 (userprofile-p3, U+E1C1): slot dei sei bottoni dal doc di Davide. */
+    private static final int[] S_B_RESET = {27, 28, 29, 30, 31};
+    private static final int[] S_B_HIST = {36, 37, 38, 39, 40};
+    private static final int[] S_B_PEXA = {45, 46, 47, 48, 49};
+    private static final int[] S_B_VIPADD = {32, 33, 34, 35};
+    private static final int[] S_B_VIPMOD = {41, 42, 43, 44};
+    private static final int[] S_B_RANKS = {50, 51, 52, 53};
+    private static final String FONT_RK = "minecraft:userprofile_rk";
+    private static final String FONT_UPPEX = "minecraft:up_pex";
     private static final int IMG_ADV = 179;    // avanzamento dichiarato nel titolo normale
     private static final int IMG_REAL = 186;   // avanzamento reale (sfondi di confirmOver / popup): le x vanno spostate di 7
 
     /** Frecce della testata (riga 0): pagina precedente / successiva. */
     private static final int[] S_PREV = {2};
     private static final int[] S_NEXT = {6};
-    /** Bottoni 2x2 delle pagine 2/3: sinistra alto, sinistra basso, destra alto, destra basso. */
-    private static final int[] S_BTN_LT = {36, 37, 38, 39};
-    private static final int[] S_BTN_LB = {45, 46, 47, 48};
-    private static final int[] S_BTN_RT = {41, 42, 43, 44};
-    private static final int[] S_BTN_RB = {50, 51, 52, 53};
 
     /** Pixel 1x1 (+ spazio negativo) e 2x2 dei font tk<y> (come Tickets.drawFace / drawStars). */
     private static final String PX1 = "";
@@ -452,19 +449,48 @@ public final class UserProfileGui implements Listener {
         }
     }
 
+    private static final List<String> RANK_IDS = List.of("youtuber", "streamer", "booster", "partner");
+    private static final int RANKS_VISIBLE = 3;
+    /** Prima casella rank mostrata, per profilo (le frecce la spostano). */
+    private final Map<UUID, Integer> rankOff = new HashMap<>();
+
+    private int rankWindow(UUID target, int n) {
+        int off = Math.max(0, Math.min(Math.max(0, n - RANKS_VISIBLE), rankOff.getOrDefault(target, 0)));
+        rankOff.put(target, off);
+        return off;
+    }
+
+    /** Pillole del riquadro GRADO e delle caselle rank (font up_pex di Davide: U+E1D0 player, E1D1 vip, E1D2 + 3*rank + casella). */
+    private void drawRankPex(GuiTitle g, UUID target, int ox) {
+        SpecialRanks sr = SpecialRanks.of(plugin);
+        boolean vip = sr.vipOf(target) != null;
+        g.at(ox, "&f" + (char) (vip ? 0xE1D1 : 0xE1D0), FONT_UPPEX, vip ? 69 : 78);
+        List<String> ranks = sr.ranksOf(target);
+        int off = rankWindow(target, ranks.size());
+        for (int r = 0; r < RANKS_VISIBLE && off + r < ranks.size(); r++) {
+            int idx = RANK_IDS.indexOf(ranks.get(off + r));
+            if (idx >= 0) {
+                g.at(ox, "&f" + (char) (0xE1D2 + 3 * idx + r), FONT_UPPEX, idx < 2 ? 162 : 159);
+            }
+        }
+    }
+
     private static String imageOf(int page) {
-        // DA COLLEGARE: pagina 0 (VIP + rank) e pagina 2 (sei bottoni) di Davide; ripiego = immagini gia' esistenti
-        return page == PAGE_RANKS ? IMG_PAGE2 : page == PAGE_BTN ? IMG_PAGE3 : IMG_MAIN;
+        return page == PAGE_RANKS ? "\uE1C0" : page == PAGE_BTN ? "\uE1C1" : IMG_MAIN;
     }
 
     /** Disegno comune (immagine, barre, stamina; la testa e' l'item nello slot 9). real = avanzamento 186 per gli sfondi dei popup. */
     private void scene(GuiTitle g, UUID target, Snap s, int page, boolean real) {
         final int ox = IMG + (real ? IMG_REAL - IMG_ADV : 0);
-        g.at(-15, "&f" + imageOf(page), page == PAGE_MAIN ? FONT : FONT3, real ? IMG_REAL : IMG_ADV);
+        g.at(-15, "&f" + imageOf(page), page == PAGE_MAIN ? FONT : FONT_RK, real ? IMG_REAL : IMG_ADV);
         drawBar(g, MUTE_X, MUTE_STEP, MUTE_W, MUTE_Y, notches(s.mute(), MUTE_N), C_RED, ox);
         drawBar(g, WARN_X, WARN_STEP, WARN_W, WARN_Y, s.warns(), warnColor(s.warns(), s.banFromWarns()), ox);
         drawBar(g, BAN_X, BAN_STEP, BAN_W, BAN_Y, notches(s.ban(), BAN_N), C_RED, ox);
-        drawStamina(g, staminaPercent(target), ox);
+        if (page == PAGE_MAIN) {
+            drawStamina(g, staminaPercent(target), ox);   // le pagine 1 e 3 hanno il pannello al posto della stamina
+        } else if (page == PAGE_RANKS) {
+            drawRankPex(g, target, ox);
+        }
         drawPageNumber(g, page + 1, real);
     }
 
@@ -619,23 +645,18 @@ public final class UserProfileGui implements Listener {
         setAll(h, S_WARN, warnItem(s), "sanc:WARN");
         fillArrows(h);
         if (h.page == PAGE_RANKS) {
-            setAll(h, S_STAMINA, staminaItem(target), "stamina");
             fillRanks(h, target);
             return;
         }
-        // pagina 2: la riga della stamina ospita MODIFICA VIP e RANK SPECIALI
-        setAll(h, S_STAMINA, pane(" ", List.of()), null);
-        setAll(h, S_BTN_LT, pane("&bresetta", List.of("&7scegli: &fplayer o sanzioni", "", "&eclicca per scegliere")), "b_reset");
-        setAll(h, S_BTN_RT, pane("&9cronologia", List.of("&7scegli: &fmovimenti, sanzioni, acquisti", "", "&eclicca per scegliere")), "b_hist");
-        setAll(h, S_BTN_LB, pane("&dpexa staff", List.of("&7gradi: &fstaff, co-founder e founder", "", "&eclicca per scegliere il grado")), "pexa");
-        setAll(h, S_BTN_RB, pane("&6aggiungi vip", List.of("&7durata: &fopzionale", "", "&eclicca per aggiungere")), "vip_add");
-        setAll(h, S_BTN_ML, pane("&6modifica vip", List.of("&7azioni: &fcambia o toglie", "", "&eclicca per scegliere")), "vip_mod");
-        setAll(h, S_BTN_MR, pane("&drank speciali", List.of("&7azioni: &faggiungi, cambia, togli", "", "&eclicca per scegliere")), "ranks");
+        setAll(h, S_B_RESET, pane("&bresetta", List.of("&7scegli: &fplayer o sanzioni", "", "&eclicca per scegliere")), "b_reset");
+        setAll(h, S_B_HIST, pane("&9cronologia", List.of("&7scegli: &fmovimenti, sanzioni, acquisti", "", "&eclicca per scegliere")), "b_hist");
+        setAll(h, S_B_PEXA, pane("&dpexa staff", List.of("&7gradi: &fstaff, co-founder e founder", "", "&eclicca per scegliere il grado")), "pexa");
+        setAll(h, S_B_VIPADD, pane("&6aggiungi vip", List.of("&7durata: &fopzionale", "", "&eclicca per aggiungere")), "vip_add");
+        setAll(h, S_B_VIPMOD, pane("&6modifica vip", List.of("&7azioni: &fcambia o toglie", "", "&eclicca per scegliere")), "vip_mod");
+        setAll(h, S_B_RANKS, pane("&drank speciali", List.of("&7azioni: &faggiungi, cambia, togli", "", "&eclicca per scegliere")), "ranks");
     }
 
-    private static final int RANKS_VISIBLE = 2;
-
-    /** Pagina 0: grado VIP/PLAYER nel riquadro grande, rank speciali sotto (due alla volta, frecce se sono di piu'). */
+    /** Pagina 0: grado VIP/PLAYER nel riquadro grande, rank speciali nelle 3 caselle (frecce se sono di piu'). Le pillole sono nel titolo. */
     private void fillRanks(Holder h, UUID target) {
         SpecialRanks sr = SpecialRanks.of(plugin);
         String vip = sr.vipOf(target);
@@ -651,29 +672,26 @@ public final class UserProfileGui implements Listener {
 
         List<String> ranks = sr.ranksOf(target);
         int n = ranks.size();
-        int off = Math.max(0, Math.min(Math.max(0, n - RANKS_VISIBLE), rankOff.getOrDefault(h.staff, 0)));
-        rankOff.put(h.staff, off);
-        int[][] cards = {S_RANK1, S_RANK2};
+        int off = rankWindow(target, n);
         for (int i = 0; i < RANKS_VISIBLE; i++) {
             if (off + i < n) {
                 String id = ranks.get(off + i);
-                setAll(h, cards[i], pane(rankColor(id) + id.toUpperCase(java.util.Locale.ROOT),
+                long ex = sr.rankExpiry(target, id);
+                setAll(h, S_RANK_CARDS[i], pane(rankColor(id) + id.toUpperCase(java.util.Locale.ROOT),
                         List.of("&7rank speciale: &f" + id.toUpperCase(java.util.Locale.ROOT),
-                                "&7scadenza: &f" + (sr.rankExpiry(target, id) > 0 ? DATE.format(Instant.ofEpochMilli(sr.rankExpiry(target, id))) : "permanente"),
+                                "&7scadenza: &f" + (ex > 0 ? DATE.format(Instant.ofEpochMilli(ex)) : "permanente"),
                                 "&7rank: &f" + (off + i + 1) + "&8/&f" + n)), null);
-            } else if (n == 0 && i == 0) {
-                setAll(h, cards[i], pane("&8nessun rank speciale", List.of("&7modifica: &fpagina 3")), null);
             } else {
-                setAll(h, cards[i], pane(" ", List.of()), null);
+                setAll(h, S_RANK_CARDS[i], pane(n == 0 && i == 0 ? "&8nessun rank speciale" : "&8casella vuota",
+                        List.of("&7modifica: &fpagina 3")), null);
             }
         }
         boolean up = off > 0;
         boolean down = off + RANKS_VISIBLE < n;
         set(h, S_RANK_UP, pane(up ? "&erank precedenti" : "&8rank precedenti", List.of("&7rank: &f" + n)), up ? "rank:up" : null);
+        set(h, S_RANK_MID, pane("&7rank " + (n == 0 ? 0 : off + 1) + "-" + Math.min(n, off + RANKS_VISIBLE), List.of("&7rank: &f" + n)), null);
         set(h, S_RANK_DOWN, pane(down ? "&erank successivi" : "&8rank successivi", List.of("&7rank: &f" + n)), down ? "rank:down" : null);
     }
-
-    private final Map<UUID, Integer> rankOff = new HashMap<>();
 
     private static String rankColor(String id) {
         return switch (id) {
@@ -1013,8 +1031,8 @@ public final class UserProfileGui implements Listener {
                 || action.equals("vip_add") || action.equals("vip_mod") || action.equals("ranks")) {
             pageAction(p, target, action, page);
         } else if (action.equals("rank:up") || action.equals("rank:down")) {
-            int cur = rankOff.getOrDefault(p.getUniqueId(), 0);
-            rankOff.put(p.getUniqueId(), Math.max(0, cur + (action.equals("rank:up") ? -1 : 1)));
+            int cur = rankOff.getOrDefault(target, 0);
+            rankOff.put(target, Math.max(0, cur + (action.equals("rank:up") ? -1 : 1)));
             open(p, target, PAGE_RANKS);
         } else if (action.equals("head_q")) {
             AdminCommand ac = plugin.getAdminCommand();
@@ -1263,7 +1281,6 @@ public final class UserProfileGui implements Listener {
                 }), again, false, null, bg);
     }
 
-    private static final List<String> RANK_IDS = List.of("youtuber", "streamer", "booster", "partner");
 
     private void ranksMenu(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again) {
         if (!authorize(p, target, "profile", "edit", 0)) {

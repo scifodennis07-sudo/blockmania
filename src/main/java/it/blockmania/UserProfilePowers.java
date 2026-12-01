@@ -71,8 +71,8 @@ public final class UserProfilePowers implements Listener {
     static final char INV_LOW = '\uE001';
     /** inv_full.png: task, regole, regole-2, regole-3, mines, ricompense*, potenziamenti, shopitem, oggetti. */
     static final char INV_HIGH = '\uE000';
-    /** inv_full_sp.png: staffprofile e staffprofile-p2 (pannello piu' corto). */
-    static final char INV_STAFF = '\uE002';
+    /** Staffprofile a 6 righe: ora e' inv_full U+E000 (come INV_HIGH); inv_full_sp (E002) non serve piu'. */
+    static final char INV_STAFF = '\uE000';   // staffprofile a 6 righe: stesso inventario di task (inv_full U+E000)
     /** Nessun inventario da ridisegnare (ticket-3..8, incudine vanilla, sfondi che non sono a pagina intera). */
     static final char INV_NONE = 0;
     /** Variante usata se lo sfondo non la dichiara con invVariant (profilo, lo sfondo di default dei popup comandi). */

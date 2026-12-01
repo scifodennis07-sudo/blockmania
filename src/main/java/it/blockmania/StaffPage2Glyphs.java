@@ -18,7 +18,27 @@ public final class StaffPage2Glyphs {
         public int declared() { return real - 7; }
     }
 
-    // ---- sfondo pagina 2 (staffprofile-p2.png: zona barra ruolo / pezzetti vuota, la disegnano i glifi sotto) ----
+    // ---- sfondi a 6 righe (ONDATA2_davide.md): pagina 1 = grado/pex (U+E142), pagina 2 = statistiche (U+E143), adv reale 186 ----
+    public static final Glyph BG_PG1 = new Glyph("\ue142", "minecraft:staffprofile_pg1", 186);
+    public static final Glyph BG_PG2 = new Glyph("\ue143", "minecraft:staffprofile_pg2", 186);
+
+    // ---- tacche warn: font sp_warn, U+E190 + 5*(k-1) + s (k = 1..4, s = 0 vuota, 1 gialla, 2 arancione, 3 rossa, 4 rosso scuro) ----
+    public static final String WARN_FONT = "minecraft:sp_warn";
+    private static final int[] WARN_REAL = {31, 49, 67, 85};
+
+    /** Tacca k (1..4) nello stato s (0..4). */
+    public static Glyph warn(int k, int s) {
+        if (k < 1 || k > 4 || s < 0 || s > 4) throw new IllegalArgumentException("tacca warn fuori range: " + k + "/" + s);
+        return new Glyph(String.valueOf((char) ('\ue190' + 5 * (k - 1) + s)), WARN_FONT, WARN_REAL[k - 1]);
+    }
+
+    // ---- cella stato: font sp_stato, adv 179: U+E1B0 STAFF, U+E1B1 DEPEXATO, U+E1B2 RIPEXATO ----
+    public static Glyph stato(String status) {
+        int i = "DEPEXATO".equals(status) ? 1 : "RIPEXATO".equals(status) ? 2 : 0;
+        return new Glyph(String.valueOf((char) ('\ue1b0' + i)), "minecraft:sp_stato", 179);
+    }
+
+    // ---- sfondo pagina 2 (vecchio, 5 righe: non piu' usato) (staffprofile-p2.png: zona barra ruolo / pezzetti vuota, la disegnano i glifi sotto) ----
     public static final String BG = "";
     public static final String BG_FONT = "minecraft:staffprofile2";
     public static final int BG_REAL = 186;
@@ -36,9 +56,9 @@ public final class StaffPage2Glyphs {
         return ROLE_REAL;
     }
 
-    /** orderIndex = StaffRoles.barIndex(id) (0..10). */
+    /** orderIndex = StaffRoles.barIndex(id) (0..12: 11 co-founder, 12 founder). */
     public static Glyph role(int orderIndex) {
-        if (orderIndex < 0 || orderIndex > 10) throw new IllegalArgumentException("ruolo staff fuori range: " + orderIndex);
+        if (orderIndex < 0 || orderIndex > 12) throw new IllegalArgumentException("ruolo staff fuori range: " + orderIndex);
         return new Glyph(roleChar(orderIndex), ROLE_FONT, ROLE_REAL);
     }
 

@@ -131,13 +131,10 @@ public final class StaffProfileGui implements Listener {
     private static final int PG_STATS = 1;
     // sesta riga (pagina grado): 4 tacche warn separate, stato staff, tasto profilo utente (pagina grado e statistiche)
     private static final int[] S_WARNBAR = {45, 46, 47, 48};
-    private static final int[] S_STATUS = {50, 51};
-    private static final int[] S_USER = {53};
-    /**
-     * DA COLLEGARE (Davide, ONDATA2_davide.md): quando le tacche warn e lo stato sono disegnati nel titolo, mettere true:
-     * gli slot diventano invisibili (solo tooltip) invece dei pannelli colorati di ripiego.
-     */
-    private static final boolean WARN_GLYPHS = false;
+    private static final int[] S_STATUS = {50, 51, 52, 53};
+    private static final int[] S_USER = {49};
+    /** Tacche warn e stato disegnati nel titolo (glifi di Davide): gli slot sono invisibili, solo tooltip. */
+    private static final boolean WARN_GLYPHS = true;
     private static final long DAY_MS = 24L * 3600_000L;
     private static final int[] S_ROLE = {27, 28, 29, 30, 31, 32};
     private static final int[] S_SUB = {36, 37, 38, 39, 40, 41};
@@ -400,11 +397,12 @@ public final class StaffProfileGui implements Listener {
         StaffStats.Ratings r = d.ratings();
         String base = fill(r.avg30(), BAR30_N) + "/" + fill(r.avg7(), BAR7_N) + "/" + fill(r.avgAll(), BARALL_N)
                 + "/" + valText(r.avg30()) + "/" + valText(r.avg7()) + "/" + valText(r.avgAll());
+        // sesta riga (entrambe le pagine): tacche warn e stato nel titolo
+        StaffDiscipline disc = plugin.getStaffDiscipline();
+        base += "/w" + (disc == null ? 0 : disc.warnCount(target)) + "/" + (disc == null ? "" : disc.statusOf(target) + disc.repexCount(target));
         if (page == PG_ROLE) {
-            // pagina grado: nel titolo ci sono anche la barra del grado, i pezzetti dei ruoli aggiuntivi, le tacche warn e lo stato
-            StaffDiscipline disc = plugin.getStaffDiscipline();
-            base += "/r" + roleIndex(target) + "/" + String.join(",", subsOf(target))
-                    + "/w" + (disc == null ? 0 : disc.warnCount(target)) + "/" + (disc == null ? "" : disc.statusOf(target) + disc.repexCount(target));
+            // pagina grado: nel titolo ci sono anche la barra del grado e i pezzetti dei ruoli aggiuntivi
+            base += "/r" + roleIndex(target) + "/" + String.join(",", subsOf(target));
         }
         return base;
     }
@@ -518,12 +516,16 @@ public final class StaffProfileGui implements Listener {
 
     /** Disegna un testo in mini font 3x5 con la sua ombra (+1,+1), centrato nel box interno largo VAL_W che inizia a boxX. */
     private void drawMini(GuiTitle g, String text, int boxX, int y, int ox) {
+        drawMini(g, text, boxX, y, ox, VAL_W);
+    }
+
+    private void drawMini(GuiTitle g, String text, int boxX, int y, int ox, int boxW) {
         String[] rows = miniRows(text);
         int w = rows[0].length();
         if (w == 0) {
             return;
         }
-        int x = boxX + (VAL_W - w) / 2;
+        int x = boxX + (boxW - w) / 2;
         for (int pass = 0; pass < 2; pass++) {
             int d = pass == 0 ? 1 : 0;
             int rgb = pass == 0 ? C_NUM_SHADOW : C_NUM;
@@ -552,9 +554,10 @@ public final class StaffProfileGui implements Listener {
         final int ox = IMG + shift;
         if (page == PG_ROLE) {
             // sfondo pagina grado: stesso schema della pagina statistiche (a -15, avanzamento reale o dichiarato = reale - 7)
-            g.at(-15, "&f" + StaffPage2Glyphs.BG, StaffPage2Glyphs.BG_FONT, real ? StaffPage2Glyphs.BG_REAL : StaffPage2Glyphs.BG_REAL - 7);
+            g.at(-15, "&f" + StaffPage2Glyphs.BG_PG1.ch(), StaffPage2Glyphs.BG_PG1.font(), real ? StaffPage2Glyphs.BG_PG1.real() : StaffPage2Glyphs.BG_PG1.declared());
         } else {
-            g.at(-15, "&f" + IMAGE, FONT, real ? IMG_REAL : IMG_ADV);
+            g.at(-15, "&f" + StaffPage2Glyphs.BG_PG2.ch(), StaffPage2Glyphs.BG_PG2.font(),
+                    real ? StaffPage2Glyphs.BG_PG2.real() : StaffPage2Glyphs.BG_PG2.declared());
         }
         // la testa non e' piu' nel titolo: e' l'item Heads.head2d nello slot 9 (setHead)
         StaffStats.Ratings r = d.ratings();
@@ -566,8 +569,8 @@ public final class StaffProfileGui implements Listener {
         drawMini(g, valText(r.avgAll()), VALALL_X, VALALL_Y, ox);
         if (page == PG_ROLE) {
             drawRoleAndSubs(g, target, real);
-            drawWarnAndStatus(g, target, real);
         }
+        drawWarnAndStatus(g, target, real);
         var num = page == 1 ? StaffPage2Glyphs.PAGE_2_2 : StaffPage2Glyphs.PAGE_1_2;
         overlay(g, num.ch(), num.font(), num.real(), real);
     }
@@ -597,7 +600,19 @@ public final class StaffProfileGui implements Listener {
         if (!WARN_GLYPHS) {
             return;
         }
-        // qui: overlay(g, glifo, font, avanzamento, real) per warnCount(target) tacche accese e per statusOf(target)
+        StaffDiscipline disc = plugin.getStaffDiscipline();
+        int warns = disc == null ? 0 : disc.warnCount(target);
+        for (int k = 1; k <= warns && k <= 4; k++) {
+            var gl = StaffPage2Glyphs.warn(k, k);   // tacca k col colore k: giallo, arancione, rosso, rosso scuro
+            overlay(g, gl.ch(), gl.font(), gl.real(), real);
+        }
+        String status = disc == null ? "STAFF" : disc.statusOf(target);
+        var st = StaffPage2Glyphs.stato(status);
+        overlay(g, st.ch(), st.font(), st.real(), real);
+        if (status.equals("RIPEXATO")) {
+            int n = Math.min(9999, disc.repexCount(target));
+            drawMini(g, String.valueOf(n), 154, 132, IMG + (real ? IMG_REAL - IMG_ADV : 0), 19);   // casella scura x154..172, y132
+        }
     }
 
     /** Pagina grado: barra del grado (glifo colorato del ruolo) e pezzetti dei ruoli aggiuntivi (0 = nessuno, 1 intero, 2 meta', 3 terzi). */
@@ -698,6 +713,7 @@ public final class StaffProfileGui implements Listener {
         setAll(h, S_STAR30, starItem("ultimi 30 giorni", r0.avg30(), r0.n30()), "rev:30");
         setAll(h, S_STAR7, starItem("ultimi 7 giorni", r0.avg7(), r0.n7()), "rev:7");
         setAll(h, S_STARALL, starItem("generale", r0.avgAll(), r0.nAll()), "rev:0");
+        fillWarnRow(h, target);   // sesta riga su entrambe le pagine
         if (h.page == PG_ROLE) {
             fillPage2(h, target, d);
             return;
@@ -1353,8 +1369,6 @@ public final class StaffProfileGui implements Listener {
                 set(h, S_SUB[i], pane("&b" + roleLabel(id), List.of("&7ruoli aggiuntivi: &f" + subsText(subs))), null);
             }
         }
-
-        fillWarnRow(h, target);
 
         int nWarn = disc == null ? 0 : disc.entries(target, StaffDiscipline.Kind.WARN).size();
         int nDepex = disc == null ? 0 : disc.entries(target, StaffDiscipline.Kind.DEPEX).size();

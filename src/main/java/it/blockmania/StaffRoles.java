@@ -38,7 +38,7 @@ public final class StaffRoles implements Listener {
      * 0..10, StaffPage2Glyphs.role). Per quella barra usare barIndex(id): -1 = nessun glifo (co-founder/founder).
      */
     private static final List<String> BAR_ORDER = List.of("jr_helper", "helper", "jr_mod", "mod", "sr_mod", "jr_admin", "admin", "sr_admin",
-            "builder", "dev", "t_maker");
+            "builder", "dev", "t_maker", "co_founder", "founder");   // 11 = co-founder, 12 = founder (U+E15B / U+E15C)
 
     public static int barIndex(String roleId) {
         return roleId == null ? -1 : BAR_ORDER.indexOf(roleId.replace('-', '_'));
