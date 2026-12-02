@@ -739,6 +739,110 @@ public final class UserProfilePowers implements Listener {
     }
 
     // ------------------------------------------------------------------
+    //  Popup di SCELTA in stile conferma (ONDATA 3 punto 11)
+    // ------------------------------------------------------------------
+
+    /** Una scelta del popup: id restituito, testo del pulsante (max 2 parole), descrizione per la lore, qOnly = solo Q (eliminazione). */
+    public record Choice(String id, String label, String lore, boolean qOnly) {
+        public Choice(String id, String label, String lore) {
+            this(id, label, lore, false);
+        }
+    }
+
+    /**
+     * Pannello a 3 pulsanti (Sara, POPUP3.md, U+E20A): ANNULLA (rosso, sinistra) | prima scelta (grigio) | seconda scelta (verde).
+     * Stesso schema di TaskGui.customPopup: sfondo scurito della GUI di sotto (che scrive il suo titolo), niente titolo proprio.
+     */
+    private static final String CHOICE3_IMAGE = "\ue20a";
+    private static final int[] CH3_NO = {27, 28, 29};
+    private static final int[] CH3_MID = {30, 31, 32};
+    private static final int[] CH3_YES = {33, 34, 35};
+    private static final int CH3_NO_CX = 36;
+    private static final int CH3_MID_CX = 94;
+    private static final int CH3_YES_CX = 153;
+    private static final int CH3_SIDE_MAX = 39;
+    private static final int CH3_MID_MAX = 50;
+
+    /**
+     * DA COLLEGARE (reparto pack, docs/ONDATA3_davide.md): pannello di scelta con 3 o 4 pulsanti-icona + ANNULLA per CRONOLOGIA
+     * (movimenti, sanzioni, acquisti), RANK SPECIALI (aggiungi, cambia, togli) e la scelta del rank (youtuber, streamer, booster,
+     * partner). Finche' e' null per piu' di 2 scelte si usa ancora il vecchio popup comandi (openCommands).
+     */
+    static final String CHOICE_PANEL_MANY = null;
+
+    /**
+     * Popup di scelta in stile conferma. Con 2 scelte usa il pannello E20A (ANNULLA | scelta 1 | scelta 2), nessun item vanilla.
+     * onPick riceve l'id della scelta al tick dopo il click; onCancel al click su ANNULLA. ESC / chiusura inventario: il popup
+     * si riapre (si chiude solo con i pulsanti). Doppio click: una sola scelta. Le scelte qOnly rispondono solo a Q.
+     * Con piu' di 2 scelte e il pannello non ancora disegnato (CHOICE_PANEL_MANY null) ricade su openCommands (ids = id delle scelte).
+     */
+    public void choose(Player staff, String text, List<Choice> choices, Consumer<GuiTitle> background,
+                       Consumer<String> onPick, Runnable onCancel) {
+        if (choices.size() != 2) {
+            // DA COLLEGARE: pannello a 3-4 icone di Davide
+            List<String> ids = new ArrayList<>();
+            for (Choice c : choices) {
+                ids.add(c.id());
+            }
+            openCommands(staff, text, ids, onPick, onCancel, false, null, background);
+            return;
+        }
+        Holder h = new Holder();
+        h.kind = "choice";
+        h.image = IMG_EMPTY;
+        GuiTitle g = new GuiTitle(plugin);
+        if (background != null) {
+            drawDimmed(plugin, g, background);
+        }
+        g.at(-15, "&f" + CHOICE3_IMAGE, MinesGui.F_MINES, 186);
+        g.atComponent(g.cursor(), Component.empty(), -7);   // cursore 7 px indietro (convenzione IMG = -22), come confirmOver
+        drawLabel(plugin, g, "annulla", CH3_NO_CX, CH3_SIDE_MAX);
+        drawLabel(plugin, g, choices.get(0).label(), CH3_MID_CX, CH3_MID_MAX);
+        drawLabel(plugin, g, choices.get(1).label(), CH3_YES_CX, CH3_SIDE_MAX);
+        drawDescription(plugin, g, text);   // per ultima
+        h.inventory = Bukkit.createInventory(h, SIZE, g.build());
+        Runnable doNo = () -> {
+            if (h.chosen) {
+                return;
+            }
+            h.chosen = true;
+            laterSafe(staff, h, onCancel);
+        };
+        for (int s : CH3_NO) {
+            put(h, s, pane("&cannulla", List.of("&eclicca per annullare")), doNo);
+        }
+        int[][] slots = {CH3_MID, CH3_YES};
+        for (int i = 0; i < 2; i++) {
+            Choice c = choices.get(i);
+            String hint = c.qOnly() ? "&eQ per " + c.label().toLowerCase(java.util.Locale.ROOT) : "&eclicca per scegliere";
+            List<String> lore = new ArrayList<>();
+            if (c.lore() != null && !c.lore().isBlank()) {
+                lore.add("&7" + c.lore());
+                lore.add("");
+            }
+            lore.add(hint);
+            Runnable pick = () -> {
+                if (h.chosen) {
+                    return;
+                }
+                h.chosen = true;
+                laterSafe(staff, h, () -> onPick.accept(c.id()));
+            };
+            for (int s : slots[i]) {
+                put(h, s, pane((i == 0 ? "&f" : "&a") + c.label().toLowerCase(java.util.Locale.ROOT), lore), pick);
+                if (c.qOnly()) {
+                    h.qOnly.add(s);
+                }
+            }
+        }
+        open(staff, h);
+    }
+
+    private static void drawLabel(BlockMania plugin, GuiTitle g, String raw, int cx, int max) {
+        centered(plugin, g, tinySafePunct(raw).toUpperCase(java.util.Locale.ROOT).trim(), cx, max, "minecraft:tiny_y91");
+    }
+
+    // ------------------------------------------------------------------
     //  Popup comandi
     // ------------------------------------------------------------------
 

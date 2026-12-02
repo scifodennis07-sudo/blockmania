@@ -71,6 +71,7 @@ public final class PlayerIds implements Listener {
         if (changed) {
             save();
         }
+        NickBans.of(plugin);   // lista ban "per cambio nick" + controllo al login (si registra da sola)
     }
 
     private void readSection(ConfigurationSection sec, Map<UUID, Integer> byUuid, Map<Integer, UUID> byNum) {

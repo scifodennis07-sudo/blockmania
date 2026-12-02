@@ -129,10 +129,9 @@ public final class StaffProfileGui implements Listener {
     /** Pagine (indice): 0 = grado/pex/warn (si apre su questa), 1 = statistiche (stelle, info, carriera, conteggi). */
     private static final int PG_ROLE = 0;
     private static final int PG_STATS = 1;
-    // sesta riga (pagina grado): 4 tacche warn separate, stato staff, tasto profilo utente (pagina grado e statistiche)
+    // sesta riga (pagina grado): 4 tacche warn separate, stato staff, (lo slot 49 e' libero: il profilo utente si apre con la testa grande)
     private static final int[] S_WARNBAR = {45, 46, 47, 48};
     private static final int[] S_STATUS = {50, 51, 52, 53};
-    private static final int[] S_USER = {49};
     /** Tacche warn e stato disegnati nel titolo (glifi di Davide): gli slot sono invisibili, solo tooltip. */
     private static final boolean WARN_GLYPHS = true;
     private static final long DAY_MS = 24L * 3600_000L;
@@ -702,13 +701,11 @@ public final class StaffProfileGui implements Listener {
                 hasNext ? "pg:next" : null);
         // riquadro testa: slot 9 = testa 2D grande (sborda su 10/18/19), gli altri pane invisibili con lo stesso nome/lore
         ItemStack headPane = headItem(target, d, h.admin);
-        String headAction = h.admin ? "nick" : null;   // Q sulla testa = cambio nick (solo admin in su)
+        String headAction = "head";   // click sulla testa grande = profilo utente; Q = cambio nick (solo admin in su)
         set(h, S_HEAD[0], Heads.head2dLike(target, true, headPane), headAction);
         for (int i = 1; i < S_HEAD.length; i++) {
             set(h, S_HEAD[i], headPane, headAction);
         }
-        setAll(h, S_USER, Heads.head2d(target, false, plugin.text("&bprofilo utente"), List.of(
-                plugin.text("&7profilo di: &f" + nameOf(target)), plugin.color(" "), plugin.text("&eclicca per aprire"))), "user");
         StaffStats.Ratings r0 = d.ratings();
         setAll(h, S_STAR30, starItem("ultimi 30 giorni", r0.avg30(), r0.n30()), "rev:30");
         setAll(h, S_STAR7, starItem("ultimi 7 giorni", r0.avg7(), r0.n7()), "rev:7");
@@ -723,7 +720,7 @@ public final class StaffProfileGui implements Listener {
                 "&7stelle: &fvoti dei ticket",
                 "&7pagina 1: &fgrado, warn, tutor")), null);
 
-        // INFO STAFFER apre la carriera (pex, cambi di grado, storico); CARRIERA STAFF (task) apre le task dello staffer
+        // INFO STAFFER apre la carriera (pex, cambi di grado, storico); TASK apre le task dello staffer
         setAll(h, S_CLOCK, infoItem(d.info(), d.careerKinds()), "career");
         setAll(h, S_CAREER, tasksItem(target), "tasks");
         setAll(h, S_TICKET, catItem(StaffStats.Cat.TICKET, d, "&b"), "cat:TICKET");
@@ -774,6 +771,7 @@ public final class StaffProfileGui implements Listener {
         lore.add("&7grado: &f" + (role == null || role.isEmpty() ? "nessuno" : role));
         if (admin) {
             lore.add("");
+            lore.add("&eclicca per il profilo utente");
             lore.add("&eQ per cambiare nick");
         }
         return pane("&f" + nameOf(target), lore);
@@ -832,7 +830,7 @@ public final class StaffProfileGui implements Listener {
         lore.add("&7annullate: &f" + cancelled);
         lore.add("");
         lore.add("&eclicca per aprire");
-        return pane("&6carriera staff", lore);
+        return pane("&6task", lore);
     }
 
     private ItemStack catItem(StaffStats.Cat cat, Data d, String color) {
@@ -992,12 +990,20 @@ public final class StaffProfileGui implements Listener {
         final boolean right = event.isRightClick();
         final boolean drop = event.getClick() == ClickType.DROP || event.getClick() == ClickType.CONTROL_DROP;
         final int page = h.page;
-        if (drop != action.equals("nick")) {
-            return;   // Q serve solo per il cambio nick (testa); il cambio nick risponde solo a Q
+        String act = action;
+        if (action.equals("head")) {
+            // testa grande: Q = cambio nick (solo admin in su), qualsiasi altro click = profilo utente
+            act = drop ? (h.admin ? "nick" : null) : "user";
+        } else if (drop) {
+            return;   // Q serve solo per il cambio nick (testa)
         }
+        if (act == null) {
+            return;
+        }
+        final String fAct = act;
         // tutto al tick dopo: aprire o chiudere inventari dentro l'evento click lascia la gui in stato incerto
         Bukkit.getScheduler().runTask(plugin, () -> {
-            handle(p, target, action, right, page);
+            handle(p, target, fAct, right, page);
         });
     }
 

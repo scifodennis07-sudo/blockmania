@@ -1,6 +1,7 @@
 package it.blockmania;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import org.bukkit.Bukkit;
@@ -26,6 +27,8 @@ import java.util.List;
 public final class Nametags implements Listener {
 
     private static final String TEAM_PREFIX = "bmr";
+    /** Font vanilla, da mettere esplicito su tutto cio' che segue una pillola (pex_n/pex non devono ereditare). */
+    private static final Key DEFAULT_FONT = Key.key("minecraft:default");
 
     private final BlockMania plugin;
     private BukkitTask task;
@@ -75,7 +78,7 @@ public final class Nametags implements Listener {
         return pre != null && !pre.isBlank();
     }
 
-    /** Prefisso dalle pex del plugin: sopra la testa SOLO il logo del rank piu' alto (font pex_l). */
+    /** Prefisso dalle pex del plugin: sopra la testa logo + nome grado del rank piu' alto (font pex). */
     private Component pexLogo(Player p) {
         if (!plugin.getConfig().getBoolean("pex.enabled", true)) {
             return null;
@@ -84,7 +87,7 @@ public final class Nametags implements Listener {
         if ("player".equals(top) && !plugin.getConfig().getBoolean("pex.show-player", true)) {
             return null;
         }
-        Component c = SpecialRanks.comp(top, true, false);
+        Component c = SpecialRanks.comp(top, false, false);   // font pex: logo + nome grado
         return c.equals(Component.empty()) ? null : c;
     }
 
@@ -117,7 +120,10 @@ public final class Nametags implements Listener {
             return;
         }
         Component pills = pills(p);
-        p.playerListName(pills.equals(Component.empty()) ? null : pills.append(Component.text(" ")).append(Component.text(p.getName())));
+        // il font pex_n NON deve ereditare sul nome (quadratini): spazio e nome hanno il font default esplicito
+        p.playerListName(pills.equals(Component.empty()) ? null : Component.empty().append(pills)
+                .append(Component.text(" ").font(DEFAULT_FONT))
+                .append(Component.text(p.getName()).font(DEFAULT_FONT)));
     }
 
     @EventHandler(priority = org.bukkit.event.EventPriority.HIGH, ignoreCancelled = true)
@@ -136,8 +142,9 @@ public final class Nametags implements Listener {
         if (pills.equals(Component.empty())) {
             return;
         }
-        event.renderer((source, name, message, viewer) -> Component.empty().append(pills).append(Component.text(" "))
-                .append(name).append(Component.text(": ")).append(message));
+        event.renderer((source, name, message, viewer) -> Component.empty().append(pills)
+                .append(Component.text(" ").font(DEFAULT_FONT))
+                .append(name.font(DEFAULT_FONT)).append(Component.text(": ")).append(message));
     }
 
     /** Prefisso (con codici &) del player: Vault/LuckPerms, altrimenti il grado staff del plugin, altrimenti vuoto. */
@@ -178,7 +185,7 @@ public final class Nametags implements Listener {
         if (pre.isEmpty()) {
             Component logo = pexLogo(p);
             if (logo != null) {
-                prefix = logo.append(Component.text(" "));
+                prefix = Component.empty().append(logo).append(Component.text(" ").font(DEFAULT_FONT));
             }
             refreshTab(p);
         }

@@ -42,7 +42,7 @@ public final class NickChange {
     private static final java.time.format.DateTimeFormatter DATE =
             java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(java.time.ZoneId.of("Europe/Rome"));
     /** File dati che non si toccano: config (commenti), id (gestiti a parte) e la cronologia stessa. */
-    private static final List<String> SKIP_FILES = List.of("config.yml", "player-ids.yml", "nick-changes.yml");
+    private static final List<String> SKIP_FILES = List.of("config.yml", "player-ids.yml", "nick-changes.yml", "nick-bans.yml");
     /** Cambi in corso (un solo cambio alla volta per player). */
     private static final java.util.Set<UUID> BUSY = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -96,7 +96,7 @@ public final class NickChange {
                 back.run();
                 return;
             }
-            if (takenByName(nick, target)) {
+            if (takenByName(p, nick, target)) {
                 GuiMsg.send(p, admin, "&cil nick " + nick + " e' gia' occupato");
                 p.playConfiguredSound(admin.getLocation(), "message-sounds.error");
                 back.run();
@@ -153,13 +153,17 @@ public final class NickChange {
     }
 
     /** Nick gia' usato da un player online, da uno che ha giocato (offline) o da un account noto agli id. */
-    private static boolean takenByName(String nick, UUID target) {
+    private static boolean takenByName(BlockMania p, String nick, UUID target) {
+        NickBans bans = NickBans.of(p);
         Player on = Bukkit.getPlayerExact(nick);
         if (on != null && !on.getUniqueId().equals(target)) {
             return true;
         }
         for (OfflinePlayer op : Bukkit.getOfflinePlayers()) {
             if (op.getName() != null && op.getName().equalsIgnoreCase(nick) && !op.getUniqueId().equals(target)) {
+                if (bans != null && bans.isBannedFor(nick, op.getUniqueId())) {
+                    continue;   // nick lasciato da un cambio nick: e' in ban, un altro player puo' prenderlo
+                }
                 return true;
             }
         }
@@ -236,7 +240,9 @@ public final class NickChange {
             renameFounderNick(p, oldName, newName, notes);
             // 5) la memoria rilegge i file appena cambiati
             reload(p, notes);
-            // 6) cronologia e registro adminmania
+            // 6) ban "per cambio nick": il vecchio nick non puo' piu' entrare; se il nuovo era in ban il ban cade
+            NickBans.of(p).changed(oldName, oldId, newName, newId);
+            // 7) cronologia e registro adminmania
             String userId = p.getPlayerIds() == null ? "?" : p.getPlayerIds().userId(newId);
             saveHistory(p, admin, oldId, newId, oldName, newName, userId, files, changes);
             if (p.getAdminCommand() != null) {

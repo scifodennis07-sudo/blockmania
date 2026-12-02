@@ -47,3 +47,22 @@ server come avviso e conviene un riavvio (altrimenti il suo prossimo salvataggio
 - UUID dentro l'NBT binario di oggetti (es. proprietario salvato nel PDC di un oggetto): il file player si copia cosi' com'e'.
 - Nomi dentro frasi libere (messaggi, righe di adminmania.log): restano come scritti.
 - Mondi diversi dal primo (playerdata di altri mondi se separati) e dati di altri plugin.
+
+## Ban "per cambio nick" (NickBans.java, nick-bans.yml)
+Dopo ogni cambio nick (account diverso o stesso account) il VECCHIO nick va in una lista interna del plugin
+(`nick-bans.yml`: nick, data/ora del cambio, vecchio uuid, nuovo nick, nuovo uuid). NON e' un ban di Bukkit
+(niente /pardon, niente banned-players.json). Si registra da sola (PlayerIds.load -> NickBans.of) e controlla il login in
+`AsyncPlayerPreLoginEvent`; un errore nel controllo non blocca mai il login.
+
+1. Il vecchio account prova a entrare col vecchio nick PRIMA di 30 giorni: rifiutato con messaggio chiaro (nick, data del
+   cambio, nuovo nick, data da cui puo' tornare e giorni mancanti).
+2. DOPO 30 giorni: entra. Il vecchio nick si sbanna e il nuovo nick va in ban per cambio nick (stessa regola, data di adesso).
+   I dati restano sul nuovo account (il ritorno non migra indietro i file: serve un nuovo cambio nick da admin).
+3. Un ALTRO player (uuid diverso dal vecchio) che entra con un nick in ban per cambio nick: puo' farlo. Il ban su quel nick
+   cade e passa al nuovo possessore: il suo ultimo nick noto (cache del server) va in ban per cambio nick; se e'
+   un account mai visto non c'e' un vecchio nick e nessun ban nuovo.
+4. Cambio nick da admin verso un nick in ban per cambio nick: consentito (non conta come "occupato"); il ban cade e il
+   vecchio nick del player entra in ban. L'admin non e' soggetto ai 30 giorni.
+- Config: `nickchange.return-days` (default 30).
+- `nick-bans.yml` e' escluso dalla riscrittura degli UUID del cambio nick (SKIP_FILES): i suoi uuid sono storia.
+- API: `NickBans.of(plugin).get(nick) / isBanned(nick) / ban(...) / unban(nick)`.

@@ -2563,6 +2563,9 @@ pex:
   show-player: true     # mostra anche PLAYER (grigio) ai giocatori senza altri rank
   chat-max: 1           # pillole al massimo in chat e tab: 1 = solo il grado piu importante (staff > builder/dev/t-maker > VIP > rank speciali)
 
+nickchange:
+  return-days: 30     # giorni dopo i quali il vecchio account puo' tornare al vecchio nick (ban "per cambio nick", nick-bans.yml)
+
 adminmania:
   self-min: admin               # sotto questo ruolo non si puo' dare/togliere/azzerare niente a se stessi
   confirm-seconds: 10           # i comandi distruttivi (resetall, eliminare una miniera) vanno scritti due volte entro questo tempo
