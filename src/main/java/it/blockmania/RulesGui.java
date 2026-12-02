@@ -531,11 +531,15 @@ public final class RulesGui implements Listener {
         List<String> lore = new ArrayList<>();
         // titolo in bianco in cima, poi descrizione; tipo e tempo solo per le regole player (la sanzione staff e' soggettiva)
         // a capo a pixel (FontMetrics): titolo e descrizione si autosistemano per ogni regola nuova o modificata
-        for (String line : Rules.wrapLore(r.title())) {
-            lore.add("&f" + line);
+        if (!Rules.loreClean(r.title()).isEmpty()) {
+            for (String line : Rules.wrapLore(r.title())) {
+                lore.add("&f" + line);
+            }
         }
-        for (String line : Rules.wrapLore(r.text())) {
-            lore.add("&7" + line);
+        if (!Rules.loreClean(r.text()).isEmpty()) {
+            for (String line : Rules.wrapLore(r.text())) {
+                lore.add("&7" + line);
+            }
         }
         if (!rules.isStaff()) {
             lore.add("");

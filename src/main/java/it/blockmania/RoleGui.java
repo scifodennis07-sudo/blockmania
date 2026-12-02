@@ -46,6 +46,11 @@ public final class RoleGui implements Listener {
     /** Correzione misurata in gioco: la barra usciva 5 px immagine a destra del centro tra le frecce. */
     private static final int ROLE_SHIFT = -7;
     private static final int SIZE = 54;
+    /**
+     * Barre ruolo disegnate nel pack (font ruoli, ruolo-1..11 = U+E120..U+E12A): indici 0..10 di StaffRoles.barIndex.
+     * Co-founder (11) e founder (12) NON hanno ancora il glifo: scrivere U+E12B / U+E12C dava il quadratino (carattere sballato).
+     */
+    private static final int ROLE_GLYPHS = 11;
 
     /** Barra a frecce sotto conferma/annulla (ROLE_NAV.md di Sara, stessa barra di userprofile-26): frecce 38 e 42. */
     private static final int[] SLOTS_PREV = {38};
@@ -132,7 +137,7 @@ public final class RoleGui implements Listener {
         }
         g.at(IMG, "&f" + POPUP, FONT_POPUP, ADV);
         int bar = StaffRoles.barIndex(ids().get(s.index));
-        if (bar >= 0) {   // co-founder e founder: nessun glifo nel pack (DA COLLEGARE grafica)
+        if (bar >= 0 && bar < ROLE_GLYPHS) {   // co-founder e founder: nessun glifo nel pack (DA COLLEGARE grafica), mai un carattere inesistente
             g.at(IMG + ROLE_SHIFT, "&f" + (char) (ROLE_BASE + bar), FONT_ROLES, ADV_ROLE);
         }
         navText(g, s.index - s.from + 1, s.to - s.from);   // grado N/M nella barra a frecce (R-NAV)
@@ -268,9 +273,11 @@ public final class RoleGui implements Listener {
         int slot = event.getRawSlot();
         int n = s.to - s.from;
         if (in(SLOTS_PREV, slot)) {
+            GuiSound.click(plugin, p);
             s.index = s.from + (s.index - s.from + n - 1) % n;
             Bukkit.getScheduler().runTask(plugin, () -> show(s));
         } else if (in(SLOTS_NEXT, slot)) {
+            GuiSound.click(plugin, p);
             s.index = s.from + (s.index - s.from + 1) % n;
             Bukkit.getScheduler().runTask(plugin, () -> show(s));
         } else if (in(SLOTS_YES, slot)) {
@@ -281,15 +288,20 @@ public final class RoleGui implements Listener {
                 plugin.playConfiguredSound(p.getLocation(), "message-sounds.error");
                 return;
             }
+            GuiSound.click(plugin, p);
             s.done = true;
             Bukkit.getScheduler().runTask(plugin, () -> {
-                boolean had = StaffRoles.isSpecial(id) && plugin.getStaffRoles().specialsOf(s.target).contains(id);
-                plugin.getStaffRoles().set(s.target, id, p);
-                GuiMsg.send(plugin, p, "&7" + (StaffRoles.isSpecial(id) ? "ruolo" : "grado") + " &f" + plugin.getStaffRoles().label(id)
-                        + "&7 " + (had ? "tolto a" : "assegnato a") + " &f" + UserProfilePowers.nameOf(s.target) + "&7.");
-                back(s);
+                try {
+                    boolean had = StaffRoles.isSpecial(id) && plugin.getStaffRoles().specialsOf(s.target).contains(id);
+                    plugin.getStaffRoles().set(s.target, id, p);
+                    GuiMsg.send(plugin, p, "&7" + (StaffRoles.isSpecial(id) ? "ruolo" : "grado") + " &f" + plugin.getStaffRoles().label(id)
+                            + "&7 " + (had ? "tolto a" : "assegnato a") + " &f" + UserProfilePowers.nameOf(s.target) + "&7.");
+                } finally {
+                    back(s);   // anche se set() va in errore: il popup non resta mai a schermo con i pulsanti morti
+                }
             });
         } else if (in(SLOTS_NO, slot)) {
+            GuiSound.click(plugin, p);
             s.done = true;
             Bukkit.getScheduler().runTask(plugin, () -> back(s));
         }
@@ -297,10 +309,22 @@ public final class RoleGui implements Listener {
 
     private void back(Session s) {
         sessions.remove(s.staff.getUniqueId());
-        if (s.onBack != null) {
-            s.onBack.run();
-        } else {
-            s.staff.closeInventory();
+        if (!s.staff.isOnline()) {
+            return;
+        }
+        try {
+            if (s.onBack != null) {
+                s.onBack.run();
+            } else {
+                s.staff.closeInventory();
+            }
+        } finally {
+            // se il ritorno non ha aperto niente il popup (done = true, pulsanti gia' usati) resta a schermo: si chiude
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (s.staff.isOnline() && s.holder != null && s.staff.getOpenInventory().getTopInventory() == s.holder.inventory) {
+                    s.staff.closeInventory();
+                }
+            }, 3L);
         }
     }
 

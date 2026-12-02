@@ -1,0 +1,11 @@
+# TURNI STAFF — decisioni di Dennis (02/12/2026). PRIMA le grafiche (anteprime PNG a Dennis), SOLO DOPO la conferma parte il codice.
+Riferimento: immagine di un altro server (griglia: colonna a sinistra con gli orari, caselle vuote a destra, 3 pulsanti laterali: discord, !, foglio). Va ridisegnata nello stile del server, stessa funzione.
+- Fasce di lavoro da 2 ore piene di fila: 10-12, 13-15, 15-17, 17-19, 20-22, 22-24. Libere: 12-13 (pranzo) e 19-20 (cena).
+- Colonne/righe: a sinistra gli orari; nelle caselle vuote pulsanti verdi "+"; cliccando il player prende il primo slot libero da sinistra e al posto del + appare la sua testa 2D.
+- 3 sezioni: assistenza Discord, assistenza Forum, assistenza in game (ticket, task ecc.). Lo stesso player NON puo avere due sezioni nella stessa fascia (o una o l'altra).
+- Il plugin riconosce carenza/bisogno in una sezione e al posto del + mette un tasto diverso ("serve staff qui").
+- PAUSA: pulsante per mettersi in pausa durante il turno (senza pausa se ti allontani = motivo di warn). Popup stile conferma: "sei andato in pausa per:" + timer che scorre + tasto FINE PAUSA; alla fine scrive il motivo (anvil/chat). Il popup NON si chiude in nessun modo tranne FINE PAUSA; il timer continua anche se crasha/esce dal server; quando rientra il popup si riapre finche non termina la pausa.
+- INFO TURNI (pagina 2 staffboard, ex slot "in lavorazione"): per ogni staffer ore di turno fatte ultimi 7 e 30 giorni, fasce in cui lavora di piu, ore di pausa totali 7/30 giorni, ecc. Le ore contano = ore di turno meno pause. Admin vedono i turni di tutti.
+- Barra lunga con colori (cursore sopra: percentuale della settimana, "ore fatte su 14", tempo di pausa totale). Obiettivo 14 ore/settimana uguale per tutti (2 ore al giorno), NASCOSTO allo staffer, configurabile (turni.minimo-settimanale). Scala: <4 rosso scuro, 4-7 rosso, 7-10 arancione, 10-12 giallo, 12-14 verde chiaro, 14 verde pieno, oltre 14 colori speciali con effetto/texture (turchese, azzurro, viola, oro). Soglie in config.
+- Pagina 2 staffboard: TAG, TURNI, INFO TURNI, ANNUNCI STAFF, PLAYER ONLINE.
+Grafiche da disegnare: (1) GUI turni con griglia, (2) popup pausa, (3) pagina info turni con la barra a colori e livelli speciali. Mai scalare: ridisegna pixel per pixel nello stile del pack.

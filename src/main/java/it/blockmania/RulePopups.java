@@ -5,14 +5,15 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.inventory.meta.SkullMeta;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -280,18 +281,6 @@ public final class RulePopups implements Listener {
         return off == null ? null : off.getUniqueId();
     }
 
-    private static Material kindMaterial(Rules.Type t) {
-        if (t == null) {
-            return Material.PAPER;
-        }
-        return switch (t) {
-            case BAN -> Material.RED_CONCRETE;
-            case WARN -> Material.YELLOW_CONCRETE;
-            case MUTE -> Material.ORANGE_CONCRETE;
-            case REGOLAMENTO -> Material.LIGHT_BLUE_CONCRETE;
-        };
-    }
-
     private static String durationLabel(long ms) {
         if (ms == Rules.PERMANENT) {
             return "permanente";
@@ -331,7 +320,17 @@ public final class RulePopups implements Listener {
     /** Come sopra; scroll = bolle della chat del dettaglio da cui si apre (sfondo di tutti i popup della modifica). */
     public void editMenu(Player staff, Rules.Rule r, int scroll, Runnable onBack, Runnable onDone) {
         final String code = r.code();
-        ui.openCommands(staff, "modifica " + code, List.of("code", "title", "text", "type"), cmd -> {
+        List<Choice> opts = new ArrayList<>();
+        opts.add(new Choice("code", "codice", "Cambia il codice",
+                "Cambia il numero della regola (per esempio 1.2). Se il codice esiste gia' scegli se sostituirla o far scalare le altre."));
+        opts.add(new Choice("title", "titolo", "Cambia il titolo",
+                "Cambia il titolo breve: si legge in cima alla regola e nella lista."));
+        opts.add(new Choice("text", "descrizione", "Riscrivi il testo",
+                "Riscrive la descrizione completa: e' il testo che i player leggono."));
+        opts.add(new Choice("type", rules.isStaff() ? "sanzione staff" : "sanzione", "Cambia la sanzione",
+                rules.isStaff() ? "Cambia cosa succede a chi non la rispetta (depex, warn o sospensione) e per quanto tempo."
+                        : "Cambia cosa succede a chi non la rispetta (ban, warn, mute o solo regolamento) e per quanto tempo."));
+        choose(staff, opts, 0, g -> detail().drawDimmedBackground(g, rules.get(code) != null ? rules.get(code) : r, scroll), cmd -> {
             Rules.Rule cur = rules.get(code);
             if (cur == null) {
                 GuiMsg.send(plugin, staff, "&cLa regola non esiste piu'.");
@@ -349,7 +348,7 @@ public final class RulePopups implements Listener {
                 case "type" -> askType(staff, cur, scroll, onBack, onDone);
                 default -> onBack.run();
             }
-        }, onBack, false, null, g -> detail().drawDimmedBackground(g, rules.get(code) != null ? rules.get(code) : r, scroll));
+        }, onBack);
     }
 
     private interface Edit {
@@ -417,8 +416,7 @@ public final class RulePopups implements Listener {
                         () -> apply.accept(false), backToMenu);
                 return;
             }
-            Bukkit.getScheduler().runTask(plugin, () -> ui.openCommands(staff, "modifica codice esistente " + v,
-                    List.of("sostituisci", "inserisci e scala", "annulla"), cmd -> {
+            Bukkit.getScheduler().runTask(plugin, () -> chooseCollision(staff, g -> detail().drawDimmedBackground(g, bgRule, scroll), cmd -> {
                 switch (cmd) {
                     case "sostituisci" -> {
                         String what = v + (other.title() == null ? "" : " " + other.title());
@@ -426,18 +424,17 @@ public final class RulePopups implements Listener {
                                 g -> detail().drawDimmedBackground(g, bgRule, scroll),
                                 () -> apply.accept(true), backToMenu);
                     }
-                    case "inserisci e scala" -> apply.accept(false);
+                    case "inserisci" -> apply.accept(false);
                     default -> backToMenu.run();
                 }
-            }, backToMenu, false, null, g -> detail().drawDimmedBackground(g, bgRule, scroll)));
+            }, backToMenu));
         }, backToMenu);
     }
 
     private void askType(Player staff, Rules.Rule r, int scroll, Runnable onBack, Runnable onDone) {
         final String code = r.code();
-        // stessi tasti (e immagini) per player e staff: per lo staff ban = depex, mute = sospensione
-        ui.openCommands(staff, (rules.isStaff() ? "modifica sanzione staff " : "modifica sanzione ") + code,
-                List.of("ban", "warn", "mute", "regolamento"), cmd -> {
+        // stessi tasti per player e staff: per lo staff ban = depex, mute = sospensione
+        chooseType(staff, g -> detail().drawDimmedBackground(g, rules.get(code) != null ? rules.get(code) : r, scroll), cmd -> {
             Rules.Type t = rules.typeOf(cmd);
             if (t == null) {
                 onBack.run();
@@ -448,8 +445,7 @@ public final class RulePopups implements Listener {
             } else {
                 applyType(staff, code, t, rules.time(t, ""), onDone);
             }
-        }, () -> Bukkit.getScheduler().runTask(plugin, () -> editMenu(staff, rules.get(code) != null ? rules.get(code) : r, scroll, onBack, onDone)),
-                false, null, g -> detail().drawDimmedBackground(g, rules.get(code) != null ? rules.get(code) : r, scroll));
+        }, () -> Bukkit.getScheduler().runTask(plugin, () -> editMenu(staff, rules.get(code) != null ? rules.get(code) : r, scroll, onBack, onDone)));
     }
 
     private void askMinutes(Player staff, String code, Rules.Type t, int scroll, Runnable onBack, Runnable onDone) {
@@ -614,43 +610,6 @@ public final class RulePopups implements Listener {
             }
             meta.lore(l);
         }
-        LoreWrap.fix(meta);   // lore a capo, nome non troppo lungo
-        stack.setItemMeta(meta);
-        return stack;
-    }
-
-    /** Testa del player (uuid se noto, altrimenti per nome) con nome e lore. */
-    private ItemStack head(UUID uuid, String playerName, String name, List<String> lore) {
-        ItemStack stack = new ItemStack(Material.PLAYER_HEAD);
-        ItemMeta im = stack.getItemMeta();
-        if (!(im instanceof SkullMeta meta)) {
-            return item(Material.PAPER, name, lore);
-        }
-        org.bukkit.OfflinePlayer off = uuid != null ? Bukkit.getOfflinePlayer(uuid)
-                : (playerName != null && !playerName.isBlank() ? Bukkit.getOfflinePlayer(playerName) : null);
-        if (off != null) {
-            meta.setOwningPlayer(off);
-        }
-        meta.displayName(plugin.text(name));
-        List<net.kyori.adventure.text.Component> l = new ArrayList<>();
-        for (String line : lore) {
-            l.add(plugin.text(line));
-        }
-        meta.lore(l);
-        LoreWrap.fix(meta);   // lore a capo, nome non troppo lungo
-        stack.setItemMeta(meta);
-        return stack;
-    }
-
-    private ItemStack item(Material m, String name, List<String> lore) {
-        ItemStack stack = new ItemStack(m);
-        ItemMeta meta = stack.getItemMeta();
-        meta.displayName(plugin.text(name));
-        List<net.kyori.adventure.text.Component> l = new ArrayList<>();
-        for (String line : lore) {
-            l.add(plugin.text(line));
-        }
-        meta.lore(l);
         LoreWrap.fix(meta);   // lore a capo, nome non troppo lungo
         stack.setItemMeta(meta);
         return stack;

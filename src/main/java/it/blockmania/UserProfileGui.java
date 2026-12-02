@@ -48,7 +48,9 @@ public final class UserProfileGui implements Listener {
     private static final String IMG_MAIN = "";
     private static final int SIZE = 54;
 
-    private static final int PAGES = 3;
+    /** Pagina 1 unificata (identica allo staffprofile pag1, ONDATA 3 punto 6): attiva quando i glifi di Davide sono collegati. */
+    private static final boolean UNIFIED = UserPage1Glyphs.READY;
+    private static final int PAGES = UNIFIED ? 2 : 3;
     /** Pagine: 0 = grado VIP e rank speciali (nuova), 1 = principale (la vecchia pagina 1), 2 = i sei bottoni. */
     private static final int PAGE_RANKS = 0;
     private static final int PAGE_MAIN = 1;
@@ -59,6 +61,15 @@ public final class UserProfileGui implements Listener {
     private static final int S_RANK_UP = 35;
     private static final int S_RANK_MID = 44;
     private static final int S_RANK_DOWN = 53;
+    /** Pagina 1 unificata: stessi slot dello staffprofile pag1: barra grado 27-32, pezzetti rank 36-41, pannello 3x2 (33,34,35 / 42,43,44). */
+    private static final int[] S_U_GRADE = {27, 28, 29, 30, 31, 32};
+    private static final int[] S_U_RANKS = {36, 37, 38, 39, 40, 41};
+    private static final int[] S_U_RESET = {33};
+    private static final int[] S_U_HIST = {34};
+    private static final int[] S_U_PEXA = {35};
+    private static final int[] S_U_VIPADD = {42};
+    private static final int[] S_U_VIPMOD = {43};
+    private static final int[] S_U_RANKS_BTN = {44};
     /** Pagina 2 (userprofile-p3, U+E1C1): slot dei sei bottoni dal doc di Davide. */
     private static final int[] S_B_RESET = {27, 28, 29, 30, 31};
     private static final int[] S_B_HIST = {36, 37, 38, 39, 40};
@@ -475,6 +486,29 @@ public final class UserProfileGui implements Listener {
         }
     }
 
+    /** Overlay 256x256 del pack (come StaffProfileGui.overlay): titolo normale a -22, sfondo popup a -15, sempre avanzamento reale. */
+    private static void overlay(GuiTitle g, StaffPage2Glyphs.Glyph gl, boolean real) {
+        if (gl == null || gl.ch() == null || gl.ch().isEmpty()) {
+            return;
+        }
+        g.at(real ? -15 : -15 - 7, "&f" + gl.ch(), gl.font(), gl.real());
+    }
+
+    /** Pagina 1 unificata: barra del grado (PLAYER/VIP) e pezzetti dei rank speciali, nello stile di drawRoleAndSubs dello staffprofile. */
+    private void drawUnifiedPieces(GuiTitle g, UUID target, boolean real) {
+        SpecialRanks sr = SpecialRanks.of(plugin);
+        overlay(g, UserPage1Glyphs.grade(sr.vipOf(target) != null), real);
+        List<String> ranks = sr.ranksOf(target);
+        int n = Math.min(4, ranks.size());
+        if (n == 0) {
+            overlay(g, UserPage1Glyphs.rankPiece(0, 0, null), real);
+            return;
+        }
+        for (int i = 0; i < n; i++) {
+            overlay(g, UserPage1Glyphs.rankPiece(n, i, ranks.get(i)), real);
+        }
+    }
+
     private static String imageOf(int page) {
         return page == PAGE_RANKS ? "\uE1C0" : page == PAGE_BTN ? "\uE1C1" : IMG_MAIN;
     }
@@ -482,14 +516,23 @@ public final class UserProfileGui implements Listener {
     /** Disegno comune (immagine, barre, stamina; la testa e' l'item nello slot 9). real = avanzamento 186 per gli sfondi dei popup. */
     private void scene(GuiTitle g, UUID target, Snap s, int page, boolean real) {
         final int ox = IMG + (real ? IMG_REAL - IMG_ADV : 0);
-        g.at(-15, "&f" + imageOf(page), page == PAGE_MAIN ? FONT : FONT_RK, real ? IMG_REAL : IMG_ADV);
+        if (UNIFIED && page == PAGE_RANKS && UserPage1Glyphs.BG != null) {
+            var bgl = UserPage1Glyphs.BG;
+            g.at(-15, "&f" + bgl.ch(), bgl.font(), real ? bgl.real() : bgl.declared());
+        } else {
+            g.at(-15, "&f" + imageOf(page), page == PAGE_MAIN ? FONT : FONT_RK, real ? IMG_REAL : IMG_ADV);
+        }
         drawBar(g, MUTE_X, MUTE_STEP, MUTE_W, MUTE_Y, notches(s.mute(), MUTE_N), C_RED, ox);
         drawBar(g, WARN_X, WARN_STEP, WARN_W, WARN_Y, s.warns(), warnColor(s.warns(), s.banFromWarns()), ox);
         drawBar(g, BAN_X, BAN_STEP, BAN_W, BAN_Y, notches(s.ban(), BAN_N), C_RED, ox);
         if (page == PAGE_MAIN) {
             drawStamina(g, staminaPercent(target), ox);   // le pagine 1 e 3 hanno il pannello al posto della stamina
         } else if (page == PAGE_RANKS) {
-            drawRankPex(g, target, ox);
+            if (UNIFIED) {
+                drawUnifiedPieces(g, target, real);
+            } else {
+                drawRankPex(g, target, ox);
+            }
         }
         drawPageNumber(g, page + 1, real);
     }
@@ -507,6 +550,12 @@ public final class UserProfileGui implements Listener {
      * scritto dopo finisce 7 px a destra. Sfondo dei popup (cursore reale): x = -15.
      */
     private void drawPageNumber(GuiTitle g, int page, boolean real) {
+        if (UNIFIED) {
+            // "N/2" come lo staffprofile (stesso font pagnum)
+            var num = page == 2 ? StaffPage2Glyphs.PAGE_2_2 : StaffPage2Glyphs.PAGE_1_2;
+            g.at(real ? -15 : -22, "&f" + num.ch(), num.font(), num.real());
+            return;
+        }
         g.at(real ? -15 : -22, "&f" + (char) (PAGNUM_BASE + page - 1), FONT_PAGNUM, PAGNUM_REAL);
     }
 
@@ -644,6 +693,10 @@ public final class UserProfileGui implements Listener {
         setAll(h, S_BAN, timedItem("ban", s.ban(), now, s.banFromWarns(), ""), "sanc:BAN");
         setAll(h, S_WARN, warnItem(s), "sanc:WARN");
         fillArrows(h);
+        if (UNIFIED) {
+            fillUnified(h, target);
+            return;
+        }
         if (h.page == PAGE_RANKS) {
             fillRanks(h, target);
             return;
@@ -654,6 +707,58 @@ public final class UserProfileGui implements Listener {
         setAll(h, S_B_VIPADD, pane("&6aggiungi vip", List.of("&7durata: &fopzionale", "", "&eclicca per aggiungere")), "vip_add");
         setAll(h, S_B_VIPMOD, pane("&6modifica vip", List.of("&7azioni: &fcambia o toglie", "", "&eclicca per scegliere")), "vip_mod");
         setAll(h, S_B_RANKS, pane("&drank speciali", List.of("&7azioni: &faggiungi, cambia, togli", "", "&eclicca per scegliere")), "ranks");
+    }
+
+    /**
+     * Pagina 1 UNIFICATA (identica allo staffprofile pag1): barra del grado VIP/PLAYER al posto del grado staff, pezzetti dei rank
+     * speciali (youtuber, streamer, booster, partner) al posto dei ruoli aggiuntivi, pannello 3x2 con i sei bottoni
+     * (resetta, cronologia, pexa staff / aggiungi vip, modifica vip, rank speciali). Funziona anche offline (SpecialRanks).
+     */
+    private void fillUnified(Holder h, UUID target) {
+        SpecialRanks sr = SpecialRanks.of(plugin);
+        boolean online = Bukkit.getPlayer(target) != null;
+        String vip = sr.vipOf(target);
+        long exp = sr.vipExpiry(target);
+        List<String> vl = new ArrayList<>();
+        vl.add("&7grado: &f" + (vip == null ? "PLAYER" : "VIP"));
+        if (vip != null) {
+            vl.add("&7scadenza: &f" + (exp > 0 ? DATE.format(Instant.ofEpochMilli(exp)) : "permanente"));
+        }
+        setAll(h, S_U_GRADE, pane(vip == null ? "&fPLAYER" : "&6VIP", vl), null);
+
+        List<String> ranks = sr.ranksOf(target);
+        int n = Math.min(4, ranks.size());
+        if (n == 0) {
+            setAll(h, S_U_RANKS, pane("&7nessun rank speciale", List.of("&7possibili: &fyoutuber, streamer, booster, partner")), null);
+        } else {
+            int[] spans = UserPage1Glyphs.spans(n);
+            int slot = 0;
+            for (int i = 0; i < spans.length && i < n; i++) {
+                String id = ranks.get(i);
+                long ex = sr.rankExpiry(target, id);
+                ItemStack st = pane(rankColor(id) + id.toUpperCase(java.util.Locale.ROOT), List.of(
+                        "&7rank speciale: &f" + id.toUpperCase(java.util.Locale.ROOT),
+                        "&7scadenza: &f" + (ex > 0 ? DATE.format(Instant.ofEpochMilli(ex)) : "permanente")));
+                for (int k = 0; k < spans[i] && slot < S_U_RANKS.length; k++, slot++) {
+                    set(h, S_U_RANKS[slot], st, null);
+                }
+            }
+        }
+        List<String> off = online ? List.of() : List.of(OFF_EDIT);
+        setAll(h, S_U_RESET, pane("&bresetta", linesWith(List.of("&7scegli: &fplayer o sanzioni"), off, "&eclicca per scegliere")), "b_reset");
+        setAll(h, S_U_HIST, pane("&9cronologia", linesWith(List.of("&7scegli: &fmovimenti, sanzioni, acquisti"), off, "&eclicca per scegliere")), "b_hist");
+        setAll(h, S_U_PEXA, pane("&dpexa staff", linesWith(List.of("&7gradi: &fstaff, co-founder e founder"), off, "&eclicca per scegliere il grado")), "pexa");
+        setAll(h, S_U_VIPADD, pane("&6aggiungi vip", linesWith(List.of("&7durata: &fopzionale"), off, "&eclicca per aggiungere")), "vip_add");
+        setAll(h, S_U_VIPMOD, pane("&6modifica vip", linesWith(List.of("&7azioni: &fcambia o toglie"), off, "&eclicca per scegliere")), "vip_mod");
+        setAll(h, S_U_RANKS_BTN, pane("&drank speciali", linesWith(List.of("&7azioni: &faggiungi, cambia, togli"), off, "&eclicca per scegliere")), "ranks");
+    }
+
+    private static List<String> linesWith(List<String> head, List<String> extra, String hint) {
+        List<String> l = new ArrayList<>(head);
+        l.addAll(extra);
+        l.add("");
+        l.add(hint);
+        return l;
     }
 
     /** Pagina 0: grado VIP/PLAYER nel riquadro grande, rank speciali nelle 3 caselle (frecce se sono di piu'). Le pillole sono nel titolo. */
@@ -1312,10 +1417,8 @@ public final class UserProfileGui implements Listener {
                         again.run();
                         return;
                     }
-                    plugin.getProfileUi().openCommands(p, "scegli rank", pool,
-                            rank -> Bukkit.getScheduler().runTask(plugin, () -> rankPick(p, target, cmd, rank, bg, again)),
-                            () -> Bukkit.getScheduler().runTask(plugin, () -> ranksMenu(p, target, bg, again)), false, null, bg);
-                }), again, false, null, bg);
+        XX
+                }), again);
     }
 
     private void rankPick(Player p, UUID target, String cmd, String rank, Consumer<GuiTitle> bg, Runnable again) {
