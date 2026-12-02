@@ -943,4 +943,88 @@ public final class Rules {
             plugin.getLogger().warning(file.getName() + ": " + e.getMessage());
         }
     }
+
+    // ------------------------------------------------------------------
+    //  Testo per la lore: a capo con la larghezza REALE dei caratteri (FontMetrics)
+    // ------------------------------------------------------------------
+
+    /**
+     * Larghezza massima (pixel del font normale) di una riga di descrizione nella lore. Con i caratteri larghi (m, w, M)
+     * stanno meno lettere, con quelli stretti (i, l, .) di piu': il conteggio dei caratteri non va bene, conta il pixel.
+     */
+    public static final int LORE_PX = 176;
+
+    private static final java.util.regex.Pattern COLOR_CODE =
+            java.util.regex.Pattern.compile("[&\u00a7][0-9a-fk-orxA-FK-ORX]");
+
+    /** Testo pulito per la lore: niente codici colore (&c, §c), a capo e spazi doppi diventano uno spazio. Mai null. */
+    public static String loreClean(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String t = COLOR_CODE.matcher(raw).replaceAll("");
+        t = t.replace('&', ' ').replace('\u00a7', ' ');
+        return t.replaceAll("\\s+", " ").trim();
+    }
+
+    /** Larghezza in pixel (avanzamento, spazio dopo la lettera incluso) di un testo senza codici colore. */
+    public static int loreWidth(String s) {
+        int w = 0;
+        for (int i = 0; i < s.length(); i++) {
+            w += Math.max(0, FontMetrics.width(s.charAt(i))) + 1;
+        }
+        return w;
+    }
+
+    /**
+     * Spezza il testo in righe larghe al massimo maxPx pixel, a capo solo tra le parole: una riga si chiude quando la
+     * parola dopo non ci sta piu'. Una parola piu' larga di maxPx da sola viene spezzata a meta' (unico caso). Si
+     * autosistema per qualsiasi regola nuova o modificata: non c'e' nessun numero di caratteri fisso. Mai lista vuota.
+     */
+    public static List<String> wrapPx(String raw, int maxPx) {
+        List<String> out = new ArrayList<>();
+        String text = loreClean(raw);
+        int max = Math.max(20, maxPx);
+        int space = loreWidth(" ");
+        StringBuilder cur = new StringBuilder();
+        int cw = 0;
+        for (String word : text.split(" ")) {
+            if (word.isEmpty()) {
+                continue;
+            }
+            int ww = loreWidth(word);
+            if (cur.length() > 0 && cw + space + ww <= max) {
+                cur.append(' ').append(word);
+                cw += space + ww;
+                continue;
+            }
+            if (cur.length() > 0) {
+                out.add(cur.toString());
+                cur.setLength(0);
+                cw = 0;
+            }
+            while (loreWidth(word) > max && word.length() > 1) {
+                int k = 1;
+                while (k < word.length() - 1 && loreWidth(word.substring(0, k + 1)) <= max) {
+                    k++;
+                }
+                out.add(word.substring(0, k));
+                word = word.substring(k);
+            }
+            cur.append(word);
+            cw = loreWidth(word);
+        }
+        if (cur.length() > 0) {
+            out.add(cur.toString());
+        }
+        if (out.isEmpty()) {
+            out.add("");
+        }
+        return out;
+    }
+
+    /** Come {@link #wrapPx(String, int)} con la larghezza standard {@link #LORE_PX}. */
+    public static List<String> wrapLore(String raw) {
+        return wrapPx(raw, LORE_PX);
+    }
 }

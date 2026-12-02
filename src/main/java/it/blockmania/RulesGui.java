@@ -67,7 +67,6 @@ public final class RulesGui implements Listener {
     private static final int SLOT_NEXT = 6;
     /** Barra tra le frecce: solo il numero di pagina (tooltip), nessuna azione. */
     private static final int[] SLOTS_BAR = {3, 4, 5};
-    private static final int WRAP = 35;
 
     // ---------- targhette delle regole disegnate a font (contratto col pack di Sara) ----------
     // Costanti facili da cambiare se ascent/advance reali del pack differiscono.
@@ -495,6 +494,11 @@ public final class RulesGui implements Listener {
     }
 
     private ItemStack pane(String name, List<String> lore) {
+        return pane(name, lore, false);
+    }
+
+    /** prewrapped = lore gia' spezzata a pixel (Rules.wrapLore): LoreWrap (limite a caratteri) non deve rispezzarla. */
+    private ItemStack pane(String name, List<String> lore, boolean prewrapped) {
         ItemStack stack = new ItemStack(Material.GLASS_PANE);
         ItemMeta meta = stack.getItemMeta();
         meta.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));
@@ -506,7 +510,9 @@ public final class RulesGui implements Listener {
             }
             meta.lore(l);
         }
-        LoreWrap.fix(meta);   // lore a capo, nome non troppo lungo
+        if (!prewrapped) {
+            LoreWrap.fix(meta);   // lore a capo, nome non troppo lungo
+        }
         stack.setItemMeta(meta);
         return stack;
     }
@@ -520,36 +526,15 @@ public final class RulesGui implements Listener {
         };
     }
 
-    /** Spezza il testo a capo ogni ~35 caratteri (sulle parole). */
-    private static List<String> wrap(String text) {
-        List<String> out = new ArrayList<>();
-        String clean = text == null ? "" : text.replace('&', ' ').trim();
-        StringBuilder line = new StringBuilder();
-        for (String w : clean.split("\\s+")) {
-            if (w.isEmpty()) {
-                continue;
-            }
-            if (line.length() > 0 && line.length() + 1 + w.length() > WRAP) {
-                out.add(line.toString());
-                line.setLength(0);
-            }
-            if (line.length() > 0) {
-                line.append(' ');
-            }
-            line.append(w);
-        }
-        if (line.length() > 0) {
-            out.add(line.toString());
-        }
-        return out;
-    }
-
     private ItemStack ruleItem(Rules.Rule r) {
         // l'aspetto lo disegna il font nel titolo: qui solo l'item trasparente con nome e descrizione
         List<String> lore = new ArrayList<>();
         // titolo in bianco in cima, poi descrizione; tipo e tempo solo per le regole player (la sanzione staff e' soggettiva)
-        lore.add("&f" + r.title());
-        for (String line : wrap(r.text())) {
+        // a capo a pixel (FontMetrics): titolo e descrizione si autosistemano per ogni regola nuova o modificata
+        for (String line : Rules.wrapLore(r.title())) {
+            lore.add("&f" + line);
+        }
+        for (String line : Rules.wrapLore(r.text())) {
             lore.add("&7" + line);
         }
         if (!rules.isStaff()) {
@@ -559,7 +544,7 @@ public final class RulesGui implements Listener {
         }
         lore.add("");
         lore.add("&f" + KeyIcons.LEFT + "&e apri");
-        return pane("&f" + r.code(), lore);
+        return pane("&f" + r.code(), lore, true);
     }
 
     private void fill(Session s, List<Placed> all) {

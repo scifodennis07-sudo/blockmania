@@ -250,6 +250,7 @@ public final class UserProfilePowers implements Listener {
         java.util.function.Consumer<GuiTitle> background;   // sfondo personalizzato (null = profilo)
         String image = IMG_EMPTY;    // immagine mostrata (serve da sfondo per la conferma)
         boolean dead;                // gia' gestita: la chiusura non va interpretata
+        boolean fired;               // scelta gia' presa (anti doppio click: onClick mette chosen PRIMA dell'azione, quindi serve un flag a parte)
         boolean chosen;              // premuto un pulsante che porta via (solo allora il popup si puo' chiudere, R-ESC)
         int reopens;                 // quante volte e' stato riaperto dopo una chiusura con ESC (limite di sicurezza)
         final Map<Integer, Runnable> actions = new HashMap<>();
@@ -621,16 +622,18 @@ public final class UserProfilePowers implements Listener {
         yes.add("&eclicca per confermare");
         List<String> no = List.of("&eclicca per annullare");
         Runnable doYes = () -> {
-            if (h.chosen) {
+            if (h.fired) {
                 return;   // doppio click: una sola scelta
             }
+            h.fired = true;
             h.chosen = true;
             laterSafe(staff, h, onYes);
         };
         Runnable doNo = () -> {
-            if (h.chosen) {
+            if (h.fired) {
                 return;   // doppio click: una sola scelta
             }
+            h.fired = true;
             h.chosen = true;
             laterSafe(staff, h, onNo);
         };
@@ -802,9 +805,10 @@ public final class UserProfilePowers implements Listener {
         drawDescription(plugin, g, text);   // per ultima
         h.inventory = Bukkit.createInventory(h, SIZE, g.build());
         Runnable doNo = () -> {
-            if (h.chosen) {
+            if (h.fired) {
                 return;
             }
+            h.fired = true;
             h.chosen = true;
             laterSafe(staff, h, onCancel);
         };
@@ -822,9 +826,10 @@ public final class UserProfilePowers implements Listener {
             }
             lore.add(hint);
             Runnable pick = () -> {
-                if (h.chosen) {
+                if (h.fired) {
                     return;
                 }
+                h.fired = true;
                 h.chosen = true;
                 laterSafe(staff, h, () -> onPick.accept(c.id()));
             };

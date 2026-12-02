@@ -1096,12 +1096,15 @@ public final class UserProfileGui implements Listener {
         Consumer<GuiTitle> bg = g -> drawDimmedBackground(g, target, page);
         UserProfilePowers ui = plugin.getProfileUi();
         switch (action) {
-            case "b_reset" -> ui.openCommands(p, "resetta", List.of("reset_player", "reset_sanc"),
-                    cmd -> Bukkit.getScheduler().runTask(plugin, () -> resetPick(p, target, cmd, bg, again)),
-                    again, false, null, bg);
-            case "b_hist" -> ui.openCommands(p, "cronologia", List.of("hist_moves", "hist_sanc", "hist_buys"),
-                    cmd -> Bukkit.getScheduler().runTask(plugin, () -> histPick(p, target, cmd, bg, again)),
-                    again, false, null, bg);
+            case "b_reset" -> ui.choose(p, "Resettare cosa di " + nameOf(target) + "?", List.of(
+                            new UserProfilePowers.Choice("reset_player", "player", "azzera tutto tranne le sanzioni", true),
+                            new UserProfilePowers.Choice("reset_sanc", "sanzioni", "azzera mute, ban, warn e cronologia", true)),
+                    bg, cmd -> Bukkit.getScheduler().runTask(plugin, () -> resetPick(p, target, cmd, bg, again)), again);
+            case "b_hist" -> ui.choose(p, "cronologia", List.of(
+                            new UserProfilePowers.Choice("hist_moves", "movimenti", "miniere, negozi, ticket..."),
+                            new UserProfilePowers.Choice("hist_sanc", "sanzioni", "warn, mute e ban"),
+                            new UserProfilePowers.Choice("hist_buys", "acquisti", "acquisti del player")),
+                    bg, cmd -> Bukkit.getScheduler().runTask(plugin, () -> histPick(p, target, cmd, bg, again)), again);
             case "pexa" -> plugin.getRoleGui().open(p, target, bg, again);
             case "vip_add" -> vipAdd(p, target, bg, again);
             case "vip_mod" -> vipMod(p, target, bg, again);
@@ -1251,7 +1254,9 @@ public final class UserProfileGui implements Listener {
             again.run();
             return;
         }
-        plugin.getProfileUi().openCommands(p, "modifica vip", List.of("vip_change", "vip_remove"),
+        plugin.getProfileUi().choose(p, "Cosa fare del VIP di " + nameOf(target) + "?", List.of(
+                        new UserProfilePowers.Choice("vip_change", "cambia", "cambia la durata del VIP"),
+                        new UserProfilePowers.Choice("vip_remove", "togli", "toglie il grado VIP", true)), bg,
                 cmd -> Bukkit.getScheduler().runTask(plugin, () -> {
                     if (!p.isOnline()) {
                         return;
@@ -1278,7 +1283,7 @@ public final class UserProfileGui implements Listener {
                                     again.run();
                                 }), again);
                     }
-                }), again, false, null, bg);
+                }), again);
     }
 
 
@@ -1286,7 +1291,10 @@ public final class UserProfileGui implements Listener {
         if (!authorize(p, target, "profile", "edit", 0)) {
             return;
         }
-        plugin.getProfileUi().openCommands(p, "rank speciali", List.of("rank_add", "rank_change", "rank_remove"),
+        plugin.getProfileUi().choose(p, "rank speciali", List.of(
+                        new UserProfilePowers.Choice("rank_add", "aggiungi", "aggiunge un rank speciale"),
+                        new UserProfilePowers.Choice("rank_change", "cambia", "cambia un rank speciale"),
+                        new UserProfilePowers.Choice("rank_remove", "togli", "toglie un rank speciale", true)), bg,
                 cmd -> Bukkit.getScheduler().runTask(plugin, () -> {
                     if (!p.isOnline()) {
                         return;
