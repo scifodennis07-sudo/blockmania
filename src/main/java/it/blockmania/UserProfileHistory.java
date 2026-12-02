@@ -185,12 +185,37 @@ public final class UserProfileHistory implements Listener {
         int img = plugin.getConfig().getInt("userprofile.history.img-offset", DEF_IMG);
         int adv = plugin.getConfig().getInt("userprofile.history.image-advance", DEF_ADV);
         g.at(-15, "&f" + cfg("image", DEF_IMAGE), cfg("image-font", DEF_IMAGE_FONT), adv);
+        drawIcons(g, target, kind, page, img);
         String bar = "cronologia";
         barText(g, bar, plugin.getConfig().getInt("userprofile.history.bar-x", DEF_BAR_CX), img);
         // numero pagina sempre, anche 1/1
         navText(g, page + 1, Math.max(1, pages), plugin.getConfig().getInt("userprofile.history.nav-x", DEF_NAV_CX), img);
         UserProfilePowers.topTitle(plugin, g, topText(kind, target));
         return adv;
+    }
+
+    /** Icone delle voci (font ico_r1..3 del pack, le stesse di ProfileLists): niente piu' tinture/carta vanilla negli slot. */
+    private static final char ICON_BASE = '\ue300';
+    private static final int ICON_X0 = 15;
+    private static final int ICON_STEP = 18;
+    private static final int ICON_ADVANCE = 17;
+
+    private void drawIcons(GuiTitle g, UUID target, SanctionManager.Kind kind, int page, int img) {
+        List<SanctionManager.Entry> all = sm.history(target, kind);
+        int total = all == null ? 0 : all.size();
+        int icon = ProfileLists.iconIndex(kind.name());
+        if (icon < 0) {
+            return;
+        }
+        for (int i = 0; i < PER_PAGE && page * PER_PAGE + i < total; i++) {
+            int slot = gridSlot(i);
+            net.kyori.adventure.text.Component glyph = net.kyori.adventure.text.Component.text(String.valueOf((char) (ICON_BASE + icon)))
+                    .font(net.kyori.adventure.key.Key.key("minecraft", "ico_r" + (slot / 9)))
+                    .color(net.kyori.adventure.text.format.TextColor.color(0xFFFFFF))
+                    .shadowColor(net.kyori.adventure.text.format.ShadowColor.none())
+                    .decoration(net.kyori.adventure.text.format.TextDecoration.ITALIC, false);
+            g.atComponent(ICON_X0 + ICON_STEP * (slot % 9) + img, glyph, ICON_ADVANCE);
+        }
     }
 
     private net.kyori.adventure.text.Component title(Session s, int pages) {
@@ -333,21 +358,21 @@ public final class UserProfileHistory implements Listener {
 
     private ItemStack entryItem(SanctionManager.Entry e) {
         String action = e.action() == null ? "" : e.action().toUpperCase();
-        Material mat;
         String color;
         String label;
         switch (action) {
-            case "ADD" -> { mat = Material.RED_DYE; color = "&c"; label = "aggiunto"; }
-            case "AUTO_BAN" -> { mat = Material.PURPLE_DYE; color = "&5"; label = "ban automatico (4 warn)"; }
-            case "EXTEND" -> { mat = Material.ORANGE_DYE; color = "&6"; label = "ban esteso (4 warn)"; }
-            case "REDUCE" -> { mat = Material.YELLOW_DYE; color = "&e"; label = "ridotto"; }
-            case "REMOVE" -> { mat = Material.LIME_DYE; color = "&a"; label = "rimosso"; }
-            case "UNBAN" -> { mat = Material.GREEN_DYE; color = "&a"; label = "sban"; }
-            case "RESET" -> { mat = Material.LIGHT_BLUE_DYE; color = "&b"; label = "azzerato"; }
-            default -> { mat = Material.PAPER; color = "&7"; label = action.toLowerCase(); }
+            case "ADD" -> { color = "&c"; label = "aggiunto"; }
+            case "AUTO_BAN" -> { color = "&5"; label = "ban automatico (4 warn)"; }
+            case "EXTEND" -> { color = "&6"; label = "ban esteso (4 warn)"; }
+            case "REDUCE" -> { color = "&e"; label = "ridotto"; }
+            case "REMOVE" -> { color = "&a"; label = "rimosso"; }
+            case "UNBAN" -> { color = "&a"; label = "sban"; }
+            case "RESET" -> { color = "&b"; label = "azzerato"; }
+            default -> { color = "&7"; label = action.toLowerCase(); }
         }
-        ItemStack stack = new ItemStack(mat);
+        ItemStack stack = new ItemStack(Material.GLASS_PANE);   // invisibile: l'icona e' nel titolo (drawIcons)
         ItemMeta meta = stack.getItemMeta();
+        meta.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));
         meta.displayName(plugin.text(color + kindName(e.kind()) + " &7- " + color + label));
         List<net.kyori.adventure.text.Component> lore = new ArrayList<>();
         lore.add(plugin.text("&7azione: &f" + label));
