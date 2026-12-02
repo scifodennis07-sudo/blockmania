@@ -290,12 +290,16 @@ public final class BarStack {
         int notif = notificationsOf(plugin, player);
         // solo icona + numero, un riquadro per voce (grafica di Irene): giallo = urgenza ticket, grigio = zero
         java.util.List<String> out = new ArrayList<>();
-        out.add("{icon:" + iTicket + "} " + numColor(plugin, open, waiting > 0) + open);
-        out.add("{icon:" + iTask + "} " + numColor(plugin, tasks, false) + tasks);
-        out.add("{icon:" + iNotif + "} " + numColor(plugin, notif, false) + notif);
-        out.add("{icon:" + iPlayers + "} " + numColor(plugin, 1, false) + Bukkit.getOnlinePlayers().size());
-        out.add("{icon:" + iStaff + "} " + numColor(plugin, 1, false) + staffOnline);
+        out.add("{icon:" + iTicket + "} " + labelColor(plugin) + cf.getString("staffbar.labels.tickets", "TICKET") + " " + numColor(plugin, open, waiting > 0) + open);
+        out.add("{icon:" + iTask + "} " + labelColor(plugin) + cf.getString("staffbar.labels.tasks", "TASK") + " " + numColor(plugin, tasks, false) + tasks);
+        out.add("{icon:" + iNotif + "} " + labelColor(plugin) + cf.getString("staffbar.labels.notifications", "NOTIFICHE") + " " + numColor(plugin, notif, false) + notif);
+        out.add("{icon:" + iPlayers + "} " + labelColor(plugin) + cf.getString("staffbar.labels.players", "PLAYER") + " " + numColor(plugin, 1, false) + Bukkit.getOnlinePlayers().size());
+        out.add("{icon:" + iStaff + "} " + labelColor(plugin) + cf.getString("staffbar.labels.staff", "STAFF") + " " + numColor(plugin, 1, false) + staffOnline);
         return out;
+    }
+
+    private static String labelColor(BlockMania plugin) {
+        return plugin.getConfig().getString("staffbar.label-color", "&f");
     }
 
     private void layout(Player player, State st) {
