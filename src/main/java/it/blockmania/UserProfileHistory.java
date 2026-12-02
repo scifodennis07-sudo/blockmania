@@ -455,14 +455,23 @@ public final class UserProfileHistory implements Listener {
             final int page = s.page;
             final int pages = pageCount(entries(s).size());
             final Runnable back = s.onBack;
-            Bukkit.getScheduler().runTask(plugin, () -> ui.confirmOver(p, "Azzerare tutta la cronologia: " + kindName(kind) + "?", c -> drawBg(c, target, kind, page, pages), () -> {
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (!canUndo(p, target)) {
+                    return;   // la GUI resta aperta (il rifiuto e' gia' stato detto e registrato)
+                }
+                ui.confirmOver(p, "Azzerare tutta la cronologia: " + kindName(kind) + "?", c -> drawBg(c, target, kind, page, pages), () -> {
+                if (!canUndo(p, target)) {
+                    Bukkit.getScheduler().runTask(plugin, () -> open(p, target, kind, page, back));
+                    return;
+                }
                 switch (kind) {
                     case BAN -> sm.resetBan(target, p.getUniqueId());
                     case MUTE -> sm.resetMute(target, p.getUniqueId());
                     case WARN -> sm.resetWarns(target, p.getUniqueId());
                 }
                 Bukkit.getScheduler().runTask(plugin, () -> open(p, target, kind, 0, back));
-            }, () -> Bukkit.getScheduler().runTask(plugin, () -> open(p, target, kind, page, back))));
+            }, () -> Bukkit.getScheduler().runTask(plugin, () -> open(p, target, kind, page, back)));
+            });
             return;
         }
         if (slot == SLOT_PREV || slot == SLOT_NEXT) {
@@ -491,10 +500,23 @@ public final class UserProfileHistory implements Listener {
         final int page = s.page;
         final int pages = pageCount(entries(s).size());
         final Runnable back = s.onBack;
-        Bukkit.getScheduler().runTask(plugin, () -> ui.confirmOver(p, "Eliminare questa voce della cronologia?", c -> drawBg(c, target, kind, page, pages), () -> {
-            sm.deleteEntry(entryId, p.getUniqueId());
-            Bukkit.getScheduler().runTask(plugin, () -> open(p, target, kind, page, back));
-        }, () -> Bukkit.getScheduler().runTask(plugin, () -> open(p, target, kind, page, back))));
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!canUndo(p, target)) {
+                return;   // la GUI resta aperta (il rifiuto e' gia' stato detto e registrato)
+            }
+            ui.confirmOver(p, "Eliminare questa voce della cronologia?", c -> drawBg(c, target, kind, page, pages), () -> {
+                if (canUndo(p, target)) {
+                    sm.deleteEntry(entryId, p.getUniqueId());
+                }
+                Bukkit.getScheduler().runTask(plugin, () -> open(p, target, kind, page, back));
+            }, () -> Bukkit.getScheduler().runTask(plugin, () -> open(p, target, kind, page, back)));
+        });
+    }
+
+    /** Eliminare / azzerare una cronologia sanzioni richiede "sanctions undo" (aprirla basta "see"): stesso controllo del profilo. */
+    private boolean canUndo(Player p, UUID target) {
+        AdminCommand a = plugin.getAdminCommand();
+        return a == null ? p.isOp() : a.authorize(p, "sanctions", "undo", target, 0);
     }
 
     @EventHandler

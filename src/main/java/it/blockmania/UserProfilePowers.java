@@ -625,14 +625,14 @@ public final class UserProfilePowers implements Listener {
                 return;   // doppio click: una sola scelta
             }
             h.chosen = true;
-            later(onYes);
+            laterSafe(staff, h, onYes);
         };
         Runnable doNo = () -> {
             if (h.chosen) {
                 return;   // doppio click: una sola scelta
             }
             h.chosen = true;
-            later(onNo);
+            laterSafe(staff, h, onNo);
         };
         String yesName = "&a" + (yesLabel == null ? "conferma" : yesLabel.toLowerCase(java.util.Locale.ROOT));
         String noName = "&c" + (noLabel == null ? "annulla" : noLabel.toLowerCase(java.util.Locale.ROOT));
@@ -1229,6 +1229,26 @@ public final class UserProfilePowers implements Listener {
         } finally {
             switching.remove(id);
         }
+    }
+
+    /**
+     * Azione di un pulsante di conferma: gira al tick dopo e, se alla fine il popup e' ancora aperto (callback nulla, che
+     * non apre niente, o andata in errore), lo chiude: altrimenti resterebbe a schermo con i pulsanti gia' usati (morti).
+     */
+    private void laterSafe(Player staff, Holder h, Runnable r) {
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            try {
+                if (r != null) {
+                    r.run();
+                }
+            } finally {
+                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    if (staff.isOnline() && staff.getOpenInventory().getTopInventory() == h.inventory) {
+                        staff.closeInventory();
+                    }
+                }, 3L);
+            }
+        });
     }
 
     private void later(Runnable r) {

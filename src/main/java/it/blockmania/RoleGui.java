@@ -241,6 +241,12 @@ public final class RoleGui implements Listener {
         if (a == null) {
             return "permessi non disponibili.";
         }
+        // chi ha gia' un grado pari o superiore al proprio non si tocca (salvo se stessi, verso un grado piu' basso)
+        int curIdx = cur == null ? -1 : StaffRoles.SCALE.indexOf(cur);
+        boolean self = who instanceof Player sp && sp.getUniqueId().equals(target);
+        if (curIdx >= 0 && !self && !StaffRoles.isSpecial(id) && a.level(who) <= curIdx + 1) {
+            return "non puoi cambiare il grado di chi ha il tuo stesso grado o uno piu' alto.";
+        }
         int idx = StaffRoles.ORDER.indexOf(id);
         int need = idx >= 0 && idx < StaffRoles.SCALE.size() ? idx + 2 : StaffRoles.SCALE.indexOf("admin") + 1;
         return a.level(who) >= need ? null : "puoi assegnare solo gradi piu' bassi del tuo.";
@@ -256,6 +262,9 @@ public final class RoleGui implements Listener {
             return;
         }
         Session s = h.session;
+        if (s.done) {
+            return;   // conferma/annulla gia' premuto (doppio click nello stesso tick: niente doppio set, che per i ruoli speciali e' un toggle)
+        }
         int slot = event.getRawSlot();
         int n = s.to - s.from;
         if (in(SLOTS_PREV, slot)) {

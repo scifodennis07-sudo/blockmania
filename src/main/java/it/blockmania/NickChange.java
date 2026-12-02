@@ -124,6 +124,11 @@ public final class NickChange {
                     if (!admin.isOnline()) {
                         return;
                     }
+                    if (!isAdmin(p, admin)) {   // il grado puo' essere cambiato mentre il popup era aperto
+                        GuiMsg.send(p, admin, "&cil cambio nick lo possono fare solo gli admin");
+                        back.run();
+                        return;
+                    }
                     run(p, admin, target, oldName, nick, newUuid, back, reopen);
                 }, back);
             });
@@ -211,6 +216,7 @@ public final class NickChange {
         try {
             Player online = Bukkit.getPlayer(oldId);
             if (online != null && !same) {
+                online.saveData();   // dati aggiornati su disco PRIMA della copia (il kick salva dopo, sul vecchio uuid)
                 online.kick(Component.text("Cambio nick in corso: rientra con il nuovo account " + newName));
             }
             // 1) tutto quello che e' in memoria va su disco
@@ -285,6 +291,15 @@ public final class NickChange {
 
     private static List<Object> instancesOf(BlockMania p, String simpleName) {
         List<Object> out = new ArrayList<>();
+        // singleton che NON sono campi di BlockMania (SpecialRanks.of, OfflinePdc.get): senza questo non venivano salvati ne' riletti
+        if (simpleName.equals("SpecialRanks")) {
+            out.add(SpecialRanks.of(p));
+            return out;
+        }
+        if (simpleName.equals("OfflinePdc")) {
+            out.add(OfflinePdc.get(p));
+            return out;
+        }
         for (Field f : BlockMania.class.getDeclaredFields()) {
             if (f.getType().getSimpleName().equals(simpleName)) {
                 try {

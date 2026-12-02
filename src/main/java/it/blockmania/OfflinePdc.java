@@ -441,6 +441,7 @@ public final class OfflinePdc implements Listener {
     }
 
     private void load() {
+        queue.clear();   // rilettura (cambio nick): niente voci vecchie rimaste in memoria sotto l'uuid precedente
         YamlConfiguration y = YamlConfiguration.loadConfiguration(file);
         seq = y.getLong("seq", 0);
         ConfigurationSection q = y.getConfigurationSection("queue");

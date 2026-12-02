@@ -126,8 +126,13 @@ public final class Nametags implements Listener {
         if (!plugin.getConfig().getBoolean("pex.enabled", true) || vaultActive(p)) {
             return;   // con Vault i nomi in chat non si toccano
         }
-        // calcolato qui (thread di chat): solo letture di dati in memoria
-        Component pills = pills(p);
+        // calcolato qui (thread di chat): solo letture di dati in memoria; un errore non deve rompere la chat
+        final Component pills;
+        try {
+            pills = pills(p);
+        } catch (RuntimeException ex) {
+            return;
+        }
         if (pills.equals(Component.empty())) {
             return;
         }

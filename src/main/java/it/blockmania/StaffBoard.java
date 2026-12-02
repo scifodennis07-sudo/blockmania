@@ -1083,6 +1083,9 @@ public final class StaffBoard implements Listener {
             }
             String txt = q.length() > 300 ? q.substring(0, 300) : q;
             plugin.getProfileUi().confirmOver(p, "Pubblicare l'annuncio?", under(p, pg), () -> {
+                if (!p.isOnline() || !isOwner(p)) {   // il grado puo' essere cambiato mentre il popup era aperto
+                    return;
+                }
                 int id = 1;
                 for (Announcement a : announcements()) {
                     id = Math.max(id, a.id() + 1);
