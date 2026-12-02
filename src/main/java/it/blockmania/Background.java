@@ -75,6 +75,18 @@ public final class Background {
             }
         }
 
+        // icone della bossbar staff: se il config persistente del server non ha le chiavi, usa i default del pack
+        String[] staffNames = {"staff_ticket", "staff_task", "staff_notifiche", "staff_player", "staff_staff",
+                "staff_notifiche_s"};
+        char[] staffChars = {'\u3ca0', '\u3ca1', '\u3ca2', '\u3ca3', '\u3ca4', '\u3ca5'};
+        int[] staffWidths = {13, 13, 12, 12, 12, 12};
+        for (int i = 0; i < staffNames.length; i++) {
+            if (!iconChars.containsKey(staffNames[i])) {
+                iconChars.put(staffNames[i], String.valueOf(staffChars[i]));
+                iconWidths.put(staffChars[i], staffWidths[i]);
+            }
+        }
+
         left = c.getString("background.left.char", "\u3c00");
         center = c.getString("background.center.char", "\u3c01");
         right = c.getString("background.right.char", "\u3c02");
