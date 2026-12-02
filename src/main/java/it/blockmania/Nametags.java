@@ -100,7 +100,7 @@ public final class Nametags implements Listener {
             }
             all = List.of("player");
         }
-        int max = Math.max(1, plugin.getConfig().getInt("pex.chat-max", 3));
+        int max = 1;   // una sola pillola: il grado piu importante (decisione di Dennis)
         List<Component> parts = new ArrayList<>();
         for (String r : all) {
             if (parts.size() >= max) {

@@ -2561,7 +2561,7 @@ founders: []
 pex:
   enabled: true
   show-player: true     # mostra anche PLAYER (grigio) ai giocatori senza altri rank
-  chat-max: 3           # pillole al massimo in chat (staff, VIP, rank speciali cumulabili)
+  chat-max: 1           # pillole al massimo in chat e tab: 1 = solo il grado piu importante (staff > builder/dev/t-maker > VIP > rank speciali)
 
 adminmania:
   self-min: admin               # sotto questo ruolo non si puo' dare/togliere/azzerare niente a se stessi
