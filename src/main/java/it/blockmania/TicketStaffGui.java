@@ -1154,7 +1154,7 @@ public final class TicketStaffGui implements Listener {
             return;
         }
         h.dead = true;
-        plugin.guiClick(p);
+        GuiSound.click(plugin, p);
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (p.isOnline()) {
                 action.run();

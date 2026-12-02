@@ -967,11 +967,17 @@ public final class Rules {
         return t.replaceAll("\\s+", " ").trim();
     }
 
-    /** Larghezza in pixel (avanzamento, spazio dopo la lettera incluso) di un testo senza codici colore. */
+    /**
+     * Larghezza in pixel di un testo senza codici colore. FontMetrics.width e' GIA' l'avanzamento completo del carattere
+     * (spazio 4, i 2, m 6...: il pixel vuoto dopo la lettera e' dentro il numero): non va aggiunto nient'altro, altrimenti
+     * ogni lettera conta 1 px in piu' e le righe vanno a capo troppo presto. Carattere fuori dal font normale (glifi del
+     * pack, -1): conta 6, come una lettera larga.
+     */
     public static int loreWidth(String s) {
         int w = 0;
         for (int i = 0; i < s.length(); i++) {
-            w += Math.max(0, FontMetrics.width(s.charAt(i))) + 1;
+            int cw = FontMetrics.width(s.charAt(i));
+            w += cw < 0 ? 6 : cw;
         }
         return w;
     }

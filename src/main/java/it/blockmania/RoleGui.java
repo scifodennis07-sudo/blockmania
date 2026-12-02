@@ -270,6 +270,9 @@ public final class RoleGui implements Listener {
         if (s.done) {
             return;   // conferma/annulla gia' premuto (doppio click nello stesso tick: niente doppio set, che per i ruoli speciali e' un toggle)
         }
+        if (!event.getClick().isLeftClick() && !event.getClick().isRightClick()) {
+            return;   // tasti numerici, Q, doppio click, centrale: niente (come gli altri popup di conferma)
+        }
         int slot = event.getRawSlot();
         int n = s.to - s.from;
         if (in(SLOTS_PREV, slot)) {

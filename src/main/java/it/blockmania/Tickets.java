@@ -2101,6 +2101,9 @@ public final class Tickets implements Listener {
      */
     private void openConfirm(Player p, Ticket t, String what, int scroll) {
         UUID id = p.getUniqueId();
+        if (confirmOpen.contains(id)) {
+            return;   // doppio click su CHIUDI / VALUTA: la conferma e' gia' aperta (o sta per aprirsi), non se ne apre una seconda
+        }
         boolean staffView = staffSide(p, t);
         int n = stars.getOrDefault(id, 0);
         String text = what.equals("close")
@@ -2113,27 +2116,51 @@ public final class Tickets implements Listener {
             u.atComponent(u.cursor(), Component.empty(), 7);    // di nuovo cursore reale, come vuole confirmOver
             UserProfilePowers.invVariant(u, UserProfilePowers.INV_NONE);   // ticket-3 e' a tutta altezza
         };
-        hideInventory(p);
+        // La conferma si apre al tick dopo il click (come TicketStaffGui / TaskGui): aprire una GUI dentro l'InventoryClickEvent
+        // di un'altra lasciava il client con i pulsanti che non rispondevano (ne conferma ne annulla).
         confirmOpen.add(id);
-        switching.add(id);
-        try {
-            plugin.getProfileUi().confirmOver(p, text, under, () -> {
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!p.isOnline()) {
                 confirmOpen.remove(id);
-                if (what.equals("close")) {
-                    if (t.open) {
-                        closeTicket(t, p, p.getName(), false);
+                return;
+            }
+            hideInventory(p);
+            switching.add(id);
+            try {
+                plugin.getProfileUi().confirmOver(p, text, under, () -> {
+                    // CONFERMA: qualunque cosa succeda si torna alla chat (mai un popup morto a schermo)
+                    confirmOpen.remove(id);
+                    try {
+                        if (what.equals("close")) {
+                            if (t.open) {
+                                closeTicket(t, p, p.getName(), false);
+                            } else {
+                                err(p, "il ticket #" + t.id + " è già stato chiuso");
+                            }
+                        } else if (t.open || t.rating != 0) {
+                            err(p, "il ticket #" + t.id + " non si può più valutare");
+                        } else {
+                            rateTicket(p, t, stars.getOrDefault(id, 0));
+                        }
+                    } catch (RuntimeException ex) {
+                        plugin.getLogger().warning("[Tickets] conferma " + what + " ticket #" + t.id + ": " + ex);
+                    } finally {
+                        openChat(p, t.id, 0);
                     }
-                } else {
-                    rateTicket(p, t, stars.getOrDefault(id, 0));
-                }
-                openChat(p, t.id, 0);
-            }, () -> {
+                }, () -> {
+                    // ANNULLA: si torna alla chat dov'era
+                    confirmOpen.remove(id);
+                    openChat(p, t.id, scroll);
+                });
+            } catch (RuntimeException ex) {
+                // la conferma non si e' potuta aprire: l'inventario torna al player e la chat resta com'era
+                plugin.getLogger().warning("[Tickets] conferma " + what + " ticket #" + t.id + " non aperta: " + ex);
                 confirmOpen.remove(id);
                 openChat(p, t.id, scroll);
-            });
-        } finally {
-            switching.remove(id);
-        }
+            } finally {
+                switching.remove(id);
+            }
+        });
     }
 
     // ------------------------------------------------------------------
@@ -2600,13 +2627,13 @@ public final class Tickets implements Listener {
                     err(p, "scrivi prima il messaggio");
                     return;
                 }
-                plugin.guiClick(p);
+                GuiSound.click(plugin, p);
                 finishAnvil(p, s, txt);
             } else if (event.getRawSlot() == 1) {
-                plugin.guiClick(p);
+                GuiSound.click(plugin, p);
                 anvilToChat(p, s);
             } else if (event.getRawSlot() == 0) {
-                plugin.guiClick(p);
+                GuiSound.click(plugin, p);
                 s.done = true;
                 p.closeInventory();
                 Bukkit.getScheduler().runTask(plugin, () -> s.onCancel.run());
@@ -2625,7 +2652,7 @@ public final class Tickets implements Listener {
             plugin.playConfiguredSound(p.getLocation(), "rewards-gui.sounds.error");
             return;
         }
-        plugin.guiClick(p);
+        GuiSound.click(plugin, p);
         if (action.equals("write") && event.isRightClick()) {
             action = "links";
         }
@@ -3023,6 +3050,7 @@ public final class Tickets implements Listener {
         }
         if (args.length >= 1 && args[0].equalsIgnoreCase("linkannulla")) {
             // "annulla" del Dialog dei link (TicketDialog): chiude il Dialog e torna alla lista dei link (pagina e filtro)
+            GuiSound.click(plugin, p);   // suono del click sul pulsante annulla del Dialog
             p.closeDialog();
             int tid = args.length > 1 ? parseOr(args[1], -1) : -1;
             Ticket t = tickets.get(tid);

@@ -603,7 +603,7 @@ public final class ProfileLists implements Listener {
         }
         int slot = event.getRawSlot();
         if (slot == SLOT_X) {
-            plugin.guiClick(p);
+            GuiSound.click(plugin, p);
             h.chosen = true;
             sessions.remove(p.getUniqueId());
             Runnable back = s.onBack;
@@ -618,7 +618,7 @@ public final class ProfileLists implements Listener {
             org.bukkit.event.inventory.ClickType fc = event.getClick();
             if (fc == org.bukkit.event.inventory.ClickType.DROP || fc == org.bukkit.event.inventory.ClickType.CONTROL_DROP) {
                 // Q = filtro avanzato: testo da cercare (vuoto = toglie la ricerca); resta finche' la lista e' aperta
-                plugin.guiClick(p);
+                GuiSound.click(plugin, p);
                 h.chosen = true;
                 final int fi = s.filterIdx;
                 Bukkit.getScheduler().runTask(plugin, () -> {
@@ -633,7 +633,7 @@ public final class ProfileLists implements Listener {
                 return;
             }
             if (s.filters.size() > 1 && (fc.isLeftClick() || fc.isRightClick())) {
-                plugin.guiClick(p);
+                GuiSound.click(plugin, p);
                 // sinistro = filtro precedente (su), destro = filtro successivo (giu')
                 int n = s.filters.size();
                 int next = fc.isLeftClick() ? (s.filterIdx - 1 + n) % n : (s.filterIdx + 1) % n;
@@ -642,7 +642,7 @@ public final class ProfileLists implements Listener {
             return;
         }
         if (slot == SLOT_PREV || slot == SLOT_NEXT) {
-            plugin.guiClick(p);
+            GuiSound.click(plugin, p);
             int pages = pageCount(s.rows.size());
             int np = Math.max(0, Math.min(s.page + (slot == SLOT_NEXT ? 1 : -1), pages - 1));
             if (np != s.page) {

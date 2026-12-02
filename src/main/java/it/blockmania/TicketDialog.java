@@ -149,6 +149,9 @@ public final class TicketDialog {
     private static ClickEvent cancelEvent(Runnable onCancel) {
         return ClickEvent.callback(
                 aud -> {
+                    if (aud instanceof Player clicker) {
+                        GuiSound.click(clicker);   // suono del click anche sul popup (Dialog)
+                    }
                     aud.closeDialog();
                     run(onCancel);
                 },
@@ -225,6 +228,9 @@ public final class TicketDialog {
                 ? DialogAction.staticAction(ClickEvent.runCommand(cancelCommand))   // sopravvive a /reload e riavvio
                 : DialogAction.customClick(
                         (view, audience) -> {
+                            if (audience instanceof Player clicker) {
+                                GuiSound.click(clicker);
+                            }
                             audience.closeDialog();
                             run(onCancel);
                         },

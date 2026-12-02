@@ -708,8 +708,13 @@ public final class RulesGui implements Listener {
         }, cancel);
     }
 
+    /** Popup di scelta di questa istanza (regole player o regole staff): stesso stile CONFERMA del dettaglio, niente item vanilla. */
+    private RulePopups popups() {
+        return rules.isStaff() ? plugin.getStaffRulePopups() : plugin.getRulePopups();
+    }
+
     private void askType(Player p, Rules.Type currentFilter, int page, String code, String title, String text) {
-        ui.openCommands(p, "tipo regola", List.of("ban", "warn", "mute", "regolamento"), cmd -> {
+        popups().chooseType(p, g -> drawDimmedBackground(g, p, currentFilter, page), cmd -> {
             Rules.Type t = rules.typeOf(cmd);
             if (t == null) {
                 reopen(p, currentFilter, page);
@@ -720,7 +725,7 @@ public final class RulesGui implements Listener {
             } else {
                 finishCreate(p, code, title, text, t, rules.time(t, ""));
             }
-        }, () -> reopen(p, currentFilter, page), false, null, g -> drawDimmedBackground(g, p, currentFilter, page));
+        }, () -> reopen(p, currentFilter, page));
     }
 
     /** Sfondo della lista (regole.png) a colori pieni, advance reale 186: lo scurimento lo applica chi lo usa (MinesGui.tint). */
@@ -766,7 +771,7 @@ public final class RulesGui implements Listener {
         }, () -> Bukkit.getScheduler().runTask(plugin, () -> askType(p, currentFilter, page, code, title, text)));
     }
 
-    /** Codice gia' esistente: popup SOSTITUISCI / INSERISCI E FAI SCALARE / ANNULLA (poi, per sostituire, conferma in piu'). */
+    /** Codice gia' esistente: popup ELIMINA (sostituisce) / SCALA (inserisce e fa scalare) / ANNULLA (poi, per sostituire, conferma in piu'). */
     private void finishCreate(Player p, String code, String title, String text, Rules.Type t, long durationMs) {
         Rules.Rule existing = rules.get(code);
         if (existing == null) {
@@ -779,8 +784,7 @@ public final class RulesGui implements Listener {
     private void collisionPopup(Player p, String code, String title, String text, Rules.Type t, long durationMs,
                                 Rules.Rule existing) {
         final Rules.Type back = t == Rules.Type.REGOLAMENTO ? null : t;
-        ui.openCommands(p, "modifica codice esistente " + code,
-                List.of("sostituisci", "inserisci e scala", "annulla"), cmd -> {
+        popups().chooseCollision(p, g -> drawDimmedBackground(g, p, back, 0), cmd -> {
             switch (cmd) {
                 case "sostituisci" -> {
                     Rules.Rule cur = rules.get(code);
@@ -791,10 +795,10 @@ public final class RulesGui implements Listener {
                             () -> Bukkit.getScheduler().runTask(plugin,
                                     () -> collisionPopup(p, code, title, text, t, durationMs, existing)));
                 }
-                case "inserisci e scala" -> doCreate(p, code, title, text, t, durationMs, 2);
+                case "inserisci" -> doCreate(p, code, title, text, t, durationMs, 2);
                 default -> reopen(p, back);
             }
-        }, () -> reopen(p, back), false, null, g -> drawDimmedBackground(g, p, back, 0));
+        }, () -> reopen(p, back));
     }
 
     /** mode: 0 = codice libero, 1 = sostituisci, 2 = inserisci e fai scalare. */

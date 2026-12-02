@@ -1417,7 +1417,17 @@ public final class UserProfileGui implements Listener {
                         again.run();
                         return;
                     }
-        XX
+                    if (pool.size() == 1) {
+                        rankPick(p, target, cmd, pool.get(0), bg, again);   // una sola scelta possibile: niente popup
+                        return;
+                    }
+                    List<UserProfilePowers.Choice> pc = new ArrayList<>();
+                    for (String r : pool) {
+                        pc.add(new UserProfilePowers.Choice(r, r, "rank speciale"));
+                    }
+                    plugin.getProfileUi().choose(p, "scegli rank", pc, bg,
+                            rank -> Bukkit.getScheduler().runTask(plugin, () -> rankPick(p, target, cmd, rank, bg, again)),
+                            () -> Bukkit.getScheduler().runTask(plugin, () -> ranksMenu(p, target, bg, again)));
                 }), again);
     }
 

@@ -453,7 +453,7 @@ public final class MinesGui implements Listener {
         if (action == null) {
             return;
         }
-        plugin.guiClick(player);
+        GuiSound.click(plugin, player);
         int pages = pageCount();
         switch (action) {
             case "close" -> player.closeInventory();

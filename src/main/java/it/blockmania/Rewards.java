@@ -1246,7 +1246,7 @@ public final class Rewards implements Listener {
             plugin.playConfiguredSound(player.getLocation(), GUI + "sounds.error");
             return;
         }
-        plugin.guiClick(player);
+        GuiSound.click(plugin, player);
         if (action.equals("close")) {
             player.closeInventory();
         } else if (action.equals("back")) {

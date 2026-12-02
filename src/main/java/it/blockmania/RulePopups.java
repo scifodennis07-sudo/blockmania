@@ -5,11 +5,9 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -231,12 +229,12 @@ public final class RulePopups implements Listener {
                 boolean created = field.equals("creata");
                 List<String> lore = new ArrayList<>();
                 if (!created) {
-                    lore.add("&7prima: &f" + clean(c.oldValue()));
-                    lore.add("&7dopo: &f" + clean(c.newValue()));
+                    addLabeled(lore, "prima", clean(c.oldValue()));
+                    addLabeled(lore, "dopo", clean(c.newValue()));
                 }
                 lore.add((created ? "&7creata da: &f" : "&7da: &f") + name(c.byName()));
                 lore.add("&7il: &f" + date(c.time()));
-                list.add(pane("&f" + field, lore));
+                list.add(pane("&f" + field, lore, true));
                 faces.add(resolve(c.by(), c.byName()));
             }
         }
@@ -321,16 +319,16 @@ public final class RulePopups implements Listener {
     public void editMenu(Player staff, Rules.Rule r, int scroll, Runnable onBack, Runnable onDone) {
         final String code = r.code();
         List<Choice> opts = new ArrayList<>();
-        opts.add(new Choice("code", "codice", "Cambia il codice",
-                "Cambia il numero della regola (per esempio 1.2). Se il codice esiste gia' scegli se sostituirla o far scalare le altre."));
-        opts.add(new Choice("title", "titolo", "Cambia il titolo",
+        opts.add(new Choice("code", "codice", "Cambia il numero della regola",
+                "Cambia il codice della regola (per esempio 1.2). Se il codice esiste gia' scegli se eliminare la vecchia regola o far scalare le altre."));
+        opts.add(new Choice("title", "titolo", "Cambia il titolo breve della regola",
                 "Cambia il titolo breve: si legge in cima alla regola e nella lista."));
-        opts.add(new Choice("text", "descrizione", "Riscrivi il testo",
-                "Riscrive la descrizione completa: e' il testo che i player leggono."));
-        opts.add(new Choice("type", rules.isStaff() ? "sanzione staff" : "sanzione", "Cambia la sanzione",
+        opts.add(new Choice("text", "testo", "Riscrivi la descrizione completa",
+                "Riscrive la descrizione completa: e' il testo che i player leggono nella regola."));
+        opts.add(new Choice("type", "tipo", rules.isStaff() ? "Cambia la sanzione per lo staff" : "Cambia sanzione e durata",
                 rules.isStaff() ? "Cambia cosa succede a chi non la rispetta (depex, warn o sospensione) e per quanto tempo."
                         : "Cambia cosa succede a chi non la rispetta (ban, warn, mute o solo regolamento) e per quanto tempo."));
-        choose(staff, opts, 0, g -> detail().drawDimmedBackground(g, rules.get(code) != null ? rules.get(code) : r, scroll), cmd -> {
+        choose(staff, "Cosa vuoi modificare?", opts, 0, g -> detail().drawDimmedBackground(g, rules.get(code) != null ? rules.get(code) : r, scroll), cmd -> {
             Rules.Rule cur = rules.get(code);
             if (cur == null) {
                 GuiMsg.send(plugin, staff, "&cLa regola non esiste piu'.");
@@ -481,6 +479,100 @@ public final class RulePopups implements Listener {
     }
 
     // ------------------------------------------------------------------
+    //  Popup di scelta (stile CONFERMA: pannello U+E20A di Sara, nessun item vanilla)
+    // ------------------------------------------------------------------
+
+    /**
+     * Una voce di scelta. label = scritta del pulsante (corta: nel pannello a 3 pulsanti stanno ~6 lettere a destra, ~8 al
+     * centro), panel = descrizione scritta nel pannello (1-3 righe, niente accenti), lore = spiegazione nel tooltip.
+     */
+    public record Choice(String id, String label, String panel, String lore) {
+    }
+
+    private static final String NEXT_ID = "__altra";
+
+    /**
+     * Scelta tra N voci con il popup in stile conferma (UserProfilePowers.choose: ANNULLA | scelta | scelta, sfondo scurito
+     * della GUI di sotto, titolo invariato, ESC non chiude, doppio click = una sola scelta, click sound).
+     * Con 2 voci: una per pulsante, text e' la domanda del pannello. Con piu' voci: una alla volta, con la sua descrizione nel
+     * pannello; pulsante grigio ALTRA = mostra la successiva (dopo l'ultima si ricomincia), pulsante verde = sceglie quella.
+     * index = voce da cui partire. onPick riceve l'id scelto, onCancel il click su ANNULLA.
+     * DA COLLEGARE: quando Davide/Sara disegnano il pannello a 3-4 icone (UserProfilePowers.CHOICE_PANEL_MANY) basta
+     * passare tutte le voci insieme e togliere il giro ALTRA.
+     */
+    private void choose(Player staff, String text, List<Choice> opts, int index, Consumer<GuiTitle> background,
+                        Consumer<String> onPick, Runnable onCancel) {
+        if (opts == null || opts.isEmpty()) {
+            if (onCancel != null) {
+                onCancel.run();
+            }
+            return;
+        }
+        if (opts.size() == 2) {
+            ui.choose(staff, text, List.of(toUi(opts.get(0)), toUi(opts.get(1))), background, onPick, onCancel);
+            return;
+        }
+        final int n = opts.size();
+        final int i = Math.floorMod(index, n);
+        Choice cur = opts.get(i);
+        List<UserProfilePowers.Choice> two = new ArrayList<>();
+        two.add(new UserProfilePowers.Choice(NEXT_ID, "altra",
+                "Mostra la scelta successiva (ora la " + (i + 1) + " di " + n + ")."));
+        two.add(toUi(cur));
+        ui.choose(staff, cur.panel(), two, background, id -> {
+            if (NEXT_ID.equals(id)) {
+                choose(staff, text, opts, i + 1, background, onPick, onCancel);
+            } else {
+                onPick.accept(id);
+            }
+        }, onCancel);
+    }
+
+    private static UserProfilePowers.Choice toUi(Choice c) {
+        return new UserProfilePowers.Choice(c.id(), c.label(), c.lore());
+    }
+
+    /**
+     * Tipo di sanzione di una regola (anche per la creazione in RulesGui): ban, warn, mute, regolamento. Per lo staff gli
+     * stessi id hanno un altro significato (depex, warn, sospensione, nessuna sanzione). onPick riceve ban/warn/mute/regolamento
+     * (rules.typeOf li capisce in entrambe le istanze).
+     */
+    public void chooseType(Player staff, Consumer<GuiTitle> background, Consumer<String> onPick, Runnable onCancel) {
+        List<Choice> opts = new ArrayList<>();
+        if (rules.isStaff()) {
+            opts.add(new Choice("ban", "depex", "Depex: lo staffer perde il grado",
+                    "Chi infrange la regola perde il grado staff (depex)."));
+            opts.add(new Choice("warn", "warn", "Warn: lo staffer riceve un avvertimento",
+                    "Chi infrange la regola riceve un warn staff."));
+            opts.add(new Choice("mute", "sosp.", "Sospensione: lo staffer si ferma per un tempo",
+                    "Chi infrange la regola viene sospeso dal ruolo per il tempo che scegli dopo."));
+        } else {
+            opts.add(new Choice("ban", "ban", "Ban: il player non puo piu entrare",
+                    "Chi infrange la regola viene bannato. Dopo scegli la durata (anche permanente o blacklist)."));
+            opts.add(new Choice("warn", "warn", "Warn: il player riceve un avvertimento",
+                    "Chi infrange la regola riceve un warn. Non serve nessuna durata."));
+            opts.add(new Choice("mute", "mute", "Mute: il player non puo scrivere in chat",
+                    "Chi infrange la regola non puo scrivere in chat. Dopo scegli la durata (anche permanente)."));
+        }
+        opts.add(new Choice("regolamento", "niente", "Nessuna sanzione: la regola e solo scritta",
+                "Nessuna sanzione automatica: la regola resta nel regolamento e basta."));
+        choose(staff, "Che sanzione ha la regola?", opts, 0, background, onPick, onCancel);
+    }
+
+    /**
+     * Codice gia' usato (anche per la creazione in RulesGui). onPick riceve "sostituisci" (elimina la regola che ha il
+     * codice e usa il suo posto; poi c'e' una conferma) oppure "inserisci" (la nuova prende il codice e le altre scalano).
+     */
+    public void chooseCollision(Player staff, Consumer<GuiTitle> background, Consumer<String> onPick, Runnable onCancel) {
+        List<Choice> opts = List.of(
+                new Choice("sostituisci", "elimina", "Elimina la regola che ha gia questo codice",
+                        "Elimina la regola che ha gia questo codice e mette questa al suo posto. Prima chiedo conferma."),
+                new Choice("inserisci", "scala", "Inserisci e fai scalare le altre",
+                        "Mette questa regola con il codice scelto e fa scalare di un posto le regole che seguono."));
+        choose(staff, "Codice gia usato: elimina la vecchia o scala le altre?", opts, 0, background, onPick, onCancel);
+    }
+
+    // ------------------------------------------------------------------
     //  Disegno lista
     // ------------------------------------------------------------------
 
@@ -599,6 +691,11 @@ public final class RulePopups implements Listener {
     }
 
     private ItemStack pane(String name, List<String> lore) {
+        return pane(name, lore, false);
+    }
+
+    /** prewrapped = lore gia' spezzata a pixel (Rules.wrapLore): LoreWrap (limite a caratteri) non deve rispezzarla. */
+    private ItemStack pane(String name, List<String> lore, boolean prewrapped) {
         ItemStack stack = new ItemStack(Material.GLASS_PANE);
         ItemMeta meta = stack.getItemMeta();
         meta.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));
@@ -610,9 +707,28 @@ public final class RulePopups implements Listener {
             }
             meta.lore(l);
         }
-        LoreWrap.fix(meta);   // lore a capo, nome non troppo lungo
+        if (!prewrapped) {
+            LoreWrap.fix(meta);   // lore a capo, nome non troppo lungo
+        }
         stack.setItemMeta(meta);
         return stack;
+    }
+
+    /**
+     * Aggiunge a lore "etichetta: valore" spezzato a pixel (FontMetrics): etichetta grigia, valore bianco, le righe
+     * successive bianche. Si autosistema per qualsiasi valore, anche lunghissimo (testo di una regola).
+     */
+    private static void addLabeled(List<String> lore, String label, String value) {
+        String prefix = label + ": ";
+        List<String> lines = Rules.wrapLore(prefix + value);
+        for (int i = 0; i < lines.size(); i++) {
+            String ln = lines.get(i);
+            if (i == 0 && ln.startsWith(prefix)) {
+                lore.add("&7" + label + ": &f" + ln.substring(prefix.length()));
+            } else {
+                lore.add("&f" + ln);
+            }
+        }
     }
 
     // ------------------------------------------------------------------
