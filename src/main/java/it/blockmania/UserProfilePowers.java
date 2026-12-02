@@ -258,6 +258,8 @@ public final class UserProfilePowers implements Listener {
         final Set<Integer> stay = new HashSet<>();
         /** Slot che rispondono solo a Q (azzera = eliminazione, REGOLE_GUI: solo Q e con conferma). */
         final Set<Integer> qOnly = new HashSet<>();
+        /** Azione alternativa sul tasto Q (slot con click normale E azione Q diversa: pannelli-icona di Davide). */
+        final Map<Integer, Runnable> qActions = new HashMap<>();
         // popup comandi: barra e numero pagina, per ridisegnarli sotto una conferma (R-BG)
         String label = "";
         int page;
@@ -746,9 +748,13 @@ public final class UserProfilePowers implements Listener {
     // ------------------------------------------------------------------
 
     /** Una scelta del popup: id restituito, testo del pulsante (max 2 parole), descrizione per la lore, qOnly = solo Q (eliminazione). */
-    public record Choice(String id, String label, String lore, boolean qOnly) {
+    public record Choice(String id, String label, String lore, boolean qOnly, String color) {
+        public Choice(String id, String label, String lore, boolean qOnly) {
+            this(id, label, lore, qOnly, "&f");
+        }
+
         public Choice(String id, String label, String lore) {
-            this(id, label, lore, false);
+            this(id, label, lore, false, "&f");
         }
     }
 
@@ -767,17 +773,44 @@ public final class UserProfilePowers implements Listener {
     private static final int CH3_MID_MAX = 50;
 
     /**
-     * DA COLLEGARE (reparto pack, docs/ONDATA3_davide.md): pannello di scelta con 3 o 4 pulsanti-icona + ANNULLA per CRONOLOGIA
-     * (movimenti, sanzioni, acquisti), RANK SPECIALI (aggiungi, cambia, togli) e la scelta del rank (youtuber, streamer, booster,
-     * partner). Finche' e' null per piu' di 2 scelte si usa ancora il vecchio popup comandi (openCommands).
+     * Pannelli di scelta con riquadri-icona di Davide4 (ONDATA 3, docs/ONDATA3_davide.md sezione (c)): font up_popup, "solo pannello"
+     * come userprofile-19 (avanzamento reale 169, dichiarato 162), X + barra descrittiva + "i" + barra frecce "1/1". L'icona e' nel PNG:
+     * gli slot sotto ai riquadri portano un item invisibile (GLASS_PANE con modello 999) con nome e lore. Slot = riga 2 (y69) della
+     * griglia: slot = 19 + colonna di Davide (colonna 0 = x33), un solo slot al centro di ogni riquadro.
      */
-    static final String CHOICE_PANEL_MANY = null;
+    public enum Panel {
+        /** RESETTA: RESET PLAYER, RESET SANZIONI (colonne 2 e 4). */
+        RESET('\ue200', 21, 23),
+        /** CRONOLOGIA: MOVIMENTI, SANZIONI, ACQUISTI (colonne 1, 3, 5). */
+        HISTORY('\ue201', 20, 22, 24),
+        /** AGGIUNGI VIP: VIP A TEMPO, VIP PERMANENTE (colonne 2 e 4). */
+        VIP_ADD('\ue202', 21, 23),
+        /** MODIFICA VIP: + GIORNI, - GIORNI, RIMUOVI VIP (colonne 1, 3, 5). */
+        VIP_MOD('\ue203', 20, 22, 24),
+        /** RANK SPECIALI: YOUTUBER, STREAMER, BOOSTER, PARTNER (colonne 0, 2, 4, 6). */
+        RANK('\ue204', 19, 21, 23, 25);
+
+        private final char ch;
+        private final int[] slots;
+
+        Panel(char ch, int... slots) {
+            this.ch = ch;
+            this.slots = slots;
+        }
+
+        public int cells() {
+            return slots.length;
+        }
+    }
+
+    private static final String PANEL_FONT = "minecraft:up_popup";
+    private static final int PANEL_REAL = 169;
 
     /**
      * Popup di scelta in stile conferma. Con 2 scelte usa il pannello E20A (ANNULLA | scelta 1 | scelta 2), nessun item vanilla.
      * onPick riceve l'id della scelta al tick dopo il click; onCancel al click su ANNULLA. ESC / chiusura inventario: il popup
      * si riapre (si chiude solo con i pulsanti). Doppio click: una sola scelta. Le scelte qOnly rispondono solo a Q.
-     * Con piu' di 2 scelte e il pannello non ancora disegnato (CHOICE_PANEL_MANY null) ricade su openCommands (ids = id delle scelte).
+     * Con piu' di 2 scelte ricade ancora su openCommands (ids = id delle scelte): le GUI del profilo usano ora la versione con Panel.
      */
     public void choose(Player staff, String text, List<Choice> choices, Consumer<GuiTitle> background,
                        Consumer<String> onPick, Runnable onCancel) {
@@ -837,6 +870,88 @@ public final class UserProfilePowers implements Listener {
                 put(h, s, pane((i == 0 ? "&f" : "&a") + c.label().toLowerCase(java.util.Locale.ROOT), lore), pick);
                 if (c.qOnly()) {
                     h.qOnly.add(s);
+                }
+            }
+        }
+        open(staff, h);
+    }
+
+    /**
+     * Popup di scelta con i pannelli-icona di Davide4 (Panel). bar = testo breve nella barra descrittiva (sempre presente, max ~10 caratteri).
+     * choices.size() deve essere uguale a panel.cells(). Click = onPick(id); Q = onQ(id) se non null (le scelte qOnly rispondono solo a Q
+     * e li' onQ e' obbligatorio: se e' null per una scelta qOnly, la scelta va a onPick). X = onCancel. ESC = il popup si riapre.
+     * Doppio click: una sola scelta. Nessun item vanilla: gli item sono GLASS_PANE invisibili, l'icona e' nel PNG.
+     */
+    public void choose(Player staff, Panel panel, String bar, List<Choice> choices, Consumer<GuiTitle> background,
+                       Consumer<String> onPick, Consumer<String> onQ, Runnable onCancel) {
+        Holder h = new Holder();
+        h.kind = "choice";
+        h.image = IMG_EMPTY;
+        h.background = background;
+        GuiTitle g = new GuiTitle(plugin);
+        if (background != null) {
+            drawDimmed(plugin, g, background);
+        }
+        g.at(-15, "&f" + panel.ch, PANEL_FONT, PANEL_REAL - 7);   // dichiarato = reale - 7 (convenzione IMG = -22, come showCommands)
+        tinyBar(g, bar == null ? "" : bar, true);
+        navText(g, 1, 1);
+        h.inventory = Bukkit.createInventory(h, SIZE, g.build());
+        Runnable doCancel = () -> {
+            if (h.fired) {
+                return;
+            }
+            h.fired = true;
+            h.chosen = true;
+            laterSafe(staff, h, onCancel);
+        };
+        for (int s : SLOTS_X) {
+            put(h, s, pane("&cindietro", List.of()), doCancel);
+        }
+        for (int s : SLOTS_BLUE) {
+            put(h, s, pane("&einformazioni", List.of("&7" + (bar == null ? "" : bar.toLowerCase(java.util.Locale.ROOT)))), null);
+            h.stay.add(s);
+        }
+        for (int i = 0; i < choices.size() && i < panel.slots.length; i++) {
+            Choice c = choices.get(i);
+            int slot = panel.slots[i];
+            boolean qMode = c.qOnly() && onQ != null;
+            List<String> lore = new ArrayList<>();
+            if (c.lore() != null && !c.lore().isBlank()) {
+                for (String line : c.lore().split("\n")) {
+                    lore.add("&7" + line);
+                }
+                lore.add("");
+            }
+            lore.add(qMode ? "&eQ per " + c.label().toLowerCase(java.util.Locale.ROOT) : "&eclicca per scegliere");
+            if (onQ != null && !c.qOnly()) {
+                lore.add("&eQ per l'azione alternativa");
+            }
+            put(h, slot, pane((c.color() == null ? "&f" : c.color()) + c.label().toLowerCase(java.util.Locale.ROOT), lore), null);
+            Runnable pick = () -> {
+                if (h.fired) {
+                    return;
+                }
+                h.fired = true;
+                h.chosen = true;
+                laterSafe(staff, h, () -> onPick.accept(c.id()));
+            };
+            Runnable pickQ = () -> {
+                if (h.fired) {
+                    return;
+                }
+                h.fired = true;
+                h.chosen = true;
+                laterSafe(staff, h, () -> onQ.accept(c.id()));
+            };
+            if (qMode) {
+                h.actions.put(slot, pickQ);
+                h.qOnly.add(slot);
+            } else {
+                h.actions.put(slot, pick);
+                if (onQ != null) {
+                    h.qActions.put(slot, pickQ);
+                } else if (c.qOnly()) {
+                    h.qOnly.add(slot);
                 }
             }
         }
@@ -1467,10 +1582,11 @@ public final class UserProfilePowers implements Listener {
         org.bukkit.event.inventory.ClickType ct = event.getClick();
         boolean drop = ct == org.bukkit.event.inventory.ClickType.DROP || ct == org.bukkit.event.inventory.ClickType.CONTROL_DROP;
         int slot = event.getRawSlot();
-        if (h.qOnly.contains(slot) ? !drop : !ct.isLeftClick() && !ct.isRightClick()) {
+        boolean qAlt = drop && h.qActions.containsKey(slot);
+        if (!qAlt && (h.qOnly.contains(slot) ? !drop : !ct.isLeftClick() && !ct.isRightClick())) {
             return;
         }
-        Runnable action = h.actions.get(slot);
+        Runnable action = qAlt ? h.qActions.get(slot) : h.actions.get(slot);
         if (action == null || h.dead) {
             return;
         }

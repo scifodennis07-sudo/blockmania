@@ -73,6 +73,9 @@ public final class BlockMania extends JavaPlugin {
     private RoleGui roleGui;
     private TaskGui taskGui;
     private StaffBoard staffBoard;
+    private Shifts shifts;
+    private ShiftsGui shiftsGui;
+    private PauseGui pauseGui;
     private TicketStaffGui ticketStaffGui;
     private Tutorial tutorial;
     private final BarStack bars = new BarStack();
@@ -268,6 +271,16 @@ public final class BlockMania extends JavaPlugin {
         // sezione TICKET dello staff (/adminmania ticket): dopo profileUi e taskGui
         ticketStaffGui = new TicketStaffGui(this);
         getServer().getPluginManager().registerEvents(ticketStaffGui, this);
+        // TURNI STAFF (dati, GUI turni, popup pausa): prima della staffboard che apre la GUI turni
+        shifts = new Shifts(this);
+        getServer().getPluginManager().registerEvents(shifts, this);
+        shifts.start();
+        shiftsGui = new ShiftsGui(this);
+        getServer().getPluginManager().registerEvents(shiftsGui, this);
+        shiftsGui.start();
+        pauseGui = new PauseGui(this);
+        getServer().getPluginManager().registerEvents(pauseGui, this);
+        pauseGui.start();
         // STAFFBOARD (/staffboard, /sb, /adminmania staffboard): dopo tutte le GUI che apre
         staffBoard = new StaffBoard(this);
         getServer().getPluginManager().registerEvents(staffBoard, this);
@@ -532,6 +545,15 @@ public final class BlockMania extends JavaPlugin {
         if (staffBoard != null) {
             staffBoard.stop();
         }
+        if (pauseGui != null) {
+            pauseGui.stop();
+        }
+        if (shiftsGui != null) {
+            shiftsGui.stop();
+        }
+        if (shifts != null) {
+            shifts.stop();
+        }
         if (staffProfile != null) {
             staffProfile.stop();
         }
@@ -756,6 +778,18 @@ public final class BlockMania extends JavaPlugin {
 
     public StaffBoard getStaffBoard() {
         return staffBoard;
+    }
+
+    public Shifts getShifts() {
+        return shifts;
+    }
+
+    public ShiftsGui getShiftsGui() {
+        return shiftsGui;
+    }
+
+    public PauseGui getPauseGui() {
+        return pauseGui;
     }
 
     public UserProfileGui getUserProfile() {

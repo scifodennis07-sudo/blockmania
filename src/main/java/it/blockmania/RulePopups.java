@@ -117,7 +117,7 @@ public final class RulePopups implements Listener {
     }
 
     private boolean mine(InventoryHolder holder) {
-        return holder instanceof Holder h && h.owner == this;
+        return (holder instanceof Holder h && h.owner == this) || (holder instanceof PickHolder ph && ph.owner == this);
     }
 
     /** True se il giocatore ha aperto una lista di questa istanza. */
@@ -319,16 +319,16 @@ public final class RulePopups implements Listener {
     public void editMenu(Player staff, Rules.Rule r, int scroll, Runnable onBack, Runnable onDone) {
         final String code = r.code();
         List<Choice> opts = new ArrayList<>();
-        opts.add(new Choice("code", "codice", "Cambia il numero della regola",
-                "Cambia il codice della regola (per esempio 1.2). Se il codice esiste gia' scegli se eliminare la vecchia regola o far scalare le altre."));
-        opts.add(new Choice("title", "titolo", "Cambia il titolo breve della regola",
-                "Cambia il titolo breve: si legge in cima alla regola e nella lista."));
-        opts.add(new Choice("text", "testo", "Riscrivi la descrizione completa",
-                "Riscrive la descrizione completa: e' il testo che i player leggono nella regola."));
-        opts.add(new Choice("type", "tipo", rules.isStaff() ? "Cambia la sanzione per lo staff" : "Cambia sanzione e durata",
+        opts.add(new Choice("code", "codice", "Cambia il numero (es. 1.2)",
+                "Cambia il codice della regola (per esempio 1.2). Se il codice esiste gia' scegli se eliminare la vecchia regola o far scalare le altre.", ICO_CODE));
+        opts.add(new Choice("title", "titolo", "Cambia il nome breve",
+                "Cambia il titolo breve: si legge in cima alla regola e nella lista.", ICO_TITLE));
+        opts.add(new Choice("text", "descrizione", "Riscrivi il testo",
+                "Riscrive la descrizione completa: e' il testo che i player leggono nella regola.", ICO_TEXT));
+        opts.add(new Choice("type", "sanzione", "Cambia tipo e tempo",
                 rules.isStaff() ? "Cambia cosa succede a chi non la rispetta (depex, warn o sospensione) e per quanto tempo."
-                        : "Cambia cosa succede a chi non la rispetta (ban, warn, mute o solo regolamento) e per quanto tempo."));
-        choose(staff, "Cosa vuoi modificare?", opts, 0, g -> detail().drawDimmedBackground(g, rules.get(code) != null ? rules.get(code) : r, scroll), cmd -> {
+                        : "Cambia cosa succede a chi non la rispetta (ban, warn, mute o solo regolamento) e per quanto tempo.", ICO_SANCTION));
+        choose(staff, "Cosa vuoi modificare?", opts, false, g -> detail().drawDimmedBackground(g, rules.get(code) != null ? rules.get(code) : r, scroll), cmd -> {
             Rules.Rule cur = rules.get(code);
             if (cur == null) {
                 GuiMsg.send(plugin, staff, "&cLa regola non esiste piu'.");
@@ -414,7 +414,7 @@ public final class RulePopups implements Listener {
                         () -> apply.accept(false), backToMenu);
                 return;
             }
-            Bukkit.getScheduler().runTask(plugin, () -> chooseCollision(staff, g -> detail().drawDimmedBackground(g, bgRule, scroll), cmd -> {
+            Bukkit.getScheduler().runTask(plugin, () -> chooseCollision(staff, v, g -> detail().drawDimmedBackground(g, bgRule, scroll), cmd -> {
                 switch (cmd) {
                     case "sostituisci" -> {
                         String what = v + (other.title() == null ? "" : " " + other.title());
@@ -479,97 +479,311 @@ public final class RulePopups implements Listener {
     }
 
     // ------------------------------------------------------------------
-    //  Popup di scelta (stile CONFERMA: pannello U+E20A di Sara, nessun item vanilla)
+    //  Popup di scelta (pannelli di Sara, docs/ONDATA3_sara.md: font minecraft:rules_pop, nessun item vanilla)
     // ------------------------------------------------------------------
 
     /**
-     * Una voce di scelta. label = scritta del pulsante (corta: nel pannello a 3 pulsanti stanno ~6 lettere a destra, ~8 al
-     * centro), panel = descrizione scritta nel pannello (1-3 righe, niente accenti), lore = spiegazione nel tooltip.
+     * Una voce di scelta. title = nome della cella (corto, MAIUSCOLO nel disegno), desc = descrizione breve in grafica
+     * (1 riga da 138 px nei pannelli a celle piccole, fino a 3 righe nel pannello l2; niente accenti), lore = spiegazione
+     * completa nel tooltip, icon = glifo (U+E000..U+E00B) del font rules_pic_*.
      */
-    public record Choice(String id, String label, String panel, String lore) {
+    public record Choice(String id, String title, String desc, String lore, char icon) {
     }
 
-    private static final String NEXT_ID = "__altra";
+    // glifi dei pannelli (font rules_pop): s2, s3, s4, l2
+    private static final String POP_FONT = "minecraft:rules_pop";
+    private static final String[] POP_GLYPH = {"\ue000", "\ue001", "\ue002", "\ue003"};
+    private static final int POP_ADV = 186;
+    private static final int POP_BACK = -7;
+    /** Icone (popup_icone.png): avanzamento reale per glifo U+E000..U+E00B. */
+    private static final int[] ICON_ADV = {17, 16, 16, 17, 16, 16, 16, 16, 16, 17, 17, 17};
+    private static final char ICO_CODE = '\ue000';
+    private static final char ICO_TITLE = '\ue001';
+    private static final char ICO_TEXT = '\ue002';
+    private static final char ICO_SANCTION = '\ue003';
+    private static final char ICO_BAN = '\ue004';
+    private static final char ICO_WARN = '\ue005';
+    private static final char ICO_MUTE = '\ue006';
+    private static final char ICO_RULEBOOK = '\ue007';
+    private static final char ICO_REPLACE = '\ue008';
+    private static final char ICO_INSERT = '\ue009';
+    private static final char ICO_DEPEX = '\ue00a';
+    private static final char ICO_SUSPEND = '\ue00b';
+    private static final int ICON_X = 15;
+    /** Font delle icone per cella: pannelli s = rules_pic_r1..r4, pannello l2 = rules_pic_l1, rules_pic_l2. */
+    private static final String[] ICON_FONT_S = {"minecraft:rules_pic_r1", "minecraft:rules_pic_r2", "minecraft:rules_pic_r3", "minecraft:rules_pic_r4"};
+    private static final String[] ICON_FONT_L = {"minecraft:rules_pic_l1", "minecraft:rules_pic_l2"};
+    /** Font dei testi (tiny_y<N>, lettere alte 5 px da N+1 a N+5): frase in alto, titoli, descrizioni, ANNULLA. */
+    private static final String TINY = "minecraft:tiny_y";
+    private static final int TOP_FONT = 35;
+    private static final int[] TITLE_FONT_S = {52, 70, 88, 106};
+    private static final int[] DESC_FONT_S = {59, 77, 95, 113};
+    private static final int[] TITLE_FONT_L = {53, 89};
+    private static final int[][] DESC_FONT_L = {{61, 68, 75}, {97, 104, 111}};
+    /** ANNULLA per pannello s2, s3, s4, l2. */
+    private static final int[] CANCEL_FONT = {91, 109, 127, 127};
+    private static final int TEXT_X = 35;
+    private static final int TEXT_MAX = 138;
+    private static final int TOP_CX = 94;
+    private static final int TOP_MAX = 150;
+    private static final int CANCEL_CX = 94;
+    private static final char TINY_BASE = '\uf500';
+    private static final char TINY_SHADOW = '\uf600';
+    private static final String TEXT_SHADOW = "&#444444";
+    private static final String CANCEL_SHADOW = "&#9f273b";
+    private static final String TOP_COLOR = "&#535353";
+    /** Punteggiatura del font tiny (come UserProfilePowers, TINY_PUNCT.md): base + codice ASCII, avanzamento in PUNCT_ADV. */
+    private static final String PUNCT = "!?,.:'-/%()#+";
+    private static final int[] PUNCT_ADV = {2, 5, 3, 2, 2, 2, 4, 4, 6, 3, 3, 6, 4};
+
+    /** Holder dei popup di scelta: un'azione per slot (ogni cella = tutti i suoi 9 slot per riga). */
+    private static final class PickHolder implements InventoryHolder {
+        Inventory inventory;
+        RulePopups owner;
+        final Map<Integer, Runnable> actions = new HashMap<>();
+        boolean chosen;
+        boolean fired;
+
+        @Override
+        public Inventory getInventory() {
+            return inventory;
+        }
+    }
 
     /**
-     * Scelta tra N voci con il popup in stile conferma (UserProfilePowers.choose: ANNULLA | scelta | scelta, sfondo scurito
-     * della GUI di sotto, titolo invariato, ESC non chiude, doppio click = una sola scelta, click sound).
-     * Con 2 voci: una per pulsante, text e' la domanda del pannello. Con piu' voci: una alla volta, con la sua descrizione nel
-     * pannello; pulsante grigio ALTRA = mostra la successiva (dopo l'ultima si ricomincia), pulsante verde = sceglie quella.
-     * index = voce da cui partire. onPick riceve l'id scelto, onCancel il click su ANNULLA.
-     * DA COLLEGARE: quando Davide/Sara disegnano il pannello a 3-4 icone (UserProfilePowers.CHOICE_PANEL_MANY) basta
-     * passare tutte le voci insieme e togliere il giro ALTRA.
+     * Scelta tra 2-4 voci: pannello a celle con icona, titolo e descrizione + cella rossa ANNULLA (U+E000 / U+E001 / U+E002).
+     * Con longDesc (solo 2 voci) il pannello l2 a celle alte con descrizione fino a 3 righe (U+E003). Sfondo scurito della GUI
+     * di sotto (titolo invariato), ESC non chiude, doppio click = una sola scelta, click sound. onPick riceve l'id scelto al
+     * tick dopo il click, onCancel il click su ANNULLA. text = frase in alto.
      */
-    private void choose(Player staff, String text, List<Choice> opts, int index, Consumer<GuiTitle> background,
+    private void choose(Player staff, String text, List<Choice> opts, boolean longDesc, Consumer<GuiTitle> background,
                         Consumer<String> onPick, Runnable onCancel) {
-        if (opts == null || opts.isEmpty()) {
+        if (opts == null || opts.size() < 2 || opts.size() > 4 || (longDesc && opts.size() != 2)) {
             if (onCancel != null) {
                 onCancel.run();
             }
             return;
         }
-        if (opts.size() == 2) {
-            ui.choose(staff, text, List.of(toUi(opts.get(0)), toUi(opts.get(1))), background, onPick, onCancel);
-            return;
-        }
         final int n = opts.size();
-        final int i = Math.floorMod(index, n);
-        Choice cur = opts.get(i);
-        List<UserProfilePowers.Choice> two = new ArrayList<>();
-        two.add(new UserProfilePowers.Choice(NEXT_ID, "altra",
-                "Mostra la scelta successiva (ora la " + (i + 1) + " di " + n + ")."));
-        two.add(toUi(cur));
-        ui.choose(staff, cur.panel(), two, background, id -> {
-            if (NEXT_ID.equals(id)) {
-                choose(staff, text, opts, i + 1, background, onPick, onCancel);
+        final int panel = longDesc ? 3 : n - 2;
+        PickHolder h = new PickHolder();
+        h.owner = this;
+        GuiTitle g = new GuiTitle(plugin);
+        if (background != null) {
+            UserProfilePowers.drawDimmed(plugin, g, background);
+        }
+        g.at(-15, "&f" + POP_GLYPH[panel], POP_FONT, POP_ADV);
+        g.atComponent(g.cursor(), net.kyori.adventure.text.Component.empty(), POP_BACK);   // cursore 7 px indietro, come UserProfilePowers.choose
+        for (int i = 0; i < n; i++) {
+            Choice c = opts.get(i);
+            String iconFont = longDesc ? ICON_FONT_L[i] : ICON_FONT_S[i];
+            int adv = ICON_ADV[Math.max(0, Math.min(ICON_ADV.length - 1, c.icon() - '\ue000'))];
+            g.at(ICON_X + DEF_IMG, "&f" + c.icon(), iconFont, adv);
+            String title = fitWords(pt(c.title()), TEXT_MAX);
+            if (longDesc) {
+                leftText(g, title, TINY + TITLE_FONT_L[i], TEXT_SHADOW);
+                List<String> lines = wrapWords(pt(c.desc()), TEXT_MAX, 3);
+                for (int k = 0; k < lines.size(); k++) {
+                    leftText(g, lines.get(k), TINY + DESC_FONT_L[i][k], TEXT_SHADOW);
+                }
             } else {
-                onPick.accept(id);
+                leftText(g, title, TINY + TITLE_FONT_S[i], TEXT_SHADOW);
+                leftText(g, fitWords(pt(c.desc()), TEXT_MAX), TINY + DESC_FONT_S[i], TEXT_SHADOW);
             }
-        }, onCancel);
+        }
+        centerText(g, fitWords(pt(text), TOP_MAX), TOP_CX, TINY + TOP_FONT, TOP_COLOR, null);
+        centerText(g, "ANNULLA", CANCEL_CX, TINY + CANCEL_FONT[panel], "&f", CANCEL_SHADOW);
+        h.inventory = Bukkit.createInventory(h, SIZE, g.build());
+
+        Runnable doNo = () -> {
+            if (h.fired) {
+                return;
+            }
+            h.fired = true;
+            h.chosen = true;
+            pickLater(staff, h, onCancel);
+        };
+        int rows = longDesc ? 2 : 1;   // slot di riga per cella
+        for (int i = 0; i < n; i++) {
+            Choice c = opts.get(i);
+            List<String> lore = new ArrayList<>();
+            if (c.lore() != null && !c.lore().isBlank()) {
+                lore.add("&7" + c.lore());
+                lore.add("");
+            }
+            lore.add("&eclicca per scegliere");
+            Runnable pick = () -> {
+                if (h.fired) {
+                    return;
+                }
+                h.fired = true;
+                h.chosen = true;
+                pickLater(staff, h, () -> onPick.accept(c.id()));
+            };
+            int first = 9 + i * 9 * rows;
+            for (int s = first; s < first + 9 * rows; s++) {
+                h.inventory.setItem(s, pane("&f" + c.title().toLowerCase(Locale.ROOT), lore));
+                h.actions.put(s, pick);
+            }
+        }
+        int cancelFirst = 9 + n * 9 * rows;
+        for (int s = cancelFirst; s < cancelFirst + 9; s++) {
+            h.inventory.setItem(s, pane("&cannulla", List.of("&eclicca per annullare")));
+            h.actions.put(s, doNo);
+        }
+        UUID id = staff.getUniqueId();
+        switching.add(id);
+        try {
+            staff.openInventory(h.inventory);
+        } finally {
+            switching.remove(id);
+        }
     }
 
-    private static UserProfilePowers.Choice toUi(Choice c) {
-        return new UserProfilePowers.Choice(c.id(), c.label(), c.lore());
+    /** Azione al tick dopo il click; se alla fine il popup e' ancora aperto (callback che non apre niente) lo chiude. */
+    private void pickLater(Player staff, PickHolder h, Runnable r) {
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            try {
+                if (r != null) {
+                    r.run();
+                }
+            } finally {
+                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    if (staff.isOnline() && staff.getOpenInventory().getTopInventory() == h.inventory) {
+                        staff.closeInventory();
+                    }
+                }, 3L);
+            }
+        });
+    }
+
+    // ---- testi piccoli (font tiny_y*, stessa ricetta di UserProfilePowers.centered, ma con font e colori per riga) ----
+
+    private static int tinyAdvance(String text) {
+        int total = 0;
+        for (char ch : text.toCharArray()) {
+            int pi = PUNCT.indexOf(ch);
+            total += pi >= 0 ? PUNCT_ADV[pi] : ch == ' ' ? 4 : (ch == 'i' || ch == 'I' || ch == '1') ? 4 : 6;
+        }
+        return total;
+    }
+
+    private static String tinyLetters(String text, char base) {
+        StringBuilder sb = new StringBuilder();
+        for (char ch : text.toCharArray()) {
+            sb.append(ch < 128 && (Character.isLetterOrDigit(ch) || PUNCT.indexOf(ch) >= 0) ? (char) (base + ch) : ' ');
+        }
+        return sb.toString();
+    }
+
+    /** Testo del popup: maiuscolo, solo lettere/cifre/punteggiatura del font tiny (il resto diventa spazio), spazi singoli. */
+    private static String pt(String raw) {
+        StringBuilder sb = new StringBuilder();
+        for (char ch : (raw == null ? "" : raw).toUpperCase(Locale.ROOT).toCharArray()) {
+            sb.append(ch < 128 && (Character.isLetterOrDigit(ch) || PUNCT.indexOf(ch) >= 0) ? ch : ' ');
+        }
+        return sb.toString().replaceAll(" +", " ").trim();
+    }
+
+    /** Toglie parole intere dalla fine finche' il testo sta in max px (mai a meta' parola); vuoto se nemmeno la prima parola sta. */
+    private static String fitWords(String text, int max) {
+        String t = text;
+        while (!t.isEmpty() && tinyAdvance(t) - 1 > max) {
+            int sp = t.lastIndexOf(' ');
+            t = sp < 0 ? "" : t.substring(0, sp).trim();
+        }
+        return t;
+    }
+
+    /** A capo per parole intere: righe da max px, al massimo maxLines (il resto cade). */
+    private static List<String> wrapWords(String text, int max, int maxLines) {
+        List<String> out = new ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        for (String w : text.split(" ")) {
+            if (w.isEmpty()) {
+                continue;
+            }
+            String tryLine = cur.length() == 0 ? w : cur + " " + w;
+            if (cur.length() > 0 && tinyAdvance(tryLine) - 1 > max) {
+                out.add(cur.toString());
+                cur = new StringBuilder(w);
+            } else {
+                cur = new StringBuilder(tryLine);
+            }
+        }
+        if (cur.length() > 0) {
+            out.add(cur.toString());
+        }
+        return out.size() > maxLines ? new ArrayList<>(out.subList(0, maxLines)) : out;
+    }
+
+    /** Riga a sinistra da x TEXT_X: bianco con ombra (+1, +1) del colore dato, parola per parola. */
+    private void leftText(GuiTitle g, String text, String font, String shadow) {
+        drawWords(g, text, TEXT_X, font, "&f", shadow);
+    }
+
+    /** Riga centrata su cx (pixel immagine); shadow null = niente ombra. */
+    private void centerText(GuiTitle g, String text, int cx, String font, String color, String shadow) {
+        if (text.isEmpty()) {
+            return;
+        }
+        drawWords(g, text, cx - Math.max(0, tinyAdvance(text) - 1) / 2, font, color, shadow);
+    }
+
+    private void drawWords(GuiTitle g, String text, int start, String font, String color, String shadow) {
+        int off = 0;
+        for (String w : text.split(" ")) {
+            if (w.isEmpty()) {
+                continue;
+            }
+            int wa = tinyAdvance(w);
+            if (shadow != null) {
+                g.at(start + off + 1 + DEF_IMG, shadow + tinyLetters(w, TINY_SHADOW), font, wa);
+            }
+            g.at(start + off + DEF_IMG, color + tinyLetters(w, TINY_BASE), font, wa);
+            off += wa + 4;
+        }
     }
 
     /**
-     * Tipo di sanzione di una regola (anche per la creazione in RulesGui): ban, warn, mute, regolamento. Per lo staff gli
-     * stessi id hanno un altro significato (depex, warn, sospensione, nessuna sanzione). onPick riceve ban/warn/mute/regolamento
+     * Tipo di sanzione di una regola (anche per la creazione in RulesGui): ban, warn, mute, regolamento (pannello a 4 celle).
+     * Per lo staff 3 celle (depex, warn, sospensione) con gli stessi id ban, warn, mute. onPick riceve ban/warn/mute/regolamento
      * (rules.typeOf li capisce in entrambe le istanze).
      */
     public void chooseType(Player staff, Consumer<GuiTitle> background, Consumer<String> onPick, Runnable onCancel) {
         List<Choice> opts = new ArrayList<>();
         if (rules.isStaff()) {
-            opts.add(new Choice("ban", "depex", "Depex: lo staffer perde il grado",
-                    "Chi infrange la regola perde il grado staff (depex)."));
-            opts.add(new Choice("warn", "warn", "Warn: lo staffer riceve un avvertimento",
-                    "Chi infrange la regola riceve un warn staff."));
-            opts.add(new Choice("mute", "sosp.", "Sospensione: lo staffer si ferma per un tempo",
-                    "Chi infrange la regola viene sospeso dal ruolo per il tempo che scegli dopo."));
+            opts.add(new Choice("ban", "depex", "Toglie il grado staff",
+                    "Chi infrange la regola perde il grado staff (depex).", ICO_DEPEX));
+            opts.add(new Choice("warn", "warn", "Avviso staff",
+                    "Chi infrange la regola riceve un warn staff.", ICO_WARN));
+            opts.add(new Choice("mute", "sospensione", "Sospende per un tempo",
+                    "Chi infrange la regola viene sospeso dal ruolo per il tempo che scegli dopo.", ICO_SUSPEND));
         } else {
-            opts.add(new Choice("ban", "ban", "Ban: il player non puo piu entrare",
-                    "Chi infrange la regola viene bannato. Dopo scegli la durata (anche permanente o blacklist)."));
-            opts.add(new Choice("warn", "warn", "Warn: il player riceve un avvertimento",
-                    "Chi infrange la regola riceve un warn. Non serve nessuna durata."));
-            opts.add(new Choice("mute", "mute", "Mute: il player non puo scrivere in chat",
-                    "Chi infrange la regola non puo scrivere in chat. Dopo scegli la durata (anche permanente)."));
+            opts.add(new Choice("ban", "ban", "Blocca l'accesso a tempo",
+                    "Chi infrange la regola viene bannato. Dopo scegli la durata (anche permanente o blacklist).", ICO_BAN));
+            opts.add(new Choice("warn", "warn", "Avviso: niente blocco",
+                    "Chi infrange la regola riceve un warn. Non serve nessuna durata.", ICO_WARN));
+            opts.add(new Choice("mute", "mute", "Zittisce in chat a tempo",
+                    "Chi infrange la regola non puo scrivere in chat. Dopo scegli la durata (anche permanente).", ICO_MUTE));
+            opts.add(new Choice("regolamento", "regolamento", "Solo regola, niente pena",
+                    "Nessuna sanzione automatica: la regola resta nel regolamento e basta.", ICO_RULEBOOK));
         }
-        opts.add(new Choice("regolamento", "niente", "Nessuna sanzione: la regola e solo scritta",
-                "Nessuna sanzione automatica: la regola resta nel regolamento e basta."));
-        choose(staff, "Che sanzione ha la regola?", opts, 0, background, onPick, onCancel);
+        choose(staff, "Che sanzione ha la regola?", opts, false, background, onPick, onCancel);
     }
 
     /**
-     * Codice gia' usato (anche per la creazione in RulesGui). onPick riceve "sostituisci" (elimina la regola che ha il
-     * codice e usa il suo posto; poi c'e' una conferma) oppure "inserisci" (la nuova prende il codice e le altre scalano).
+     * Codice gia' usato (anche per la creazione in RulesGui), pannello l2 con descrizioni a 3 righe. onPick riceve "sostituisci"
+     * (elimina la regola che ha il codice e usa il suo posto; poi c'e' una conferma) oppure "inserisci" (la nuova prende il
+     * codice e le altre scalano). code = il codice scelto, scritto nella frase in alto.
      */
-    public void chooseCollision(Player staff, Consumer<GuiTitle> background, Consumer<String> onPick, Runnable onCancel) {
+    public void chooseCollision(Player staff, String code, Consumer<GuiTitle> background, Consumer<String> onPick, Runnable onCancel) {
         List<Choice> opts = List.of(
-                new Choice("sostituisci", "elimina", "Elimina la regola che ha gia questo codice",
-                        "Elimina la regola che ha gia questo codice e mette questa al suo posto. Prima chiedo conferma."),
-                new Choice("inserisci", "scala", "Inserisci e fai scalare le altre",
-                        "Mette questa regola con il codice scelto e fa scalare di un posto le regole che seguono."));
-        choose(staff, "Codice gia usato: elimina la vecchia o scala le altre?", opts, 0, background, onPick, onCancel);
+                new Choice("sostituisci", "sostituisci", "Elimina la regola che ha gia questo codice e mette la nuova.",
+                        "Elimina la regola che ha gia questo codice e mette questa al suo posto. Prima chiedo conferma.", ICO_REPLACE),
+                new Choice("inserisci", "inserisci e scala", "Mette la nuova a questo codice e sposta di uno le altre.",
+                        "Mette questa regola con il codice scelto e fa scalare di un posto le regole che seguono.", ICO_INSERT));
+        choose(staff, "Il codice " + (code == null ? "" : code) + " esiste gia'", opts, true, background, onPick, onCancel);
     }
 
     // ------------------------------------------------------------------
@@ -740,6 +954,10 @@ public final class RulePopups implements Listener {
         if (!(event.getWhoClicked() instanceof Player p)) {
             return;
         }
+        if (event.getView().getTopInventory().getHolder() instanceof PickHolder ph && ph.owner == this) {
+            onPickClick(event, p, ph);
+            return;
+        }
         if (!(event.getView().getTopInventory().getHolder() instanceof Holder h) || h.owner != this) {
             return;
         }
@@ -772,6 +990,24 @@ public final class RulePopups implements Listener {
         }
     }
 
+    /** Click su un popup di scelta: solo sinistro/destro sulle celle; l'azione parte una volta sola (doppio click ignorato). */
+    private void onPickClick(InventoryClickEvent event, Player p, PickHolder h) {
+        event.setCancelled(true);
+        if (event.getClickedInventory() != h.inventory) {
+            return;
+        }
+        org.bukkit.event.inventory.ClickType ct = event.getClick();
+        if (!ct.isLeftClick() && !ct.isRightClick()) {
+            return;
+        }
+        Runnable action = h.actions.get(event.getRawSlot());
+        if (action == null || h.fired) {
+            return;
+        }
+        plugin.guiClick(p);
+        action.run();
+    }
+
     @EventHandler
     public void onDrag(InventoryDragEvent event) {
         if (mine(event.getView().getTopInventory().getHolder())) {
@@ -786,6 +1022,12 @@ public final class RulePopups implements Listener {
         }
         UUID id = p.getUniqueId();
         if (switching.contains(id)) {
+            return;
+        }
+        if (event.getInventory().getHolder() instanceof PickHolder ph && ph.owner == this) {
+            if (!ph.chosen) {
+                UserProfilePowers.reopenOnEscape(plugin, event, p, ph.inventory, () -> ph.chosen);   // ESC: si riapre (R-ESC)
+            }
             return;
         }
         if (!(event.getInventory().getHolder() instanceof Holder h) || h.owner != this) {

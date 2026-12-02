@@ -48,7 +48,7 @@ import java.util.function.Consumer;
  * STAFFBOARD (concept C, docs/STAFFBOARD_SPEC.md): /staffboard, /sb, /adminmania staffboard.
  * <ul>
  *     <li>Pagina 1 (tutto lo staff): TASK, TICKET, PROFILI, REGOLAMENTO, PLAYER ONLINE.</li>
- *     <li>Pagina 2 (tutto lo staff): TAG, TURNI (in arrivo), ANNUNCI STAFF, IN LAVORAZIONE (in arrivo), PLAYER ONLINE.</li>
+ *     <li>Pagina 2 (tutto lo staff): TAG, TURNI (in arrivo), INFO TURNI, ANNUNCI STAFF, PLAYER ONLINE.</li>
  *     <li>Pagina 3 (owner = da admin in su, piu' OP): STAFFPROFILE, LISTA STAFF, RESOCONTO, ANDAMENTO, PLAYER ONLINE.</li>
  *     PLAYER ONLINE e' sempre l'ultimo slot di ogni pagina.
  * </ul>
@@ -111,7 +111,7 @@ public final class StaffBoard implements Listener {
             case "TAG" -> 11;               // U+E00B
             case "TURNI" -> 12;             // U+E00C (colore, quando sara' attivo); spenta: U+E014
             case "ANNUNCI STAFF" -> 13;     // U+E00D
-            case "IN LAVORAZIONE" -> 14;    // U+E00E (colore); spenta: U+E015
+            case "INFO TURNI" -> 14;        // U+E00E (colore, ex IN LAVORAZIONE)
             default -> -1;
         };
     }
@@ -270,9 +270,11 @@ public final class StaffBoard implements Listener {
     private final NamespacedKey seenTag;
     private final NamespacedKey seenAnn;
     private BukkitTask task;
+    private final InfoTurniGui infoTurni;
 
     public StaffBoard(BlockMania plugin) {
         this.plugin = plugin;
+        this.infoTurni = new InfoTurniGui(plugin);
         this.seenTask = new NamespacedKey(plugin, "sb_seen_task");
         this.seenStaff = new NamespacedKey(plugin, "sb_seen_staff");
         this.seenDenied = new NamespacedKey(plugin, "sb_seen_denied");
@@ -287,6 +289,7 @@ public final class StaffBoard implements Listener {
      * riaprire disturba mouse e trascinamento.
      */
     public void start() {
+        infoTurni.start();
         task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             for (Player p : Bukkit.getOnlinePlayers()) {
                 if (p.getOpenInventory().getTopInventory().getHolder() instanceof Holder h && !h.popup) {
@@ -297,6 +300,7 @@ public final class StaffBoard implements Listener {
     }
 
     public void stop() {
+        infoTurni.stop();
         if (task != null) {
             task.cancel();
             task = null;
@@ -799,7 +803,21 @@ public final class StaffBoard implements Listener {
             openTags(p, 0);
         }, null, null, fresh, null));
 
-        out.add(new Line("TURNI", false, List.of("&7in arrivo"), null, null, null, 0, null));
+        out.add(new Line("TURNI", plugin.getShiftsGui() != null, List.of(
+                "&7prenota i tuoi turni",
+                "",
+                "&esinistro apri"), () -> {
+            plugin.getShiftsGui().open(p, backTo(p, pg));
+        }, null, null, 0, null));
+
+        // INFO TURNI (ex "in lavorazione"): ore di turno e pause; l'admin vede quelle di tutti
+        out.add(new Line("INFO TURNI", true, List.of(
+                "&7ore di turno e di pausa",
+                "&7ultimi 7 e 30 giorni",
+                "",
+                "&esinistro apri"), () -> {
+            infoTurni.open(p, pageCount(isOwner(p)), n -> openPage(p, n));
+        }, null, null, 0, null));
 
         // ANNUNCI STAFF
         boolean admin = isOwner(p);
@@ -822,7 +840,6 @@ public final class StaffBoard implements Listener {
             askAnnouncement(p);
         } : null, newAnn, null));
 
-        out.add(new Line("IN LAVORAZIONE", false, List.of("&7in arrivo"), null, null, null, 0, null));
         out.add(onlineLine(p, pg));
         return out;
     }

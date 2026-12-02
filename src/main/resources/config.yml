@@ -2693,3 +2693,31 @@ staffbar:
     notifications-small: staff_notifiche_s
     players: staff_player
     staff: staff_staff
+
+# ----------------------------------------------------------------------
+#  TURNI STAFF (docs/ONDATA_3_TURNI.md): GUI turni, pausa, ore
+# ----------------------------------------------------------------------
+turni:
+  minimo-settimanale: 14       # ore a settimana (uguale per tutti, NASCOSTO allo staffer)
+  giorni-avanti: 1             # si puo prenotare oggi e fino a N giorni dopo
+  conserva-giorni: 120         # dati piu vecchi si cancellano
+  pausa:
+    solo-in-turno: true        # la pausa parte solo se sei prenotato nella fascia in corso
+    aggiorna-secondi: 1        # ogni quanto si ridisegna il timer del popup
+    motivo-minimo: 3           # caratteri minimi del motivo
+  serve-staff:                 # "serve staff qui" al posto del +
+    minimo: 1                  # fascia vicina con meno staffer di cosi in quella sezione
+    anticipo-minuti: 120       # da quanto prima dell'inizio conta come carenza
+    ticket-liberi: 3           # IN GAME: ticket senza staffer da cui scatta il bisogno (fascia in corso)
+  soglie:                      # barra a colori: ore settimanali da cui vale ogni livello
+    rosso-scuro: {da: 0, colore: "#7a1212"}
+    rosso: {da: 4, colore: "#d83a2f"}
+    arancione: {da: 7, colore: "#f08a24"}
+    giallo: {da: 10, colore: "#f2d231"}
+    verde-chiaro: {da: 12, colore: "#9bd94a"}
+    verde: {da: 14, colore: "#2fae3a"}
+    turchese: {da: 16, colore: "#2ed8c3"}
+    azzurro: {da: 18, colore: "#46b4ff"}
+    viola: {da: 21, colore: "#a45cff"}
+    oro: {da: 24, colore: "#ffc940"}
+  warn-command: ""             # HOOK non ancora usato (warn automatico se ti allontani senza pausa)

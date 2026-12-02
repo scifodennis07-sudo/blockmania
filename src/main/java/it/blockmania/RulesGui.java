@@ -784,7 +784,7 @@ public final class RulesGui implements Listener {
     private void collisionPopup(Player p, String code, String title, String text, Rules.Type t, long durationMs,
                                 Rules.Rule existing) {
         final Rules.Type back = t == Rules.Type.REGOLAMENTO ? null : t;
-        popups().chooseCollision(p, g -> drawDimmedBackground(g, p, back, 0), cmd -> {
+        popups().chooseCollision(p, code, g -> drawDimmedBackground(g, p, back, 0), cmd -> {
             switch (cmd) {
                 case "sostituisci" -> {
                     Rules.Rule cur = rules.get(code);

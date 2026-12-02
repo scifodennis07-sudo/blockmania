@@ -1119,13 +1119,14 @@ public final class StaffProfileGui implements Listener {
         }
         if (out.isEmpty() && cat == StaffStats.Cat.VOICE) {
             // funzione non ancora esistente: una voce fissa al posto della lista vuota
-            ItemStack none = new ItemStack(Material.BARRIER);
+            ItemStack none = new ItemStack(Material.GLASS_PANE);   // invisibile: icona "other" nel titolo (ProfileLists)
             ItemMeta meta = none.getItemMeta();
+        meta.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));
             meta.displayName(plugin.text("&7nessuna assistenza vocale"));
             meta.lore(List.of(plugin.text("&7stato: &8in arrivo")));
             LoreWrap.fix(meta);   // lore a capo, nome non troppo lungo
             none.setItemMeta(meta);
-            out.add(new ProfileLists.Row(none));
+            out.add(new ProfileLists.Row(none, ProfileLists.iconIndex("other")));
         }
         return out;
     }
@@ -1323,8 +1324,9 @@ public final class StaffProfileGui implements Listener {
 
     /** Riga del popup: l'icona e' nel titolo (ProfileLists la disegna), l'item porta solo nome e lore. */
     private ProfileLists.Row row(String name, List<String> lore, String iconName) {
-        ItemStack stack = new ItemStack(Material.PAPER);
+        ItemStack stack = new ItemStack(Material.GLASS_PANE);   // invisibile: l'icona e' nel titolo
         ItemMeta meta = stack.getItemMeta();
+        meta.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));
         meta.displayName(plugin.text(name));
         List<Component> l = new ArrayList<>();
         for (String line : lore) {
@@ -1333,7 +1335,8 @@ public final class StaffProfileGui implements Listener {
         meta.lore(l);
         LoreWrap.fix(meta);   // lore a capo, nome non troppo lungo
         stack.setItemMeta(meta);
-        return new ProfileLists.Row(stack, ProfileLists.iconIndex(iconName));
+        int ic = ProfileLists.iconIndex(iconName);
+        return new ProfileLists.Row(stack, ic >= 0 ? ic : ProfileLists.iconIndex("other"));
     }
 
     // ------------------------------------------------------------------
@@ -1796,8 +1799,9 @@ public final class StaffProfileGui implements Listener {
             }
             lore.add("");
             lore.add("&cQ per eliminare");
-            ItemStack it = new ItemStack(Material.PAPER);
+            ItemStack it = new ItemStack(Material.GLASS_PANE);   // invisibile: l'icona e' nel titolo
             ItemMeta meta = it.getItemMeta();
+        meta.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));
             meta.displayName(plugin.text(color + kindLabel(kind) + " &7- &f" + date(e.ts()) + (live ? " &c(in corso)" : "")));
             List<Component> l = new ArrayList<>();
             for (String line : lore) {
@@ -1806,7 +1810,8 @@ public final class StaffProfileGui implements Listener {
             meta.lore(l);
             LoreWrap.fix(meta);   // lore a capo, nome non troppo lungo
             it.setItemMeta(meta);
-            rows.add(new PRow(it, ProfileLists.iconIndex(icon), null, e.id()));
+            int ic = ProfileLists.iconIndex(icon);
+            rows.add(new PRow(it, ic >= 0 ? ic : ProfileLists.iconIndex("other"), null, e.id()));
         }
         Popup s = new Popup();
         s.staff = p;
@@ -1889,14 +1894,15 @@ public final class StaffProfileGui implements Listener {
         UUID current = disc.tutorOf(target);
         List<PRow> rows = new ArrayList<>();
         {
-            ItemStack none = new ItemStack(Material.BARRIER);
+            ItemStack none = new ItemStack(Material.GLASS_PANE);   // invisibile: icona "other" nel titolo
             ItemMeta meta = none.getItemMeta();
+        meta.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));
             meta.displayName(plugin.text("&cnessun tutor"));
             meta.lore(List.of(plugin.text("&7tutor: &f" + (current == null ? "nessuno" : nameOf(current))),
                     plugin.color(" "), plugin.text("&eclicca per togliere")));
             LoreWrap.fix(meta);   // lore a capo, nome non troppo lungo
             none.setItemMeta(meta);
-            rows.add(new PRow(none, -1, null, "none"));
+            rows.add(new PRow(none, ProfileLists.iconIndex("other"), null, "none"));
         }
         for (UUID id : staffers(target)) {
             boolean cur = id.equals(current);
