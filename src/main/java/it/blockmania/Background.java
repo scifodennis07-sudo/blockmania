@@ -75,7 +75,9 @@ public final class Background {
             }
         }
 
-        // icone della bossbar staff: se il config persistente del server non ha le chiavi, usa i default del pack
+        // icone della bossbar staff: se il config persistente del server non ha le chiavi, usa i default del pack.
+        // ONDATA 4: DA COLLEGARE le nuove icone piu' piccole di Irene (docs/ONDATA4_irene.md): aggiungere qui i nuovi nomi/char/width
+        // e poi cambiare staffbar.icons.* nel config; fino ad allora restano queste.
         String[] staffNames = {"staff_ticket", "staff_task", "staff_notifiche", "staff_player", "staff_staff",
                 "staff_notifiche_s"};
         char[] staffChars = {'\u3ca0', '\u3ca1', '\u3ca2', '\u3ca3', '\u3ca4', '\u3ca5'};

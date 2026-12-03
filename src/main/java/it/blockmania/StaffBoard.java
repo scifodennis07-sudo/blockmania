@@ -48,7 +48,7 @@ import java.util.function.Consumer;
  * STAFFBOARD (concept C, docs/STAFFBOARD_SPEC.md): /staffboard, /sb, /adminmania staffboard.
  * <ul>
  *     <li>Pagina 1 (tutto lo staff): TASK, TICKET, PROFILI, REGOLAMENTO, PLAYER ONLINE.</li>
- *     <li>Pagina 2 (tutto lo staff): TAG, TURNI (in arrivo), INFO TURNI, ANNUNCI STAFF, PLAYER ONLINE.</li>
+ *     <li>Pagina 2 (tutto lo staff): TAG, TURNI, ANNUNCI STAFF, PLAYER ONLINE (INFO TURNI ora e' la pagina 3 dello staffprofile).</li>
  *     <li>Pagina 3 (owner = da admin in su, piu' OP): STAFFPROFILE, LISTA STAFF, RESOCONTO, ANDAMENTO, PLAYER ONLINE.</li>
  *     PLAYER ONLINE e' sempre l'ultimo slot di ogni pagina.
  * </ul>
@@ -326,8 +326,7 @@ public final class StaffBoard implements Listener {
             plugin.playConfiguredSound(p.getLocation(), "message-sounds.error");
             return;
         }
-        int page = lastPage.getOrDefault(p.getUniqueId(), 0);
-        openPage(p, page);
+        openPage(p, 0);   // ONDATA 4 punto 3: la staffboard si apre SEMPRE dalla pagina 1 (niente ultima pagina)
     }
 
     /** Staff come Tickets.isStaff (OP o un ruolo di adminmania.roles); lo staffer sospeso NON e' staff. */
@@ -581,33 +580,19 @@ public final class StaffBoard implements Listener {
         put(h, S_BAR, pane("&fstaffboard", List.of(pgLore)), null);
         int total = totalNotifications(p, owner);
         put(h, S_INFO, pane("&6info", List.of(
-                pgLore,
                 "&7grado: &f" + roleName(p),
                 "&7notifiche: &f" + total,
                 "&7player online: &f" + Bukkit.getOnlinePlayers().size())), null);
 
-        // scheda: testa (sinistro profilo staff, destro grado e disciplina)
-        List<String> hl = new ArrayList<>();
-        hl.add("&7grado: &f" + roleName(p));
-        String sid = plugin.getPlayerIds() == null ? null : plugin.getPlayerIds().staffId(me);
-        hl.add("&7id staffer: &f" + (sid == null ? "-" : sid));
-        UUID tutor = plugin.getStaffDiscipline() == null ? null : plugin.getStaffDiscipline().tutorOf(me);
-        hl.add("&7tutor: &f" + (tutor == null ? "nessuno" : UserProfilePowers.nameOf(tutor)));
-        hl.add("");
-        hl.add("&esinistro profilo &8| &edestro grado e disciplina");
+        // scheda: testa. ONDATA 4 punto 9: UN SOLO comando, "clicca per aprire il profilo" (via grado, id, tutor e disciplina)
+        List<String> hl = List.of("&eclicca per aprire il profilo");
         Runnable myProfile = () -> {
             markSeen(p, seenDisc);
             plugin.getStaffProfile().open(p, me, 1, backTo(p, pg));
         };
-        Runnable myDisc = () -> {
-            markSeen(p, seenDisc);
-            plugin.getStaffProfile().open(p, me, 0, backTo(p, pg));
-        };
         h.inventory.setItem(S_HEAD, Heads.head2d(me, true, plugin.text("&f" + p.getName()), lore(hl)));
         h.actions.put(S_HEAD, myProfile);
-        h.rightActions.put(S_HEAD, myDisc);
         put(h, S_HEAD_REST, pane("&f" + p.getName(), hl), myProfile);
-        putRight(h, S_HEAD_REST, myDisc);
         Heads.whenReady(me, () -> {
             if (p.isOnline() && p.getOpenInventory().getTopInventory().getHolder() == h) {
                 h.inventory.setItem(S_HEAD, Heads.head2d(me, true, plugin.text("&f" + p.getName()), lore(hl)));
@@ -661,7 +646,7 @@ public final class StaffBoard implements Listener {
             Line l = lines.get(r);
             if (!l.enabled()) {
                 // spenta: solo il nome (le voci "in arrivo" mostrano anche la lore)
-                put(h, slots, pane("&8" + l.label().toLowerCase(Locale.ROOT), comingSoon(l.label()) ? l.lore() : List.of()), null);
+                put(h, slots, pane("&8" + l.label().toLowerCase(Locale.ROOT), l.lore().isEmpty() ? List.of() : List.of(l.lore().get(0))), null);
                 continue;
             }
             put(h, slots, pane("&f&l" + l.label(), l.lore()), l.left());
@@ -688,6 +673,8 @@ public final class StaffBoard implements Listener {
         StaffTasks st = plugin.getStaffTasks();
         StaffTasks.Charge ch = st == null ? null : st.chargeOf(p.getUniqueId());
         List<String> tl = new ArrayList<>();
+        tl.add("&7gli ordini da fare e il tuo incarico");
+        tl.add("");
         tl.add("&7ordini prendibili: &f" + tc[0]);
         if (tc[1] > 0) {
             tl.add("&7novita' nelle tue task: &f" + tc[1]);
@@ -712,6 +699,8 @@ public final class StaffBoard implements Listener {
         int[] tk = ticketCounts(p);
         boolean ticketOk = plugin.getTicketStaffGui() != null && plugin.getTickets() != null;
         out.add(new Line("TICKET", ticketOk, List.of(
+                "&7i ticket dei player: prendili e rispondi",
+                "",
                 "&7da prendere: &f" + tk[0],
                 "&7non letti nei tuoi: &f" + tk[1],
                 "",
@@ -726,6 +715,8 @@ public final class StaffBoard implements Listener {
         // PROFILI
         boolean profOk = can(p, "profile", "see") && plugin.getUserProfile() != null;
         out.add(new Line("PROFILI", profOk, List.of(
+                "&7cerca un player e apri il suo profilo",
+                "",
                 "&7cerca: &fnick, u-id o s-id",
                 "",
                 "&esinistro cerca"), () -> {
@@ -737,6 +728,8 @@ public final class StaffBoard implements Listener {
         int ru = plugin.getRules() == null ? 0 : plugin.getRules().all().size();
         int rs = plugin.getStaffRules() == null ? 0 : plugin.getStaffRules().all().size();
         out.add(new Line("REGOLAMENTO", rulesOk, List.of(
+                "&7le regole dei player e quelle dello staff",
+                "",
                 "&7regole utenti: &f" + ru,
                 "&7regole staff: &f" + rs,
                 "",
@@ -764,6 +757,8 @@ public final class StaffBoard implements Listener {
         }
         boolean onlineOk = can(p, "profile", "see") && plugin.getUserProfile() != null;
         return new Line("PLAYER ONLINE", onlineOk, List.of(
+                "&7i player collegati adesso",
+                "",
                 "&7online: &f" + online,
                 "&7staff online: &f" + staffOnline,
                 "",
@@ -795,6 +790,8 @@ public final class StaffBoard implements Listener {
             }
         }
         out.add(new Line("TAG", plugin.getTickets() != null, List.of(
+                "&7i ticket in cui un collega ti ha taggato",
+                "",
                 "&7tag ricevuti: &f" + tags.size(),
                 "&7nuovi: &f" + fresh,
                 "",
@@ -804,20 +801,13 @@ public final class StaffBoard implements Listener {
         }, null, null, fresh, null));
 
         out.add(new Line("TURNI", plugin.getShiftsGui() != null, List.of(
-                "&7prenota i tuoi turni",
+                "&7prenota i tuoi turni di servizio",
                 "",
                 "&esinistro apri"), () -> {
             plugin.getShiftsGui().open(p, backTo(p, pg));
         }, null, null, 0, null));
 
-        // INFO TURNI (ex "in lavorazione"): ore di turno e pause; l'admin vede quelle di tutti
-        out.add(new Line("INFO TURNI", true, List.of(
-                "&7ore di turno e di pausa",
-                "&7ultimi 7 e 30 giorni",
-                "",
-                "&esinistro apri"), () -> {
-            infoTurni.open(p, pageCount(isOwner(p)), n -> openPage(p, n));
-        }, null, null, 0, null));
+        // INFO TURNI: ONDATA 4 punto 5, non e' piu' qui: e' la terza pagina dello staffprofile (Chiara6/Marco6).
 
         // ANNUNCI STAFF
         boolean admin = isOwner(p);
@@ -829,6 +819,8 @@ public final class StaffBoard implements Listener {
             }
         }
         out.add(new Line("ANNUNCI STAFF", true, List.of(
+                "&7gli avvisi per tutto lo staff",
+                "",
                 "&7annunci: &f" + announcements().size(),
                 "&7nuovi: &f" + newAnn,
                 "",
@@ -852,6 +844,8 @@ public final class StaffBoard implements Listener {
         List<Line> out = new ArrayList<>();
         int pg = 2;
         out.add(new Line("STAFFPROFILE", plugin.getStaffProfile() != null, List.of(
+                "&7il profilo di uno staffer: grado e disciplina",
+                "",
                 "&7cerca: &fnick o s-id",
                 "",
                 "&esinistro cerca &8| &edestro il mio"), () -> {
@@ -862,6 +856,8 @@ public final class StaffBoard implements Listener {
 
         int[] sc = staffCounts(p);
         out.add(new Line("LISTA STAFF", plugin.getStaffRoles() != null, List.of(
+                "&7tutti gli staffer con il loro grado",
+                "",
                 "&7staffer: &f" + sc[0],
                 "&7sospensioni che finiscono entro 24 ore: &f" + sc[1],
                 "&7cambi di grado nuovi: &f" + sc[2],
@@ -880,6 +876,8 @@ public final class StaffBoard implements Listener {
 
         int denied = deniedUnseen(p);
         out.add(new Line("RESOCONTO", true, List.of(
+                "&7tutte le azioni dello staff: give, sanzioni, regole e altro",
+                "",
                 "&7azioni negate oggi non viste: &f" + denied,
                 "",
                 "&esinistro apri &8| &edestro negati &8| &eQ cerca"), () -> {
@@ -898,7 +896,9 @@ public final class StaffBoard implements Listener {
         }, denied, null));
 
         out.add(new Line("ANDAMENTO", true, List.of(
-                "&7numeri di oggi, 7 e 30 giorni",
+                "&7i numeri dello staff: ticket, sanzioni e task",
+                "",
+                "&7oggi, ultimi 7 e 30 giorni",
                 "",
                 "&esinistro apri &8| &edestro classifica"), () -> {
             openTrend(p);

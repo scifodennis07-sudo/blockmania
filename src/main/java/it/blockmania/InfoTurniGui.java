@@ -7,11 +7,14 @@ import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
@@ -19,6 +22,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -29,7 +34,12 @@ import java.util.UUID;
 import java.util.function.IntConsumer;
 
 /**
- * INFO TURNI (staffboard pagina 2, ex "in lavorazione"). Grafica: maniablock5/docs/ONDATA3_davide.md sezione (d), approvata da Dennis.
+ * INFO TURNI: TERZA pagina dello STAFFPROFILE (ONDATA 4 punto 5; prima era la pagina 2 della staffboard). Si apre con
+ * {@link #openFromProfile(Player, UUID, Runnable)}. Oltre a 7 e 30 giorni c'e' il totale di sempre (lore degli item ore: la casella
+ * grafica per il totale e' DA COLLEGARE, serve la grafica di Davide) e il popup ARCHIVIO (un item per giorno salvato, click = turni
+ * di quel giorno in sola lettura via ShiftsGui.openArchive). Il vecchio open(Player,int,IntConsumer) resta solo finche' StaffBoard lo chiama.
+ * <p>
+ * (storico) INFO TURNI (staffboard pagina 2, ex "in lavorazione"). Grafica: maniablock5/docs/ONDATA3_davide.md sezione (d), approvata da Dennis.
  * <p>
  * Per lo staffer scelto: ore di turno e ore di pausa degli ultimi 7 e 30 giorni (caselle numero), barra lunga a 28 segmenti
  * (mezze ore) con il colore del livello della settimana rispetto al minimo settimanale (config turni.minimo-settimanale, 14):
@@ -133,7 +143,8 @@ public final class InfoTurniGui implements Listener {
     //  Stato
     // ==================================================================
 
-    private record Ctx(int boardPages, IntConsumer boardPage) {
+    /** back != null = aperta dallo staffprofile (pagina 3/3): X e freccia indietro tornano li'. */
+    private record Ctx(int boardPages, IntConsumer boardPage, Runnable back) {
     }
 
     private static final class Holder implements InventoryHolder {
@@ -142,6 +153,8 @@ public final class InfoTurniGui implements Listener {
         Ctx ctx;
         boolean admin;
         boolean dead;
+        boolean popup;     // popup ARCHIVIO
+        int reopens;
         int phase;         // fase dell'effetto dei livelli speciali (fissata all'apertura)
         String sig = "";
         long openedAt;
@@ -156,10 +169,10 @@ public final class InfoTurniGui implements Listener {
 
     /** Numeri dello staffer scelto (da Shifts). */
     private record Data(double work7, double work30, double pause7, double pause30, double[] slots7, double[] slots30,
-                        double week, double minimum, boolean onPause) {
+                        double week, double minimum, boolean onPause, double workAll, double pauseAll) {
         String sig() {
             return Math.round(work7 * 60) + "," + Math.round(work30 * 60) + "," + Math.round(pause7 * 60) + "," + Math.round(pause30 * 60)
-                    + "," + Math.round(week * 60) + "," + onPause;
+                    + "," + Math.round(week * 60) + "," + onPause + "," + Math.round(workAll * 60) + "," + Math.round(pauseAll * 60);
         }
     }
 
@@ -175,7 +188,7 @@ public final class InfoTurniGui implements Listener {
         Bukkit.getPluginManager().registerEvents(this, plugin);
         task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             for (Player p : Bukkit.getOnlinePlayers()) {
-                if (p.getOpenInventory().getTopInventory().getHolder() instanceof Holder h) {
+                if (p.getOpenInventory().getTopInventory().getHolder() instanceof Holder h && !h.popup) {
                     refresh(p, h);
                 }
             }
@@ -197,11 +210,24 @@ public final class InfoTurniGui implements Listener {
      * Apre INFO TURNI sul proprio staffer. boardPages = numero di pagine della staffboard di chi guarda (per "2/N"), boardPage apre
      * la pagina indicata (0-based) della staffboard: X torna alla 2/N (indice 1), le frecce alle pagine vicine.
      */
+    @Deprecated
     public void open(Player viewer, int boardPages, IntConsumer boardPage) {
-        open(viewer, viewer.getUniqueId(), new Ctx(boardPages, boardPage));
+        open(viewer, viewer.getUniqueId(), new Ctx(boardPages, boardPage, null));
     }
 
-    private void open(Player viewer, UUID target, Ctx ctx) {
+    /**
+     * Apre INFO TURNI come terza pagina dello staffprofile di target (chi non e' admin vede solo i propri turni). back = torna
+     * allo staffprofile (X e freccia "pagina precedente").
+     */
+    public void openFromProfile(Player viewer, UUID target, Runnable back) {
+        open(viewer, target, new Ctx(3, null, back));
+    }
+
+    private boolean fromProfile(Ctx ctx) {
+        return ctx.back() != null;
+    }
+
+    private Holder open(Player viewer, UUID target, Ctx ctx) {
         boolean admin = canSeeAll(viewer);
         UUID t = admin && target != null ? target : viewer.getUniqueId();
         Data d = data(t);
@@ -220,6 +246,7 @@ public final class InfoTurniGui implements Listener {
             }
         });
         viewer.openInventory(h.inventory);
+        return h;
     }
 
     private void refresh(Player p, Holder h) {
@@ -249,7 +276,7 @@ public final class InfoTurniGui implements Listener {
         double[] s7 = fixSlots(s.hoursBySlot(u, 7));
         double[] s30 = fixSlots(s.hoursBySlot(u, 30));
         return new Data(s.workedHours(u, 7), s.workedHours(u, 30), s.pauseHours(u, 7), s.pauseHours(u, 30), s7, s30,
-                s.weeklyHours(u), minimum(), s.onPause(u));
+                s.weeklyHours(u), minimum(), s.onPause(u), s.totalWorkedHours(u), s.totalPauseHours(u));
     }
 
     private static double[] fixSlots(double[] in) {
@@ -301,9 +328,20 @@ public final class InfoTurniGui implements Listener {
 
     private Component title(Holder h, Data d) {
         GuiTitle g = new GuiTitle(plugin);
-        g.at(-15, "&f" + BG, BG_FONT, IMG_ADV);
-        UserProfilePowers.topTitle(plugin, g, "info turni");
-        navText(g, 2, Math.max(2, h.ctx.boardPages()));
+        draw(g, h, d, 0);
+        return g.build();
+    }
+
+    /** dx = 0 nel titolo normale (immagine a advance 179), 7 nello sfondo da scurire sotto un popup (advance reale 186): stessa posizione al pixel. */
+    private void draw(GuiTitle g, Holder h, Data d, int dx) {
+        g.at(-15, "&f" + BG, BG_FONT, dx == 0 ? IMG_ADV : 186);
+        if (dx == 0) {
+            UserProfilePowers.topTitle(plugin, g, "info turni");
+        } else {
+            UserProfilePowers.topTitleDim(plugin, g, "info turni");
+            UserProfilePowers.invVariant(g, UserProfilePowers.INV_HIGH);
+        }
+        navText(g, fromProfile(h.ctx) ? 3 : 2, fromProfile(h.ctx) ? 3 : Math.max(2, h.ctx.boardPages()), dx);
 
         // statistiche: ore di turno (riga 0) e di pausa (riga 1), 7G e 30G
         double[][] stats = {{d.work7(), d.work30()}, {d.pause7(), d.pause30()}};
@@ -312,7 +350,7 @@ public final class InfoTurniGui implements Listener {
                 String t = clock(stats[r][c]);
                 int adv = clockAdvance(t);
                 int x = STAT_X[c] + (STAT_W - (adv - 1)) / 2;
-                g.at(x + IMG, "&f" + whiteChars(t), NUM_FONTS[r], adv);
+                g.at(x + IMG + dx, "&f" + whiteChars(t), NUM_FONTS[r], adv);
             }
         }
 
@@ -321,15 +359,14 @@ public final class InfoTurniGui implements Listener {
         int segs = lv >= FIRST_SPECIAL ? SEG_N : Math.max(0, Math.min(SEG_N, (int) Math.floor(d.week() * 2 + 1e-9)));
         if (segs > 0) {
             char gl = lv < FIRST_SPECIAL ? (char) ('' + lv) : (char) ('' + 5 * (lv - FIRST_SPECIAL) + h.phase);
-            g.at(SEG_X + IMG, "&f" + String.valueOf(gl).repeat(segs), SEG_FONT, SEG_ADV * segs);
+            g.at(SEG_X + IMG + dx, "&f" + String.valueOf(gl).repeat(segs), SEG_FONT, SEG_ADV * segs);
         }
 
         // fasce (ultimi 30 giorni): la piu' alta (se > 0) in oro
         int best = bestSlot(d.slots30());
         for (int k = 0; k < FASCE.length; k++) {
-            drawPixelNumber(g, clockShort(d.slots30()[k]), FASCIA_X0 + FASCIA_STEP * k, FASCIA_Y, FASCIA_W, FASCIA_H, k == best ? GOLD : WHITE);
+            drawPixelNumber(g, clockShort(d.slots30()[k]), FASCIA_X0 + FASCIA_STEP * k, FASCIA_Y, FASCIA_W, FASCIA_H, k == best ? GOLD : WHITE, dx);
         }
-        return g.build();
     }
 
     private static int bestSlot(double[] v) {
@@ -412,7 +449,7 @@ public final class InfoTurniGui implements Listener {
     }
 
     /** Numero pixel a pixel (cifre 3x6 di cifra_b_*, ombra #444444), centrato nella casella interna; y = casella + 2. */
-    private void drawPixelNumber(GuiTitle g, String text, int boxX, int boxY, int boxW, int boxH, int rgb) {
+    private void drawPixelNumber(GuiTitle g, String text, int boxX, int boxY, int boxW, int boxH, int rgb, int dx) {
         int width = Math.max(0, clockAdvance(text) - 1);
         if (width == 0) {
             return;
@@ -444,7 +481,7 @@ public final class InfoTurniGui implements Listener {
                 while (i + run < width && line[i + run] == c) {
                     run++;
                 }
-                g.atComponent(x0 + i + IMG, pxGlyph(pxRun(y0 + row, run), c == '#' ? rgb : SHADOW), run);
+                g.atComponent(x0 + i + IMG + dx, pxGlyph(pxRun(y0 + row, run), c == '#' ? rgb : SHADOW), run);
                 i += run;
             }
         }
@@ -465,7 +502,7 @@ public final class InfoTurniGui implements Listener {
     }
 
     /** Numero pagina "n/tot" centrato (cifre e "/" da 6 px), come StaffBoard.navText. */
-    private void navText(GuiTitle g, int page, int pages) {
+    private void navText(GuiTitle g, int page, int pages, int dx) {
         String plain = Math.max(1, page) + "/" + Math.max(1, pages);
         StringBuilder n = new StringBuilder();
         StringBuilder sh = new StringBuilder();
@@ -476,8 +513,8 @@ public final class InfoTurniGui implements Listener {
         }
         int adv = plain.length() * 6;
         int start = NAV_CX - (adv - 1) / 2;
-        g.at(start + 1 + IMG, GuiTitle.shadowCode(plugin) + sh, NAV_FONT, adv);
-        g.at(start + IMG, "&f" + n, NAV_FONT, adv);
+        g.at(start + 1 + IMG + dx, GuiTitle.shadowCode(plugin) + sh, NAV_FONT, adv);
+        g.at(start + IMG + dx, "&f" + n, NAV_FONT, adv);
     }
 
     // ==================================================================
@@ -489,31 +526,43 @@ public final class InfoTurniGui implements Listener {
         h.rightActions.clear();
         Ctx ctx = h.ctx;
         String name = UserProfilePowers.nameOf(h.target);
-        int pages = Math.max(2, ctx.boardPages());
-        String pgLore = "&7pagina: &f2&8/&f" + pages;
+        boolean prof = fromProfile(ctx);
+        int pages = prof ? 3 : Math.max(2, ctx.boardPages());
+        int curPage = prof ? 3 : 2;
+        String pgLore = "&7pagina: &f" + curPage + "&8/&f" + pages;
 
-        put(h, S_CLOSE, pane("&cindietro", List.of()), () -> ctx.boardPage().accept(1));
-        put(h, S_PREV, pane("&epagina precedente", List.of(pgLore)), () -> ctx.boardPage().accept(0));
-        boolean hasNext = pages > 2;
-        put(h, S_NEXT, pane(hasNext ? "&epagina successiva" : "&8pagina successiva", List.of(pgLore)),
-                hasNext ? () -> ctx.boardPage().accept(2) : null);
+        if (prof) {
+            put(h, S_CLOSE, pane("&cindietro", List.of()), ctx.back());
+            put(h, S_PREV, pane("&epagina precedente", List.of(pgLore)), ctx.back());
+            put(h, S_NEXT, pane("&8pagina successiva", List.of(pgLore)), null);
+        } else {
+            put(h, S_CLOSE, pane("&cindietro", List.of()), () -> ctx.boardPage().accept(1));
+            put(h, S_PREV, pane("&epagina precedente", List.of(pgLore)), () -> ctx.boardPage().accept(0));
+            boolean hasNext = pages > 2;
+            put(h, S_NEXT, pane(hasNext ? "&epagina successiva" : "&8pagina successiva", List.of(pgLore)),
+                    hasNext ? () -> ctx.boardPage().accept(2) : null);
+        }
         put(h, S_BAR_HEAD, pane("&finfo turni", List.of(pgLore)), null);
-        put(h, S_INFO, pane("&6informazioni", List.of(
-                pgLore,
-                "&7le ore contano al netto delle pause",
-                "&7pausa in corso: &f" + (d.onPause() ? "si" : "no"))), null);
+        // archivio (popup): giorni salvati a mezzanotte; icona grafica DA COLLEGARE (qui resta l'area dell'ex "informazioni")
+        int nDays = archiveDays().size();
+        put(h, S_INFO, pane("&6archivio turni", List.of(
+                "&7giorni salvati: &f" + nDays,
+                "&7pausa in corso: &f" + (d.onPause() ? "si" : "no"),
+                "",
+                "&eclicca per aprire")), () -> openArchive(viewer, h, 0));
 
         // testa: l'admin scorre gli staffer (sinistro successivo, destro precedente)
         List<String> hl = new ArrayList<>();
         hl.add("&7staffer: &f" + name);
-        if (h.admin) {
+        boolean stepping = h.admin && !prof;   // dallo staffprofile lo staffer e' quello del profilo: niente scorrimento
+        if (stepping) {
             List<UUID> list = staffList(viewer);
             hl.add("&7staffer: &f" + (list.indexOf(h.target) + 1) + "&8/&f" + list.size());
             hl.add("");
             hl.add("&esinistro successivo &8| &edestro precedente");
         }
-        Runnable next = h.admin ? () -> step(viewer, h, 1) : null;
-        Runnable prev = h.admin ? () -> step(viewer, h, -1) : null;
+        Runnable next = stepping ? () -> step(viewer, h, 1) : null;
+        Runnable prev = stepping ? () -> step(viewer, h, -1) : null;
         h.inventory.setItem(S_HEAD, Heads.head2d(h.target, true, plugin.text("&f" + name), lore(hl)));
         if (next != null) {
             h.actions.put(S_HEAD, next);
@@ -529,10 +578,12 @@ public final class InfoTurniGui implements Listener {
         // statistiche
         put(h, S_WORK, pane("&eore di turno", List.of(
                 "&7ultimi 7 giorni: &f" + clock(d.work7()),
-                "&7ultimi 30 giorni: &f" + clock(d.work30()))), null);
+                "&7ultimi 30 giorni: &f" + clock(d.work30()),
+                "&7di sempre: &f" + clock(d.workAll()))), null);
         put(h, S_PAUSE, pane("&eore di pausa", List.of(
                 "&7ultimi 7 giorni: &f" + clock(d.pause7()),
-                "&7ultimi 30 giorni: &f" + clock(d.pause30()))), null);
+                "&7ultimi 30 giorni: &f" + clock(d.pause30()),
+                "&7di sempre: &f" + clock(d.pauseAll()))), null);
 
         // barra: percentuale, ore fatte (il minimo solo all'admin), pausa totale
         put(h, S_BAR, pane("&fsettimana", barLore(h, d)), null);
@@ -565,6 +616,7 @@ public final class InfoTurniGui implements Listener {
             l.add("&7ore fatte: &f" + clock(d.week()));
         }
         l.add("&7pausa totale: &f" + clock(d.pause7()));
+        l.add("&7ore di sempre: &f" + clock(d.workAll()));
         if (d.onPause()) {
             l.add("");
             l.add("&6in pausa adesso");
@@ -605,6 +657,160 @@ public final class InfoTurniGui implements Listener {
     }
 
     // ==================================================================
+    //  Popup ARCHIVIO (stesso pannello lista degli altri popup: userprofile3 U+E119, sopra la pagina scurita)
+    // ==================================================================
+
+    private static final String L_IMAGE = "";
+    private static final String L_FONT = "minecraft:userprofile3";
+    private static final int L_ADV = 162;
+    private static final int L_NAV_CX = 96;
+    private static final char L_NAV = '';
+    private static final char L_NAV_SH = '';
+    private static final String L_BAR_FONT = "minecraft:tiny3";
+    private static final int L_BAR_CX = 95;
+    private static final char BAR_BASE = '';
+    private static final char BAR_SHADOW = '';
+    private static final int L_PER_PAGE = 21;
+    private static final int[] L_X = {1, 2};
+    private static final int L_PREV = 38;
+    private static final int L_NEXT = 42;
+    private static final DateTimeFormatter DAY_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    /** Giorni archiviati (piu' recente per primo). Contratto Shifts (Andrea6): List<LocalDate> archiveDays(). */
+    private List<LocalDate> archiveDays() {
+        List<LocalDate> out = new ArrayList<>();
+        List<LocalDate> raw = Shifts.of(plugin).archiveDays();
+        if (raw != null) {
+            out.addAll(raw);
+        }
+        out.sort(Comparator.reverseOrder());
+        return out;
+    }
+
+    /** Apre il popup ARCHIVIO sopra la pagina base (scurita, titolo identico). */
+    private void openArchive(Player viewer, Holder base, int page) {
+        List<LocalDate> days = archiveDays();
+        int pages = Math.max(1, (days.size() + L_PER_PAGE - 1) / L_PER_PAGE);
+        int cur = Math.max(0, Math.min(page, pages - 1));
+        Data d = data(base.target);
+        Holder h = new Holder();
+        h.popup = true;
+        h.target = base.target;
+        h.ctx = base.ctx;
+        h.admin = base.admin;
+        h.phase = base.phase;
+        GuiTitle g = new GuiTitle(plugin);
+        UserProfilePowers.drawDimmed(plugin, g, gg -> draw(gg, base, d, 7));
+        g.at(-15, "&f" + L_IMAGE, L_FONT, L_ADV);
+        barText(g, "ARCHIVIO TURNI");
+        popupNav(g, cur + 1, pages);
+        h.inventory = Bukkit.createInventory(h, SIZE, g.build());
+
+        put(h, L_X, pane("&cindietro", List.of()), () -> open(viewer, base.target, base.ctx));
+        String pgLore = "&7pagina: &f" + (cur + 1) + "&8/&f" + pages;
+        put(h, new int[]{L_PREV}, pane("&7pagina precedente", List.of(pgLore)), cur > 0 ? () -> openArchive(viewer, base, cur - 1) : null);
+        put(h, new int[]{L_NEXT}, pane("&7pagina successiva", List.of(pgLore)), cur < pages - 1 ? () -> openArchive(viewer, base, cur + 1) : null);
+        if (days.isEmpty()) {
+            h.inventory.setItem(22, icon("task_cartella_vuota", "&7nessun giorno archiviato", List.of()));
+        }
+        for (int i = 0; i < L_PER_PAGE; i++) {
+            int idx = cur * L_PER_PAGE + i;
+            if (idx >= days.size()) {
+                break;
+            }
+            LocalDate day = days.get(idx);
+            int slot = 10 + (i / 7) * 9 + (i % 7);
+            h.inventory.setItem(slot, icon("task_cartella", "&f" + DAY_FMT.format(day), summaryLore(day)));
+            h.actions.put(slot, () -> {
+                // sola lettura: dal "indietro" si torna a questo popup (stessa pagina)
+                plugin.getShiftsGui().openArchive(viewer, day, () -> {
+                    Holder again = open(viewer, base.target, base.ctx);
+                    openArchive(viewer, again, cur);
+                });
+            });
+        }
+        viewer.openInventory(h.inventory);
+    }
+
+    /** Lore con le info generali del giorno (Shifts.archiveSummary: chiave = etichetta, valore = testo/numero). */
+    private List<String> summaryLore(LocalDate day) {
+        List<String> lore = new ArrayList<>();
+        Map<String, Object> sum = Shifts.of(plugin).archiveSummary(day);
+        if (sum != null) {
+            for (Map.Entry<String, Object> e : sum.entrySet()) {
+                lore.add("&7" + e.getKey().replace('_', ' ') + ": &f" + fmtValue(e.getValue()));
+            }
+        }
+        lore.add("");
+        lore.add("&eclicca per aprire");
+        return lore;
+    }
+
+    private static String fmtValue(Object v) {
+        if (v instanceof Double || v instanceof Float) {
+            double x = ((Number) v).doubleValue();
+            return x == Math.rint(x) ? String.valueOf((long) x) : String.format(Locale.ROOT, "%.2f", x);
+        }
+        return String.valueOf(v);
+    }
+
+    /** Item con un'icona del pack (assets/blockmania/items/<model>.json). */
+    private ItemStack icon(String model, String name, List<String> lore) {
+        ItemStack stack = new ItemStack(Material.PAPER);
+        ItemMeta meta = stack.getItemMeta();
+        meta.setItemModel(new NamespacedKey("blockmania", model));
+        meta.displayName(plugin.text(LoreWrap.name(name)));
+        if (lore != null && !lore.isEmpty()) {
+            meta.lore(lore(lore));
+        }
+        stack.setItemMeta(meta);
+        return stack;
+    }
+
+    /** Larghezza dei glifi tiny3 per le sole maiuscole e lo spazio (I = 4, le altre 6, spazio 4). */
+    private static int barAdvance(String text) {
+        int a = 0;
+        for (char ch : text.toCharArray()) {
+            a += ch == ' ' || ch == 'I' ? 4 : 6;
+        }
+        return a;
+    }
+
+    /** Scritta della barra del popup (testo fisso, maiuscolo, centrato su L_BAR_CX, ombra a +1). */
+    private void barText(GuiTitle g, String text) {
+        int st = L_BAR_CX - Math.max(0, barAdvance(text) - 1) / 2;
+        int off = 0;
+        for (String w : text.split(" ")) {
+            int wa = barAdvance(w);
+            StringBuilder n = new StringBuilder();
+            StringBuilder sh = new StringBuilder();
+            for (char ch : w.toCharArray()) {
+                n.append((char) (BAR_BASE + ch));
+                sh.append((char) (BAR_SHADOW + ch));
+            }
+            g.at(st + off + 1 + IMG, GuiTitle.shadowCode(plugin) + sh, L_BAR_FONT, wa);
+            g.at(st + off + IMG, "&f" + n, L_BAR_FONT, wa);
+            off += wa + 4;
+        }
+    }
+
+    /** Numero pagina "n/tot" del popup, centrato su L_NAV_CX (sempre presente, anche 1/1). */
+    private void popupNav(GuiTitle g, int page, int pages) {
+        String plain = Math.max(1, page) + "/" + Math.max(1, pages);
+        StringBuilder n = new StringBuilder();
+        StringBuilder sh = new StringBuilder();
+        for (char ch : plain.toCharArray()) {
+            int o = ch == '/' ? 10 : ch - '0';
+            n.append((char) (L_NAV + o));
+            sh.append((char) (L_NAV_SH + o));
+        }
+        int adv = plain.length() * 6;
+        int start = L_NAV_CX - (adv - 1) / 2;
+        g.at(start + 1 + IMG, GuiTitle.shadowCode(plugin) + sh, "minecraft:userprofile3", adv);
+        g.at(start + IMG, "&f" + n, "minecraft:userprofile3", adv);
+    }
+
+    // ==================================================================
     //  Eventi
     // ==================================================================
 
@@ -640,6 +846,23 @@ public final class InfoTurniGui implements Listener {
                 h.dead = false;
             }
         });
+    }
+
+    /** Popup chiuso con ESC: si riapre (si esce solo con i pulsanti). */
+    @EventHandler
+    public void onClose(InventoryCloseEvent event) {
+        if (!(event.getView().getTopInventory().getHolder() instanceof Holder h) || !h.popup) {
+            return;
+        }
+        if (h.reopens < 40 && event.getReason() == InventoryCloseEvent.Reason.PLAYER && event.getPlayer() instanceof Player p) {
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (p.isOnline() && p.getOpenInventory().getTopInventory().getType() == InventoryType.CRAFTING) {
+                    h.reopens++;
+                    h.dead = false;
+                    p.openInventory(h.inventory);
+                }
+            });
+        }
     }
 
     @EventHandler

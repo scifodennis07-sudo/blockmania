@@ -288,14 +288,22 @@ public final class BarStack {
         String iPlayers = cf.getString("staffbar.icons.players", "staff_player");
         String iStaff = cf.getString("staffbar.icons.staff", "staff_staff");
         int notif = notificationsOf(plugin, player);
-        // solo icona + numero, un riquadro per voce (grafica di Irene): giallo = urgenza ticket, grigio = zero
+        // ONDATA 4: TICKET + TASK nello STESSO background, PLAYER + STAFF nello stesso, NOTIFICHE per ultima (background proprio).
+        // Giallo = urgenza ticket, grigio = zero. Icone: DA COLLEGARE alle nuove piccole di Irene (config staffbar.icons).
+        String gap = cf.getString("staffbar.gap", "  ");
         java.util.List<String> out = new ArrayList<>();
-        out.add("{icon:" + iTicket + "} " + labelColor(plugin) + cf.getString("staffbar.labels.tickets", "TICKET") + " " + numColor(plugin, open, waiting > 0) + open);
-        out.add("{icon:" + iTask + "} " + labelColor(plugin) + cf.getString("staffbar.labels.tasks", "TASK") + " " + numColor(plugin, tasks, false) + tasks);
-        out.add("{icon:" + iNotif + "} " + labelColor(plugin) + cf.getString("staffbar.labels.notifications", "NOTIFICHE") + " " + numColor(plugin, notif, false) + notif);
-        out.add("{icon:" + iPlayers + "} " + labelColor(plugin) + cf.getString("staffbar.labels.players", "PLAYER") + " " + numColor(plugin, 1, false) + Bukkit.getOnlinePlayers().size());
-        out.add("{icon:" + iStaff + "} " + labelColor(plugin) + cf.getString("staffbar.labels.staff", "STAFF") + " " + numColor(plugin, 1, false) + staffOnline);
+        out.add(item(plugin, iTicket, "staffbar.labels.tickets", "TICKET", open, waiting > 0)
+                + gap + item(plugin, iTask, "staffbar.labels.tasks", "TASK", tasks, false));
+        out.add(item(plugin, iPlayers, "staffbar.labels.players", "PLAYER", Bukkit.getOnlinePlayers().size(), false)
+                + gap + item(plugin, iStaff, "staffbar.labels.staff", "STAFF", staffOnline, false));
+        out.add(item(plugin, iNotif, "staffbar.labels.notifications", "NOTIFICHE", notif, false));
         return out;
+    }
+
+    /** Una voce della barra: icona + etichetta + numero (il colore dipende dal valore). */
+    private static String item(BlockMania plugin, String icon, String labelKey, String labelDefault, int n, boolean urgent) {
+        return "{icon:" + icon + "} " + labelColor(plugin) + plugin.getConfig().getString(labelKey, labelDefault) + " "
+                + numColor(plugin, n, urgent) + n;
     }
 
     private static String labelColor(BlockMania plugin) {

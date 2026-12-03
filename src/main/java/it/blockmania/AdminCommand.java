@@ -269,7 +269,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             plugin.getDataFolder().mkdirs();
             try (FileWriter w = new FileWriter(new File(plugin.getDataFolder(), "adminmania.log"), true)) {
                 w.write(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")) + " | "
-                        + sender.getName() + " (" + roleName(sender) + ") | " + text + "\n");
+                        + sender.getName() + " (" + roleName(sender) + ") | " + ActionText.italian(text) + "\n");   // ONDATA 4: il registro e' in italiano
             }
         } catch (IOException e) {
             plugin.getLogger().warning("adminmania.log: " + e.getMessage());

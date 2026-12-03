@@ -78,7 +78,7 @@ public final class Nametags implements Listener {
         return pre != null && !pre.isBlank();
     }
 
-    /** Prefisso dalle pex del plugin: sopra la testa logo + nome grado del rank piu' alto (font pex). */
+    /** Prefisso dalle pex del plugin: sopra la testa SOLO la pillola col nome del grado piu' alto (font pex_n, ONDATA 4 punto 1). */
     private Component pexLogo(Player p) {
         if (!plugin.getConfig().getBoolean("pex.enabled", true)) {
             return null;
@@ -87,7 +87,7 @@ public final class Nametags implements Listener {
         if ("player".equals(top) && !plugin.getConfig().getBoolean("pex.show-player", true)) {
             return null;
         }
-        Component c = SpecialRanks.comp(top, false, false);   // font pex: logo + nome grado
+        Component c = SpecialRanks.comp(top, false, true);   // font pex_n: solo pillola col nome del grado, niente logo
         return c.equals(Component.empty()) ? null : c;
     }
 

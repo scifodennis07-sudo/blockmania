@@ -661,8 +661,8 @@ public final class RuleDetailGui implements Listener {
             put(h, slot, pane("&7scendi", List.of("&eclicca per scendere")), s.scroll < max ? () -> scroll(s, 1) : null);
         }
 
-        // eliminare: solo Q, sempre con conferma (R-DEL)
-        put(h, SLOT_DELETE, pane("&celimina regola", List.of("&7regola: &f" + code, "", "&eQ per eliminare")),
+        // eliminare: click normale (non Q), sempre con conferma (ONDATA 4 punto 16)
+        put(h, SLOT_DELETE, pane("&celimina regola", List.of("&7regola: &f" + code, "", "&eclicca per eliminare")),
                 () -> askDelete(s));
         put(h, SLOT_EDIT, pane("&emodifica regola", List.of("&eclicca per modificare")),
                 () -> edit(s));
@@ -875,10 +875,13 @@ public final class RuleDetailGui implements Listener {
         if (a == null) {
             return;
         }
-        // il cestino risponde solo a Q; gli altri pulsanti non rispondono a Q
+        // il cestino risponde al click normale (sinistro/destro, non shift ne' Q); Q non fa nulla
         org.bukkit.event.inventory.ClickType ct = event.getClick();
         boolean drop = ct == org.bukkit.event.inventory.ClickType.DROP || ct == org.bukkit.event.inventory.ClickType.CONTROL_DROP;
-        if ((slot == SLOT_DELETE) != drop) {
+        if (drop) {
+            return;
+        }
+        if (slot == SLOT_DELETE && ct != org.bukkit.event.inventory.ClickType.LEFT && ct != org.bukkit.event.inventory.ClickType.RIGHT) {
             return;
         }
         plugin.guiClick(p);

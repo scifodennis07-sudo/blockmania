@@ -31,8 +31,13 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * TURNI STAFF (docs/ONDATA_3_TURNI.md): dati e conti. La grafica e' in ShiftsGui / PauseGui, la pagina info in InfoTurniGui.
  * <ul>
- *     <li>6 fasce da 2 ore (10-12, 13-15, 15-17, 17-19, 20-22, 22-24), 3 sezioni (discord, forum, ingame), max 5 staffer per
- *     fascia/sezione, prenotazioni per giorno. Un player non puo' avere due sezioni nella stessa fascia.</li>
+ *     <li>6 fasce da 2 ore (10-12, 13-15, 15-17, 17-19, 20-22, 22-24), 2 sezioni (ESTERNO = fuori da Minecraft: assistenza Discord,
+ *     Forum ecc.; INTERNO = dentro il gioco: task, ticket ecc.), max 5 staffer per fascia/sezione, prenotazioni per giorno.
+ *     Un player non puo' avere due sezioni nella stessa fascia.</li>
+ *     <li>ONDATA 4: a MEZZANOTTE il giorno finito viene salvato in shifts-archive.yml (snapshot 23:59: prenotazioni + statistiche) e
+ *     tolto dai turni attivi; la pausa non terminata si chiude a 23:59:59 col motivo "reset di mezzanotte". Se il server era spento
+ *     a mezzanotte il recupero avviene all'avvio (start). API per le altre GUI: archiveDays, archiveSummary, totalWorkedHours,
+ *     totalPauseHours.</li>
  *     <li>Carenza / bisogno: serveStaff() (fascia vicina con meno staffer del minimo, oppure bisogno segnalato con setNeed).</li>
  *     <li>Pause persistenti: l'inizio e' salvato subito, il timer continua anche offline / dopo un crash; il motivo si scrive alla fine.</li>
  *     <li>Presenza (entrata/uscita dal server, con battito ogni minuto) per contare le ore: ore = (fascia prenotata
@@ -48,20 +53,31 @@ public final class Shifts implements Listener {
     private static final int[] END = {12, 15, 17, 19, 22, 24};
     /** Staffer per fascia/sezione (le caselle disegnate sono 5). */
     public static final int MAX_PER_CELL = 5;
+    /** Motivo scritto sulla pausa chiusa dal reset di mezzanotte. */
+    public static final String RESET_REASON = "reset di mezzanotte";
 
     static final ZoneId ROME = ZoneId.of("Europe/Rome");
     private static final long HOUR = 3_600_000L;
     private static final long DAY = 24L * HOUR;
 
+    /**
+     * Le 2 sezioni (ONDATA 4). ESTERNO = tutto cio' che e' fuori da Minecraft (assistenza su Discord, Forum ecc.);
+     * INTERNO = dentro il gioco (task, ticket in game ecc.).
+     */
     public enum Section {
-        DISCORD("discord", "DISCORD"), FORUM("forum", "FORUM"), INGAME("ingame", "IN GAME");
+        ESTERNO("esterno", "ESTERNO",
+                "Fuori da Minecraft: assistenza su Discord, risposte sul Forum e tutto cio' che non e' dentro il gioco."),
+        INTERNO("interno", "INTERNO",
+                "Dentro il gioco: task, ticket in game e controllo dei player online.");
 
         private final String key;
         private final String label;
+        private final String description;
 
-        Section(String key, String label) {
+        Section(String key, String label, String description) {
             this.key = key;
             this.label = label;
+            this.description = description;
         }
 
         public String key() {
@@ -72,6 +88,11 @@ public final class Shifts implements Listener {
             return label;
         }
 
+        /** A cosa serve la sezione (per le lore della GUI). */
+        public String description() {
+            return description;
+        }
+
         static Section ofKey(String k) {
             for (Section s : values()) {
                 if (s.key.equalsIgnoreCase(k)) {
@@ -80,7 +101,21 @@ public final class Shifts implements Listener {
             }
             return null;
         }
+
+        /** Chiavi vecchie di shifts.yml (3 sezioni): discord e forum -> ESTERNO, ingame -> INTERNO. */
+        static Section ofLegacyKey(String k) {
+            Section s = ofKey(k);
+            if (s != null) {
+                return s;
+            }
+            if ("discord".equalsIgnoreCase(k) || "forum".equalsIgnoreCase(k)) {
+                return ESTERNO;
+            }
+            return "ingame".equalsIgnoreCase(k) ? INTERNO : null;
+        }
     }
+
+    private static final int SECS = Section.values().length;
 
     public enum Result { OK, FULL, CONFLICT, PAST, ALREADY, PAUSED, TOO_FAR, BAD }
 
@@ -94,8 +129,15 @@ public final class Shifts implements Listener {
 
     private final BlockMania plugin;
     private final File file;
-    /** giorno -> 18 liste (fascia * 3 + sezione) di staffer, nell'ordine di prenotazione (la prima casella e' la prima). */
+    private final File archiveFile;
+    /** giorno -> liste (fascia * SECS + sezione) di staffer, nell'ordine di prenotazione (la prima casella e' la prima). Solo giorni NON archiviati. */
     private final Map<LocalDate, List<List<UUID>>> days = new TreeMap<>();
+    /** Archivio dei giorni finiti (snapshot di mezzanotte). */
+    private final Map<LocalDate, ArchiveDay> archive = new TreeMap<>();
+    /** Tutti i giorni prima di questo sono gia' archiviati (null = archivio mai usato). */
+    private LocalDate archivedUntil;
+    private BukkitTask rolloverTask;
+    private final AtomicLong archiveSeq = new AtomicLong();
     private final Map<UUID, Long> pauseActive = new HashMap<>();
     private final Map<UUID, List<Pause>> pauseLog = new HashMap<>();
     private final Map<UUID, List<long[]>> presence = new HashMap<>();
@@ -106,9 +148,26 @@ public final class Shifts implements Listener {
     private final AtomicLong saveSeq = new AtomicLong();
     private BukkitTask heartbeat;
 
+    /** Snapshot di un giorno finito: prenotazioni e statistiche (hours, pauseHours, pauses) per staffer. */
+    private static final class ArchiveDay {
+        final LocalDate date;
+        long saved;
+        final List<List<UUID>> cells = new ArrayList<>();
+        /** staffer -> {ore fatte, ore di pausa, numero pause} */
+        final Map<UUID, double[]> per = new LinkedHashMap<>();
+
+        ArchiveDay(LocalDate date) {
+            this.date = date;
+            for (int i = 0; i < SLOTS * SECS; i++) {
+                cells.add(new ArrayList<>());
+            }
+        }
+    }
+
     public Shifts(BlockMania plugin) {
         this.plugin = plugin;
         this.file = new File(plugin.getDataFolder(), "shifts.yml");
+        this.archiveFile = new File(plugin.getDataFolder(), "shifts-archive.yml");
     }
 
     /** Punto d'accesso per le altre classi (InfoTurniGui). */
@@ -157,23 +216,45 @@ public final class Shifts implements Listener {
         return endOf(d, slot) <= System.currentTimeMillis();
     }
 
+    /**
+     * True se non si puo' piu' prenotare la fascia (si prenota PRIMA dell'orario, mai dopo che e' passato): di default quando la
+     * fascia e' finita (config turni.prenota-fino: fine); con "inizio" gia' dall'inizio della fascia. Nella GUI al posto del + va
+     * il segno "orario passato".
+     */
+    public boolean bookingClosed(LocalDate d, int slot) {
+        if ("inizio".equalsIgnoreCase(plugin.getConfig().getString("turni.prenota-fino", "fine"))) {
+            return startOf(d, slot) <= System.currentTimeMillis();
+        }
+        return isPast(d, slot);
+    }
+
     // ==================================================================
     //  Prenotazioni
     // ==================================================================
 
-    private List<UUID> cell(LocalDate d, int slot, Section s, boolean create) {
+    /** Liste del giorno: quelle attive, altrimenti quelle dell'archivio, altrimenti null. */
+    private List<List<UUID>> dayCells(LocalDate d) {
         List<List<UUID>> day = days.get(d);
+        if (day != null) {
+            return day;
+        }
+        ArchiveDay a = archive.get(d);
+        return a == null ? null : a.cells;
+    }
+
+    private List<UUID> cell(LocalDate d, int slot, Section s, boolean create) {
+        List<List<UUID>> day = create ? days.get(d) : dayCells(d);
         if (day == null) {
             if (!create) {
                 return null;
             }
             day = new ArrayList<>();
-            for (int i = 0; i < SLOTS * 3; i++) {
+            for (int i = 0; i < SLOTS * SECS; i++) {
                 day.add(new ArrayList<>());
             }
             days.put(d, day);
         }
-        return day.get(slot * 3 + s.ordinal());
+        return day.get(slot * SECS + s.ordinal());
     }
 
     /** Staffer prenotati (copia), nell'ordine da sinistra. */
@@ -208,7 +289,7 @@ public final class Shifts implements Listener {
         }
         int ahead = Math.max(0, plugin.getConfig().getInt("turni.giorni-avanti", 1));
         LocalDate t = today();
-        if (d.isBefore(t) || isPast(d, slot)) {
+        if (d.isBefore(t) || bookingClosed(d, slot)) {
             return Result.PAST;
         }
         if (d.isAfter(t.plusDays(ahead))) {
@@ -235,7 +316,7 @@ public final class Shifts implements Listener {
 
     /** Libera il posto (gli altri scalano a sinistra). */
     public boolean cancel(UUID u, LocalDate d, int slot, Section s) {
-        if (slot < 0 || slot >= SLOTS || s == null) {
+        if (slot < 0 || slot >= SLOTS || s == null || archive.containsKey(d)) {
             return false;
         }
         List<UUID> c = cell(d, slot, s, false);
@@ -373,7 +454,7 @@ public final class Shifts implements Listener {
         LocalDate first = Instant.ofEpochMilli(from).atZone(ROME).toLocalDate();
         LocalDate last = Instant.ofEpochMilli(now).atZone(ROME).toLocalDate();
         for (LocalDate d = first; !d.isAfter(last); d = d.plusDays(1)) {
-            if (!this.days.containsKey(d)) {
+            if (dayCells(d) == null) {
                 continue;
             }
             for (int s = 0; s < SLOTS; s++) {
@@ -571,6 +652,8 @@ public final class Shifts implements Listener {
 
     public void start() {
         load();
+        loadArchive();
+        rollover();   // recupero: se il server era spento a mezzanotte (o piu' giorni) archivia e chiude le pause adesso
         long now = System.currentTimeMillis();
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (isStaff(plugin, p)) {
@@ -593,6 +676,12 @@ public final class Shifts implements Listener {
                 save(false);
             }
         }, 1200L, 1200L);
+        // mezzanotte: controllo ogni secondo se la data (Europe/Rome) e' cambiata
+        rolloverTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (archivedUntil == null || today().isAfter(archivedUntil)) {
+                rollover();
+            }
+        }, 20L, 20L);
     }
 
     public void stop() {
@@ -600,11 +689,16 @@ public final class Shifts implements Listener {
             heartbeat.cancel();
             heartbeat = null;
         }
+        if (rolloverTask != null) {
+            rolloverTask.cancel();
+            rolloverTask = null;
+        }
         long now = System.currentTimeMillis();
         for (UUID id : new ArrayList<>(presenceOpen.keySet())) {
             closeSession(id, now);
         }
         save(true);
+        saveArchive(true);
     }
 
     private void closeSession(UUID id, long end) {
@@ -635,6 +729,239 @@ public final class Shifts implements Listener {
     }
 
     // ==================================================================
+    //  Mezzanotte: reset, archivio, pause (ONDATA 4)
+    // ==================================================================
+
+    private static long dayStart(LocalDate d) {
+        return d.atStartOfDay(ROME).toInstant().toEpochMilli();
+    }
+
+    /** Primo giorno per cui esistono dati (prenotazioni o pause), null se non ce ne sono. */
+    private LocalDate earliestKnown() {
+        LocalDate best = null;
+        for (LocalDate d : days.keySet()) {
+            if (best == null || d.isBefore(best)) {
+                best = d;
+            }
+        }
+        for (List<Pause> l : pauseLog.values()) {
+            for (Pause p : l) {
+                LocalDate d = Instant.ofEpochMilli(p.start()).atZone(ROME).toLocalDate();
+                if (best == null || d.isBefore(best)) {
+                    best = d;
+                }
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Reset di mezzanotte (anche come recupero all'avvio). 1) le pause non terminate iniziate prima di oggi si chiudono a 23:59:59
+     * del giorno in cui sono iniziate, motivo RESET_REASON; 2) ogni giorno finito (dall'ultimo archiviato a ieri) viene salvato in
+     * shifts-archive.yml (snapshot) e tolto dai turni attivi, cosi' la GUI riparte vuota per il giorno nuovo.
+     */
+    private void rollover() {
+        LocalDate t = today();
+        long mid = dayStart(t);
+        boolean changed = false;
+        for (UUID id : new ArrayList<>(pauseActive.keySet())) {
+            long st = pauseActive.get(id);
+            if (st >= mid) {
+                continue;
+            }
+            LocalDate sd = Instant.ofEpochMilli(st).atZone(ROME).toLocalDate();
+            long end = Math.max(st, dayStart(sd.plusDays(1)) - 1000L);   // 23:59:59
+            pauseActive.remove(id);
+            pauseLog.computeIfAbsent(id, k -> new ArrayList<>()).add(new Pause(st, end, RESET_REASON));
+            changed = true;
+        }
+        LocalDate from = archivedUntil;
+        if (from == null) {
+            from = earliestKnown();
+            if (from == null || from.isAfter(t)) {
+                from = t;
+            }
+        }
+        int done = 0;
+        for (LocalDate d = from; d.isBefore(t); d = d.plusDays(1)) {
+            archiveDay(d);
+            days.remove(d);
+            done++;
+        }
+        days.keySet().removeIf(d -> d.isBefore(t));
+        boolean first = archivedUntil == null || !archivedUntil.equals(t);
+        archivedUntil = t;
+        if (changed || done > 0) {
+            save(false);
+        }
+        if (first || done > 0) {
+            saveArchive(false);
+        }
+        if (changed || done > 0) {
+            plugin.getLogger().info("turni: mezzanotte, archiviati " + done + " giorni, pause chiuse: " + changed);
+            fire();
+        }
+    }
+
+    /** Snapshot del giorno d (prenotazioni + statistiche). Un giorno senza niente non si salva. */
+    private void archiveDay(LocalDate d) {
+        if (archive.containsKey(d)) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        long w0 = dayStart(d);
+        long w1 = Math.min(now, dayStart(d.plusDays(1)));
+        List<long[]> dayWin = new ArrayList<>();
+        dayWin.add(new long[]{w0, w1});
+        ArchiveDay a = new ArchiveDay(d);
+        a.saved = now;
+        List<List<UUID>> live = days.get(d);
+        java.util.Set<UUID> who = new java.util.LinkedHashSet<>();
+        if (live != null) {
+            for (int i = 0; i < live.size(); i++) {
+                a.cells.get(i).addAll(live.get(i));
+                who.addAll(live.get(i));
+            }
+        }
+        java.util.Set<UUID> all = new java.util.LinkedHashSet<>(who);
+        all.addAll(pauseLog.keySet());
+        all.addAll(pauseActive.keySet());
+        for (UUID u : all) {
+            List<long[]> pres = merged(presenceOf(u, now));
+            List<long[]> pau = merged(pausesOf(u, now));
+            double hours = 0;
+            for (int s = 0; live != null && s < SLOTS; s++) {
+                boolean booked = false;
+                for (int k = 0; k < SECS; k++) {
+                    booked |= live.get(s * SECS + k).contains(u);
+                }
+                if (!booked) {
+                    continue;
+                }
+                List<long[]> win = new ArrayList<>();
+                win.add(new long[]{Math.max(w0, startOf(d, s)), Math.min(w1, endOf(d, s))});
+                hours += total(subtract(intersect(merged(win), pres), pau)) / (double) HOUR;
+            }
+            double pauseHours = total(intersect(pau, dayWin)) / (double) HOUR;
+            int count = 0;
+            for (long[] p : pausesOf(u, now)) {
+                if (p[1] > w0 && p[0] < w1) {
+                    count++;
+                }
+            }
+            if (hours > 0 || pauseHours > 0 || count > 0 || who.contains(u)) {
+                a.per.put(u, new double[]{hours, pauseHours, count});
+            }
+        }
+        if (who.isEmpty() && a.per.isEmpty()) {
+            return;
+        }
+        archive.put(d, a);
+    }
+
+    // ---------- API archivio (per Marco6 e Chiara6) ----------
+
+    /** Giorni archiviati, dal piu' recente al piu' vecchio. */
+    public List<LocalDate> archiveDays() {
+        List<LocalDate> out = new ArrayList<>(archive.keySet());
+        java.util.Collections.reverse(out);
+        return out;
+    }
+
+    /** Vero se il giorno e' nell'archivio. */
+    public boolean isArchived(LocalDate d) {
+        return d != null && archive.containsKey(d);
+    }
+
+    /**
+     * Info generali di un giorno archiviato (mappa vuota se non c'e'). Chiavi: "date" (LocalDate), "saved" (Long, ms dello snapshot),
+     * "staffers" (Integer, staffer iscritti ai turni), "hours" (Double, ore totali di turno fatte), "pauseHours" (Double),
+     * "pauses" (Integer, numero di pause), "bookings" (Integer, prenotazioni totali), "esterno" / "interno" (Integer, prenotazioni
+     * per sezione).
+     */
+    public Map<String, Object> archiveSummary(LocalDate d) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        ArchiveDay a = d == null ? null : archive.get(d);
+        if (a == null) {
+            return m;
+        }
+        java.util.Set<UUID> booked = new java.util.HashSet<>();
+        int[] perSec = new int[SECS];
+        int bookings = 0;
+        for (int i = 0; i < a.cells.size(); i++) {
+            perSec[i % SECS] += a.cells.get(i).size();
+            bookings += a.cells.get(i).size();
+            booked.addAll(a.cells.get(i));
+        }
+        double hours = 0;
+        double pauseHours = 0;
+        int pauses = 0;
+        for (double[] v : a.per.values()) {
+            hours += v[0];
+            pauseHours += v[1];
+            pauses += (int) v[2];
+        }
+        m.put("date", a.date);
+        m.put("saved", a.saved);
+        m.put("staffers", booked.size());
+        m.put("hours", hours);
+        m.put("pauseHours", pauseHours);
+        m.put("pauses", pauses);
+        m.put("bookings", bookings);
+        for (Section sec : Section.values()) {
+            m.put(sec.key(), perSec[sec.ordinal()]);
+        }
+        return m;
+    }
+
+    /** Ore di turno fatte di sempre (giorni archiviati + giorno in corso). */
+    public double totalWorkedHours(UUID u) {
+        if (u == null) {
+            return 0;
+        }
+        double t = 0;
+        for (ArchiveDay a : archive.values()) {
+            double[] v = a.per.get(u);
+            if (v != null) {
+                t += v[0];
+            }
+        }
+        long now = System.currentTimeMillis();
+        List<long[]> pres = merged(presenceOf(u, now));
+        List<long[]> pau = merged(pausesOf(u, now));
+        for (LocalDate d : days.keySet()) {
+            for (int s = 0; s < SLOTS; s++) {
+                if (sectionOf(u, d, s) == null) {
+                    continue;
+                }
+                List<long[]> win = new ArrayList<>();
+                win.add(new long[]{startOf(d, s), Math.min(now, endOf(d, s))});
+                t += total(subtract(intersect(merged(win), pres), pau)) / (double) HOUR;
+            }
+        }
+        return t;
+    }
+
+    /** Ore di pausa di sempre (giorni archiviati + pause dal giorno non ancora archiviato, in corso comprese). */
+    public double totalPauseHours(UUID u) {
+        if (u == null) {
+            return 0;
+        }
+        double t = 0;
+        for (ArchiveDay a : archive.values()) {
+            double[] v = a.per.get(u);
+            if (v != null) {
+                t += v[1];
+            }
+        }
+        long now = System.currentTimeMillis();
+        long from = archivedUntil == null ? 0L : dayStart(archivedUntil);
+        List<long[]> win = new ArrayList<>();
+        win.add(new long[]{from, now});
+        return t + total(intersect(merged(pausesOf(u, now)), win)) / (double) HOUR;
+    }
+
+    // ==================================================================
     //  Persistenza (shifts.yml)
     // ==================================================================
 
@@ -660,12 +987,21 @@ public final class Shifts implements Listener {
                     continue;
                 }
                 for (int s = 0; s < SLOTS; s++) {
-                    for (Section sec : Section.values()) {
-                        for (String us : b.getStringList(dk + ".f" + s + "." + sec.key())) {
+                    ConfigurationSection fs = b.getConfigurationSection(dk + ".f" + s);
+                    if (fs == null) {
+                        continue;
+                    }
+                    // chiavi nuove (esterno/interno) e vecchie (discord/forum -> esterno, ingame -> interno)
+                    for (String sk : fs.getKeys(false)) {
+                        Section sec = Section.ofLegacyKey(sk);
+                        if (sec == null) {
+                            continue;
+                        }
+                        for (String us : fs.getStringList(sk)) {
                             UUID id = uuid(us);
-                            if (id != null) {
+                            if (id != null && sectionOf(id, d, s) == null) {
                                 List<UUID> c = cell(d, s, sec, true);
-                                if (!c.contains(id) && c.size() < MAX_PER_CELL) {
+                                if (c.size() < MAX_PER_CELL) {
                                     c.add(id);
                                 }
                             }
@@ -757,7 +1093,7 @@ public final class Shifts implements Listener {
         for (Map.Entry<LocalDate, List<List<UUID>>> e : days.entrySet()) {
             for (int s = 0; s < SLOTS; s++) {
                 for (Section sec : Section.values()) {
-                    List<UUID> c = e.getValue().get(s * 3 + sec.ordinal());
+                    List<UUID> c = e.getValue().get(s * SECS + sec.ordinal());
                     if (c.isEmpty()) {
                         continue;
                     }
@@ -825,6 +1161,112 @@ public final class Shifts implements Listener {
                 Files.writeString(file.toPath(), text, StandardCharsets.UTF_8);
             } catch (IOException ex) {
                 plugin.getLogger().warning("shifts.yml: " + ex.getMessage());
+            }
+        };
+        if (sync || !plugin.isEnabled()) {
+            write.run();
+        } else {
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, write);
+        }
+    }
+
+    // ---------- shifts-archive.yml ----------
+
+    private void loadArchive() {
+        archive.clear();
+        archivedUntil = null;
+        if (!archiveFile.exists()) {
+            return;
+        }
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(archiveFile);
+        String au = y.getString("archived-until", "");
+        try {
+            archivedUntil = au.isEmpty() ? null : LocalDate.parse(au);
+        } catch (DateTimeParseException ex) {
+            archivedUntil = null;
+        }
+        ConfigurationSection ds = y.getConfigurationSection("days");
+        if (ds == null) {
+            return;
+        }
+        for (String dk : ds.getKeys(false)) {
+            LocalDate d;
+            try {
+                d = LocalDate.parse(dk);
+            } catch (DateTimeParseException ex) {
+                plugin.getLogger().warning("shifts-archive.yml: data non valida " + dk);
+                continue;
+            }
+            ArchiveDay a = new ArchiveDay(d);
+            a.saved = ds.getLong(dk + ".saved", 0L);
+            for (int sl = 0; sl < SLOTS; sl++) {
+                for (Section sec : Section.values()) {
+                    for (String us : ds.getStringList(dk + ".bookings.f" + sl + "." + sec.key())) {
+                        UUID id = uuid(us);
+                        if (id != null) {
+                            a.cells.get(sl * SECS + sec.ordinal()).add(id);
+                        }
+                    }
+                }
+            }
+            ConfigurationSection ps = ds.getConfigurationSection(dk + ".staffers");
+            if (ps != null) {
+                for (String uk : ps.getKeys(false)) {
+                    UUID id = uuid(uk);
+                    if (id != null) {
+                        a.per.put(id, new double[]{ps.getDouble(uk + ".hours", 0), ps.getDouble(uk + ".pause-hours", 0),
+                                ps.getInt(uk + ".pauses", 0)});
+                    }
+                }
+            }
+            archive.put(d, a);
+        }
+    }
+
+    private void saveArchive(boolean sync) {
+        YamlConfiguration y = new YamlConfiguration();
+        if (archivedUntil != null) {
+            y.set("archived-until", archivedUntil.toString());
+        }
+        for (ArchiveDay a : archive.values()) {
+            String base = "days." + a.date;
+            y.set(base + ".saved", a.saved);
+            for (int sl = 0; sl < SLOTS; sl++) {
+                for (Section sec : Section.values()) {
+                    List<UUID> c = a.cells.get(sl * SECS + sec.ordinal());
+                    if (c.isEmpty()) {
+                        continue;
+                    }
+                    List<String> ids = new ArrayList<>();
+                    for (UUID id : c) {
+                        ids.add(id.toString());
+                    }
+                    y.set(base + ".bookings.f" + sl + "." + sec.key(), ids);
+                }
+            }
+            for (Map.Entry<UUID, double[]> e : a.per.entrySet()) {
+                String pb = base + ".staffers." + e.getKey();
+                y.set(pb + ".hours", Math.round(e.getValue()[0] * 10000d) / 10000d);
+                y.set(pb + ".pause-hours", Math.round(e.getValue()[1] * 10000d) / 10000d);
+                y.set(pb + ".pauses", (int) e.getValue()[2]);
+            }
+            Map<String, Object> sum = archiveSummary(a.date);
+            y.set(base + ".stats.staffers", sum.get("staffers"));
+            y.set(base + ".stats.hours", Math.round(((Double) sum.get("hours")) * 100d) / 100d);
+            y.set(base + ".stats.pause-hours", Math.round(((Double) sum.get("pauseHours")) * 100d) / 100d);
+            y.set(base + ".stats.pauses", sum.get("pauses"));
+        }
+        final String text = y.saveToString();
+        final long my = archiveSeq.incrementAndGet();
+        Runnable write = () -> {
+            if (my != archiveSeq.get()) {
+                return;
+            }
+            try {
+                plugin.getDataFolder().mkdirs();
+                Files.writeString(archiveFile.toPath(), text, StandardCharsets.UTF_8);
+            } catch (IOException ex) {
+                plugin.getLogger().warning("shifts-archive.yml: " + ex.getMessage());
             }
         };
         if (sync || !plugin.isEnabled()) {
