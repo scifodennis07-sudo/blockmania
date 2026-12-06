@@ -20,7 +20,7 @@ oggetti, varianti, shop, cronologia, liste...). Mai solo nella GUI dello screens
 - Numero pagina "N/M" sempre presente (anche 1/1), centrato nella barra frecce.
 - Filtri: click sinistro = su (precedente), click destro = giu' (successivo). Azioni extra su Q.
 - Q sul filtro = filtro avanzato (cerca per codice/nick) dove ha senso; sparisce alla chiusura della GUI.
-- Eliminare: SOLO con Q, sempre con conferma. Mai altri tasti per eliminare.
+- Eliminare: con un click normale (non Q, ONDATA 4 punto 16), sempre con conferma.
 
 ## Testi e lore
 - Lore semplici e compatte: "&7etichetta: &fvalore", riga vuota, istruzioni in fondo su UNA riga.

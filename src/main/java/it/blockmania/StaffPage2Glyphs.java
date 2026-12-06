@@ -19,8 +19,8 @@ public final class StaffPage2Glyphs {
     }
 
     // ---- sfondi a 6 righe (ONDATA2_davide.md): pagina 1 = grado/pex (U+E142), pagina 2 = statistiche (U+E143), adv reale 186 ----
-    public static final Glyph BG_PG1 = new Glyph("\ue142", "minecraft:staffprofile_pg1v3", 186);
-    public static final Glyph BG_PG2 = new Glyph("\ue143", "minecraft:staffprofile_pg2", 186);
+    public static final Glyph BG_PG1 = new Glyph("\ue142", "minecraft:staffprofile_pg1o4", 186);
+    public static final Glyph BG_PG2 = new Glyph("\ue143", "minecraft:staffprofile_pg2o4", 186);
 
     // ---- tacche warn: font sp_warn, U+E190 + 5*(k-1) + s (k = 1..4, s = 0 vuota, 1 gialla, 2 arancione, 3 rossa, 4 rosso scuro) ----
     public static final String WARN_FONT = "minecraft:sp_warn";

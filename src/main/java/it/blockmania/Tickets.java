@@ -1132,7 +1132,7 @@ public final class Tickets implements Listener {
     }
 
     /** Colore con cui si scurisce la GUI di sfondo sotto un popup. */
-    private static final String DIM = "&#555555";
+    private static final String DIM = "&#9a9a9a";   // ONDATA 4 punto 15: stesso scurimento (x0.6) degli altri popup, vedi MinesGui.tint
 
     /**
      * Titolo di un popup: prima l'immagine della schermata chiamante scurita (bg), poi il popup a colori pieni.

@@ -2408,6 +2408,25 @@ background:
     staff_notifiche_s:           # campanella piccola dell'helper
       char: "\u3ca5"
       width: 12
+    # ONDATA 4: icone staff native piccole (docs/ONDATA4_grafica.md, width = adv reale)
+    staff_o4_ticket:
+      char: "\u3ca6"
+      width: 10
+    staff_o4_task:
+      char: "\u3ca7"
+      width: 10
+    staff_o4_notifiche:
+      char: "\u3ca8"
+      width: 10
+    staff_o4_player:
+      char: "\u3ca9"
+      width: 10
+    staff_o4_staff:
+      char: "\u3caa"
+      width: 10
+    staff_o4_notifiche_s:
+      char: "\u3cab"
+      width: 8
     colpo_potenziato:            # stesso simbolo di fireball
       char: "\u3c58"
       width: 13
@@ -2687,12 +2706,12 @@ staffbar:
   color-zero: "&#9a9a9a"
   color-urgent: "&#ffcd28"
   icons:                       # nomi di background.icons
-    tickets: staff_ticket
-    tasks: staff_task
-    notifications: staff_notifiche
-    notifications-small: staff_notifiche_s
-    players: staff_player
-    staff: staff_staff
+    tickets: staff_o4_ticket
+    tasks: staff_o4_task
+    notifications: staff_o4_notifiche
+    notifications-small: staff_o4_notifiche_s
+    players: staff_o4_player
+    staff: staff_o4_staff
 
 # ----------------------------------------------------------------------
 #  TURNI STAFF (docs/ONDATA_3_TURNI.md): GUI turni, pausa, ore

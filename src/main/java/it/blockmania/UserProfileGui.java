@@ -73,6 +73,8 @@ public final class UserProfileGui implements Listener {
     /** Riga 5 (y127..142): due celle neutre senza tacche, scadenza VIP (barra a sinistra, slot 45-48) e ultimo accesso (cella a destra, slot 50-53). */
     private static final int[] S_U_VIPEXP = {45, 46, 47, 48};
     private static final int[] S_U_LASTSEEN = {50, 51, 52, 53};
+    /** Riga 5 della pagina 1 unificata: la barra STAMINA (al posto delle 2 celle neutre), tutta la riga. */
+    private static final int[] S_U_STAMINA = {45, 46, 47, 48, 49, 50, 51, 52, 53};
     /** Pagina 2 (userprofile-p3, U+E1C1): slot dei sei bottoni dal doc di Davide. */
     private static final int[] S_B_RESET = {27, 28, 29, 30, 31};
     private static final int[] S_B_HIST = {36, 37, 38, 39, 40};
@@ -440,17 +442,26 @@ public final class UserProfileGui implements Listener {
 
     /** Barra stamina: contorno scuro, sfondo grigio e riempimento giallo proporzionale (riga alta chiara, bassa scura). */
     private void drawStamina(GuiTitle g, int percent, int ox) {
-        int inX = STA_X + 1;
+        drawStamina(g, percent, ox, STA_Y);
+    }
+
+    private void drawStamina(GuiTitle g, int percent, int ox, int staY) {
+        drawStamina(g, percent, ox, staY, STA_X);
+    }
+
+    /** staX = bordo sinistro (contorno): 18 nelle altre pagine, 21 nella pagina 1 unificata (barra centrata nel pannello, centro 94,5). */
+    private void drawStamina(GuiTitle g, int percent, int ox, int staY, int staX) {
+        int inX = staX + 1;
         int inW = STA_W - 2;
         int inH = STA_H - 2;
         int filled = percent < 0 ? 0 : (int) Math.round(inW * Math.min(100, percent) / 100.0);
         for (int row = 0; row < STA_H; row++) {
-            int y = STA_Y + row;
+            int y = staY + row;
             if (row == 0 || row == STA_H - 1) {
-                g.atComponent(STA_X + ox, glyph(px1(y, STA_W), PXF, C_STA_EDGE), STA_W);
+                g.atComponent(staX + ox, glyph(px1(y, STA_W), PXF, C_STA_EDGE), STA_W);
                 continue;
             }
-            g.atComponent(STA_X + ox, glyph(px1(y, 1), PXF, C_STA_EDGE), 1);
+            g.atComponent(staX + ox, glyph(px1(y, 1), PXF, C_STA_EDGE), 1);
             int r = row - 1;
             int fc = r == 0 ? shade(C_STA_FILL, 1.35) : r == inH - 1 ? shade(C_STA_FILL, 0.75) : C_STA_FILL;
             if (filled > 0) {
@@ -544,6 +555,7 @@ public final class UserProfileGui implements Listener {
         } else if (page == PAGE_RANKS) {
             if (UNIFIED) {
                 drawUnifiedPieces(g, target, real);
+                drawStamina(g, staminaPercent(target), ox, Ondata4Glyphs.STAMINA_ROW_Y, Ondata4Glyphs.STAMINA_X);   // riga 5: al posto delle 2 celle neutre
             } else {
                 drawRankPex(g, target, ox);
             }
@@ -640,9 +652,7 @@ public final class UserProfileGui implements Listener {
 
         setAll(h, S_CLOSE, pane(h.back ? "&cindietro" : "&cchiudi", List.of()), "close");
         setAll(h, S_INFO, pane("&6informazioni", List.of(
-                "&7pagina: &f" + (h.page + 1) + "&8/&f" + PAGES,
-                "",
-                "&esinistro comandi &8| &edestro cronologia")), null);
+                "&7pagina: &f" + (h.page + 1) + "&8/&f" + PAGES)), null);   // ONDATA 4 punto 14: via i comandi inutili
 
         // testa
         setHead(h, target, online, h.admin);
@@ -698,9 +708,7 @@ public final class UserProfileGui implements Listener {
         boolean online = Bukkit.getPlayer(target) != null;
         setAll(h, S_CLOSE, pane(h.back ? "&cindietro" : "&cchiudi", List.of()), "close");
         setAll(h, S_INFO, pane("&6informazioni", List.of(
-                "&7pagina: &f" + (h.page + 1) + "&8/&f" + PAGES,
-                "",
-                "&esinistro comandi &8| &edestro cronologia")), null);
+                "&7pagina: &f" + (h.page + 1) + "&8/&f" + PAGES)), null);   // ONDATA 4 punto 14: via i comandi inutili
         setHead(h, target, online, h.admin);
         long now = System.currentTimeMillis();
         setAll(h, S_MUTE, timedItem("mute", s.mute(), now, false, ""), "sanc:MUTE");
@@ -758,13 +766,8 @@ public final class UserProfileGui implements Listener {
                 }
             }
         }
-        // celle neutre in basso: solo tooltip (scadenza VIP / ultimo accesso)
-        String vipExp = vip == null ? "non e vip" : exp > 0 ? DATE.format(Instant.ofEpochMilli(exp)) : "permanente";
-        setAll(h, S_U_VIPEXP, pane("&6scadenza vip", List.of("&7grado: &f" + (vip == null ? "PLAYER" : "VIP"), "&7scadenza: &f" + vipExp)), null);
-        org.bukkit.OfflinePlayer op = Bukkit.getOfflinePlayer(target);
-        long seen = op.getLastSeen();
-        setAll(h, S_U_LASTSEEN, pane("&7ultimo accesso", List.of(online ? "&7stato: &aonline adesso"
-                : "&7visto: &f" + (seen > 0 ? DATE.format(Instant.ofEpochMilli(seen)) : "mai"))), null);
+        // ONDATA 4 punto 11: in basso torna la STAMINA (le 2 celle neutre scadenza / ultimo accesso sono tolte: la scadenza VIP sta nel grado)
+        setAll(h, S_U_STAMINA, staminaItem(target), "stamina");
         List<String> off = online ? List.of() : List.of(OFF_EDIT);
         setAll(h, S_U_RESET, pane("&bresetta", linesWith(List.of("&7scegli: &fplayer o sanzioni"), off, "&eclicca per scegliere")), "b_reset");
         setAll(h, S_U_HIST, pane("&9cronologia", linesWith(List.of("&7scegli: &fmovimenti, sanzioni, acquisti"), off, "&eclicca per scegliere")), "b_hist");
@@ -928,9 +931,15 @@ public final class UserProfileGui implements Listener {
             lore.add("&7staff: &asì");
         }
         boolean sp = hasStaffProfile(target);
+        // ONDATA 4 punto 10: STESSI comandi e STESSA lore dello staffprofile: riga "clicca" in alto, Q sotto
         if (sp || admin) {
             lore.add("");
-            lore.add((sp ? "&edestro staffprofile" : "") + (sp && admin ? " &8| " : "") + (admin ? "&eQ cambia nick" : ""));
+            if (sp) {
+                lore.add("&eclicca per aprire il profilo staff");
+            }
+            if (admin) {
+                lore.add("&eQ per cambiare nick");
+            }
         }
         return lore;
     }
@@ -1166,7 +1175,7 @@ public final class UserProfileGui implements Listener {
                 NickChange.begin(plugin, p, target, id -> back(p, id), popupBg(target, page));
             }
         } else if (action.equals("head")) {
-            if (right && hasStaffProfile(target)) {
+            if (hasStaffProfile(target)) {   // qualsiasi click (come lo staffprofile verso il profilo utente)
                 plugin.getStaffProfile().open(p, target);
             }
         } else if (action.startsWith("sanc:")) {

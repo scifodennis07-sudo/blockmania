@@ -17,6 +17,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -26,8 +27,8 @@ import java.util.UUID;
 
 /**
  * GUI TURNI (grafica di Irene: maniablock5/docs/ONDATA3_turni_irene.md, approvata da Dennis).
- * Le 6 fasce occupano le 6 righe: colonne 0-1 = orario, colonne 2..6 = 5 caselle per le teste 2D (item), colonna 8 = 3 sezioni
- * (slot 8, 17, 26), pausa (44) e chiudi (53). Il + verde (glifo) sta sotto uno slot invisibile: cliccandolo il player prende il
+ * Le 6 fasce occupano le 6 righe: colonne 0-1 = orario, colonne 2..6 = 5 caselle per le teste 2D (item), colonna 8 = 2 sezioni ESTERNO / INTERNO
+ * (slot 8, 17), pausa (44) e chiudi (53). Il + verde (glifo) sta sotto uno slot invisibile: cliccandolo il player prende il
  * primo posto libero da sinistra. Click sulla propria testa = libera il posto (con conferma). Slot 35 = oggi / domani (invisibile).
  * Una sola sezione per fascia: nelle altre sezioni le caselle libere mostrano il lucchetto.
  * Le tessere e i testi sono nel titolo (font turni, turni_r1..r6, tiny_y*); le teste sono item.
@@ -35,36 +36,40 @@ import java.util.UUID;
 public final class ShiftsGui implements Listener {
 
     // ---------- grafica (Irene) ----------
-    static final String FONT = "minecraft:turni";
+    static final String FONT = "minecraft:turni4";   // ONDATA 4: sfondo turni4.png (U+E000, adv reale 186)
     static final String IMAGE = "";
     private static final int IMG_ADV = 179;    // dichiarato (reale 186 - 7), convenzione IMG = -22
     private static final int IMG_REAL = 186;
     static final int IMG = -22;
-    private static final String[] ROW_FONTS = {"minecraft:turni_r1", "minecraft:turni_r2", "minecraft:turni_r3",
-            "minecraft:turni_r4", "minecraft:turni_r5", "minecraft:turni_r6"};
+    private static final String[] ROW_FONTS = {"minecraft:turni4_r1", "minecraft:turni4_r2", "minecraft:turni4_r3",
+            "minecraft:turni4_r4", "minecraft:turni4_r5", "minecraft:turni4_r6"};
     /** Glifi di riga (16 x 16, advance reale 17; label 35). */
-    private static final String G_PLUS = "";
-    private static final String G_SERVE = "";
-    private static final String G_LOCK = "";
-    private static final String G_NOW = "";
-    private static final char G_TAB_ON = '';    // + indice sezione (discord, forum, ingame)
+    private static final String G_PLUS = Ondata4Glyphs.TURNI_PLUS;
+    private static final String G_SERVE = Ondata4Glyphs.TURNI_SERVE;
+    private static final String G_LOCK = Ondata4Glyphs.TURNI_LOCK;
+    private static final String G_PAST = Ondata4Glyphs.TURNI_PAST;   // orario passato (segnaposto: null)
+    private static final String G_NOW = "\ue006";    // ora_on: cella orario della fascia in corso (verde)
+    private static final String G_HOUR_PAST = "\ue007";   // ora_past: cella orario di una fascia passata (grigio scuro)
+    private static final char G_TAB_ON = Ondata4Glyphs.TURNI_TAB_ON;    // + indice sezione (esterno, interno)
     private static final int CELL_X0 = 51;            // x della prima casella testa, passo 18
     private static final int CELL_ADV = 17;
     private static final int NOW_X = 15;
     private static final int NOW_ADV = 35;
-    private static final int TAB_X = 159;
-    /** Orari: font tiny_y<N> per riga (N = ultima riga delle lettere), centro 31. */
-    private static final String[] TIME_FONTS = {"minecraft:tiny_y42", "minecraft:tiny_y60", "minecraft:tiny_y78",
-            "minecraft:tiny_y96", "minecraft:tiny_y114", "minecraft:tiny_y132"};
-    private static final int TIME_CX = 31;
+    private static final int TAB_X = 147;     // tessere ESTERNO/INTERNO attive: x 147, advance reale 29
+    private static final int TAB_ADV = 29;
+    /** Orari centrati nella cella: font tiny_y<N> per riga (N = ultima riga delle lettere = item + 4), centro x 31,5 (cx2 = 63). */
+    private static final String[] TIME_FONTS = Ondata4Glyphs.TURNI_TIME_FONTS;
+    private static final int TIME_CX2 = 63;
     private static final String TIME_SHADOW = "&#444444";
     private static final String TIME_SHADOW_NOW = "&#255b12";
 
     // ---------- slot ----------
-    private static final int[] S_TABS = {8, 17, 26};
-    private static final int S_DAY = 35;
-    private static final int S_PAUSE = 44;
-    private static final int S_CLOSE = 53;
+    // ONDATA 4: ogni pulsante largo 28 px occupa le colonne 7 e 8 (stessa azione su entrambi gli slot)
+    private static final int[] S_TABS = {7, 8, 16, 17};   // ESTERNO = 7+8, INTERNO = 16+17
+    private static final int[] S_DAY = {34, 35};
+    private static final int[] S_PAUSE = {43, 44};
+    private static final int[] S_CLOSE = {52, 53};
+    private static final DateTimeFormatter DAY_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     // ---------- testo tiny (set F500 testo / F600 ombra del font tiny_y*) ----------
     private static final char TXT = '';
@@ -74,7 +79,9 @@ public final class ShiftsGui implements Listener {
 
     /** Cosa sta guardando uno staffer (anche sotto il popup pausa). */
     static final class View {
-        Shifts.Section section = Shifts.Section.DISCORD;
+        Shifts.Section section = Shifts.Section.ESTERNO;
+        /** != null: archivio, GIORNO FINITO in sola lettura (snapshot 23:59). */
+        LocalDate archive;
         int dayOffset;
         Runnable onBack;
     }
@@ -109,7 +116,7 @@ public final class ShiftsGui implements Listener {
             for (Player p : Bukkit.getOnlinePlayers()) {
                 if (p.getOpenInventory().getTopInventory().getHolder() instanceof Holder h) {
                     View v = views.get(p.getUniqueId());
-                    if (v != null && !sig(p, v).equals(h.sig)) {
+                    if (v != null && !sig(p, v).equals(h.sig)) {   // (anche a mezzanotte: cambia il giorno e la GUI riparte vuota)
                         open(p);   // cambiata la fascia in corso, un "serve staff", ...
                     }
                 }
@@ -137,6 +144,26 @@ public final class ShiftsGui implements Listener {
         }
         View v = views.computeIfAbsent(p.getUniqueId(), k -> new View());
         v.onBack = onBack;
+        v.archive = null;
+        open(p);
+    }
+
+    /**
+     * ARCHIVIO (ONDATA 4 punto 5): i turni di un giorno FINITO, in sola lettura (snapshot 23:59 salvato a mezzanotte). back = dove
+     * torna la X (il popup ARCHIVIO di INFO TURNI).
+     */
+    public void openArchive(Player p, LocalDate day, Runnable back) {
+        Shifts s = Shifts.of(plugin);
+        if (s == null || day == null || !s.isArchived(day)) {
+            GuiMsg.send(plugin, p, "&cQuesto giorno non e' nell'archivio.");
+            plugin.playConfiguredSound(p.getLocation(), "message-sounds.error");
+            return;
+        }
+        View v = views.computeIfAbsent(p.getUniqueId(), k -> new View());
+        v.onBack = back;
+        v.archive = day;
+        v.dayOffset = 0;
+        v.section = Shifts.Section.ESTERNO;
         open(p);
     }
 
@@ -170,6 +197,9 @@ public final class ShiftsGui implements Listener {
     }
 
     private LocalDate dateOf(View v) {
+        if (v.archive != null) {
+            return v.archive;
+        }
         return Shifts.today().plusDays(v.dayOffset);
     }
 
@@ -178,10 +208,10 @@ public final class ShiftsGui implements Listener {
         Shifts s = Shifts.of(plugin);
         LocalDate d = dateOf(v);
         StringBuilder sb = new StringBuilder();
-        sb.append(v.section).append(d).append(s.slotNow()).append(s.onPause(p.getUniqueId()));
+        sb.append(v.section).append(d).append(v.archive != null ? -2 : s.slotNow()).append(s.onPause(p.getUniqueId()));
         for (int r = 0; r < Shifts.SLOTS; r++) {
             sb.append('|').append(s.staffers(d, r, v.section)).append(s.sectionOf(p.getUniqueId(), d, r))
-                    .append(s.isPast(d, r)).append(serve(p, v.section, d, r));
+                    .append(s.isPast(d, r)).append(s.bookingClosed(d, r)).append(v.archive == null && serve(p, v.section, d, r));
         }
         return sb.toString();
     }
@@ -199,26 +229,29 @@ public final class ShiftsGui implements Listener {
         LocalDate d = dateOf(v);
         UUID me = p.getUniqueId();
         g.at(-15, "&f" + IMAGE, FONT, dx == 0 ? IMG_ADV : IMG_REAL);
-        String name = "TURNI " + v.section.label();
+        String name = v.archive != null ? "TURNI ARCHIVIO" : "TURNI " + v.section.label();
         if (dx == 0) {
             UserProfilePowers.topTitle(plugin, g, name);
         } else {
             UserProfilePowers.topTitleDim(plugin, g, name);
             UserProfilePowers.invVariant(g, UserProfilePowers.INV_HIGH);
         }
-        int cur = v.dayOffset == 0 ? s.slotNow() : -1;
+        int cur = v.archive == null && v.dayOffset == 0 ? s.slotNow() : -1;
         for (int r = 0; r < Shifts.SLOTS; r++) {
             String rowFont = ROW_FONTS[r];
             boolean live = r == cur;
             if (live) {
                 glyph(g, G_NOW, rowFont, NOW_X, NOW_ADV, dx);
+            } else if (v.archive != null || (v.dayOffset == 0 && s.isPast(d, r))) {
+                glyph(g, G_HOUR_PAST, rowFont, NOW_X, NOW_ADV, dx);   // fascia passata (anche tutto l'archivio): cella grigio scuro
             }
-            tinyCentered(plugin, g, Shifts.slotLabel(r), TIME_CX, TIME_FONTS[r], "&f", live ? TIME_SHADOW_NOW : TIME_SHADOW, dx);
+            tinyCentered2(plugin, g, Shifts.slotLabel(r), TIME_CX2, TIME_FONTS[r], "&f", live ? TIME_SHADOW_NOW : TIME_SHADOW, dx);
             List<UUID> list = s.staffers(d, r, v.section);
-            boolean past = s.isPast(d, r);
+            boolean closed = s.bookingClosed(d, r);
             Shifts.Section mine = s.sectionOf(me, d, r);
             for (int i = list.size(); i < Shifts.MAX_PER_CELL; i++) {
-                String gl = emptyGlyph(p, v.section, d, r, past, mine);
+                // archivio (sola lettura): su tutte le celle libere il segno "passato" (U+E003)
+                String gl = v.archive != null ? G_PAST : emptyGlyph(p, v.section, d, r, closed, mine);
                 if (gl != null) {
                     glyph(g, gl, rowFont, CELL_X0 + 18 * i, CELL_ADV, dx);
                 }
@@ -226,15 +259,18 @@ public final class ShiftsGui implements Listener {
         }
         // sezione attiva: tessera verde sopra la blu
         int k = v.section.ordinal();
-        glyph(g, String.valueOf((char) (G_TAB_ON + k)), ROW_FONTS[k], TAB_X, CELL_ADV, dx);
+        glyph(g, String.valueOf((char) (G_TAB_ON + k)), ROW_FONTS[k], TAB_X, TAB_ADV, dx);
     }
 
-    /** Glifo di una casella libera: + / serve staff / lucchetto, oppure null (fascia finita, o gia' dentro questa sezione). */
-    private String emptyGlyph(Player p, Shifts.Section sec, LocalDate d, int slot, boolean past, Shifts.Section mine) {
-        if (past || mine == sec) {
-            return null;
+    /**
+     * Glifo di una casella libera: + / serve staff / lucchetto / segno "orario passato" (G_PAST, segnaposto null). I + RESTANO negli
+     * slot liberi anche dopo che ti sei iscritto (ONDATA 4): nella tua sezione restano visibili, in quella dell'altra sezione c'e' il lucchetto.
+     */
+    private String emptyGlyph(Player p, Shifts.Section sec, LocalDate d, int slot, boolean closed, Shifts.Section mine) {
+        if (closed) {
+            return G_PAST;
         }
-        if (mine != null) {
+        if (mine != null && mine != sec) {
             return G_LOCK;
         }
         return serve(p, sec, d, slot) ? G_SERVE : G_PLUS;
@@ -246,7 +282,7 @@ public final class ShiftsGui implements Listener {
         if (s.serveStaff(sec, d, slot)) {
             return true;
         }
-        if (sec == Shifts.Section.INGAME && d.equals(Shifts.today()) && s.slotNow() == slot && !s.isPast(d, slot)) {
+        if (sec == Shifts.Section.INTERNO && d.equals(Shifts.today()) && s.slotNow() == slot && !s.isPast(d, slot)) {
             Tickets tk = plugin.getTickets();
             int need = plugin.getConfig().getInt("turni.serve-staff.ticket-liberi", 3);
             if (tk != null && need > 0) {
@@ -276,14 +312,16 @@ public final class ShiftsGui implements Listener {
         Shifts s = Shifts.of(plugin);
         UUID me = p.getUniqueId();
         LocalDate d = dateOf(v);
-        int cur = v.dayOffset == 0 ? s.slotNow() : -1;
-        String day = v.dayOffset == 0 ? "oggi" : "domani";
+        boolean arch = v.archive != null;
+        int cur = !arch && v.dayOffset == 0 ? s.slotNow() : -1;
+        String day = arch ? DAY_FMT.format(d) : v.dayOffset == 0 ? "oggi" : "domani";
 
         for (int r = 0; r < Shifts.SLOTS; r++) {
             final int slot = r;
             String label = Shifts.slotLabel(r);
             List<UUID> list = s.staffers(d, r, v.section);
             boolean past = s.isPast(d, r);
+            boolean closed = arch || s.bookingClosed(d, r);
             Shifts.Section mine = s.sectionOf(me, d, r);
             // orario (colonne 0-1)
             List<String> tl = new ArrayList<>();
@@ -294,7 +332,7 @@ public final class ShiftsGui implements Listener {
             }
             if (r == cur) {
                 tl.add("&afascia in corso");
-            } else if (past) {
+            } else if (past && !arch) {
                 tl.add("&8fascia finita");
             }
             for (int c = 0; c < 2; c++) {
@@ -309,12 +347,13 @@ public final class ShiftsGui implements Listener {
                     List<String> hl = new ArrayList<>();
                     hl.add("&7sezione: &f" + v.section.label().toLowerCase(Locale.ROOT));
                     hl.add("&7fascia: &f" + label);
-                    if (own && !past) {
+                    if (own && !past && !arch) {
                         hl.add("");
-                        hl.add("&esinistro libera il posto");
+                        hl.add("&eclicca per liberare il posto");
                     }
                     h.inventory.setItem(sl, Heads.head2d(id, false, "&f" + UserProfilePowers.nameOf(id), lore(hl)));
-                    if (own && !past) {
+                    h.actions.remove(sl);
+                    if (own && !past && !arch) {
                         h.actions.put(sl, () -> askFree(p, v, slot));
                     }
                     Heads.whenReady(id, () -> {
@@ -322,66 +361,90 @@ public final class ShiftsGui implements Listener {
                             fill(p, h, v);
                         }
                     });
-                } else if (!past && mine == null) {
+                } else if (arch) {
+                    h.inventory.setItem(sl, null);
+                    h.actions.remove(sl);
+                } else if (closed) {
+                    // orario passato: al posto del + c'e' il segno "orario passato" (non si prenota dopo che e' passato)
+                    put(h, sl, pane("&8orario passato", List.of("&7fascia: &f" + label, "&7non si puo' piu' prenotare")), null);
+                } else if (mine != null && mine != v.section) {
+                    put(h, sl, pane("&cposto bloccato", List.of("&7sei gia' in: &f" + mine.label().toLowerCase(Locale.ROOT),
+                            "&7una sola sezione per fascia")), null);
+                } else {
+                    // il + resta anche dopo l'iscrizione: nella propria sezione dice che sei gia' dentro
                     boolean need = serve(p, v.section, d, r);
                     List<String> el = new ArrayList<>();
                     el.add("&7fascia: &f" + label);
                     el.add("&7sezione: &f" + v.section.label().toLowerCase(Locale.ROOT));
                     el.add("&7posti liberi: &f" + (Shifts.MAX_PER_CELL - list.size()));
-                    el.add("");
-                    el.add("&esinistro prenota");
-                    put(h, sl, pane(need ? "&eserve staff qui" : "&aprenota", el), () -> book(p, v, slot));
-                } else if (!past && mine != v.section) {
-                    put(h, sl, pane("&cposto bloccato", List.of("&7sei gia' in: &f" + mine.label().toLowerCase(Locale.ROOT),
-                            "&7una sola sezione per fascia")), null);
-                } else {
-                    h.inventory.setItem(sl, null);
+                    if (mine == null) {
+                        el.add("");
+                        el.add("&eclicca per prenotare");
+                    } else {
+                        el.add("&7sei gia' prenotato qui");
+                    }
+                    put(h, sl, pane(mine != null ? "&7prenotato" : need ? "&eserve staff qui" : "&aprenota", el),
+                            mine == null ? () -> book(p, v, slot) : null);
                 }
             }
         }
-        // sezioni
+        // sezioni (con la descrizione di a cosa servono)
         for (Shifts.Section sec : Shifts.Section.values()) {
             int n = 0;
             int need = 0;
             for (int r = 0; r < Shifts.SLOTS; r++) {
                 n += s.staffers(d, r, sec).size();
-                if (!s.isPast(d, r) && serve(p, sec, d, r)) {
+                if (!arch && !s.isPast(d, r) && serve(p, sec, d, r)) {
                     need++;
                 }
             }
             List<String> l = new ArrayList<>();
-            l.add("&7prenotazioni " + day + ": &f" + n);
-            l.add("&7fasce che cercano staff: &f" + need);
+            l.add("&7" + sec.description());
             l.add("");
-            l.add(sec == v.section ? "&7sezione aperta" : "&esinistro apri");
+            l.add("&7prenotazioni " + day + ": &f" + n);
+            if (!arch) {
+                l.add("&7fasce che cercano staff: &f" + need);
+            }
+            l.add("");
+            l.add(sec == v.section ? "&7sezione aperta" : "&eclicca per aprire");
             final Shifts.Section target = sec;
-            put(h, S_TABS[sec.ordinal()], pane((sec == v.section ? "&a" : "&f") + sec.label().toLowerCase(Locale.ROOT), l),
+            putAll(h, new int[]{S_TABS[2 * sec.ordinal()], S_TABS[2 * sec.ordinal() + 1]}, pane((sec == v.section ? "&a" : "&f") + sec.label().toLowerCase(Locale.ROOT), l),
                     sec == v.section ? null : () -> {
                         v.section = target;
                         open(p);
                     });
         }
-        // oggi / domani (slot 35, invisibile)
-        int ahead = Math.max(0, plugin.getConfig().getInt("turni.giorni-avanti", 1));
-        if (ahead > 0) {
-            put(h, S_DAY, pane("&fgiorno: " + day, List.of("&7vedi e prenota anche " + (v.dayOffset == 0 ? "domani" : "oggi"),
-                    "", "&esinistro cambia giorno")), () -> {
-                v.dayOffset = v.dayOffset == 0 ? 1 : 0;
-                open(p);
-            });
+        if (arch) {
+            // archivio: solo lettura (niente giorno, niente pausa), la X torna al popup ARCHIVIO
+            putAll(h, S_DAY, pane("&fgiorno: " + day, List.of("&7archivio: sola lettura", "&7situazione alle 23:59")), null);
+            putAll(h, S_PAUSE, pane("&8pausa", List.of()), null);
+        } else {
+            int ahead = Math.max(0, plugin.getConfig().getInt("turni.giorni-avanti", 1));
+            if (ahead > 0) {
+                putAll(h, S_DAY, pane("&fgiorno: " + day, List.of("&7vedi e prenota anche " + (v.dayOffset == 0 ? "domani" : "oggi"),
+                        "", "&eclicca per cambiare giorno")), () -> {
+                    v.dayOffset = v.dayOffset == 0 ? 1 : 0;
+                    open(p);
+                });
+            }
+            boolean paused = s.onPause(me);
+            putAll(h, S_PAUSE, pane("&bpausa", paused ? List.of("&7sei in pausa", "", "&eclicca per aprire il timer")
+                    : List.of("&7fermi il turno senza warn", "&7il tempo non conta come ore", "", "&eclicca per andare in pausa")), () -> startPause(p));
         }
-        // pausa
-        boolean paused = s.onPause(me);
-        put(h, S_PAUSE, pane("&bpausa", paused ? List.of("&7sei in pausa", "", "&esinistro apri il timer")
-                : List.of("&7fermi il turno senza warn", "&7il tempo non conta come ore", "", "&esinistro vai in pausa")), () -> startPause(p));
-        // chiudi / torna
-        put(h, S_CLOSE, pane("&cchiudi", List.of()), () -> {
+        putAll(h, S_CLOSE, pane("&cchiudi", List.of()), () -> {
             if (v.onBack != null) {
                 v.onBack.run();
             } else {
                 p.closeInventory();
             }
         });
+    }
+
+    /** Stesso item e stessa azione su piu' slot (pulsanti larghi 2 colonne). */
+    private void putAll(Holder h, int[] slots, ItemStack stack, Runnable action) {
+        for (int sl : slots) {
+            put(h, sl, stack.clone(), action);
+        }
     }
 
     private void book(Player p, View v, int slot) {
@@ -394,7 +457,7 @@ public final class ShiftsGui implements Listener {
             case FULL -> deny(p, "questa fascia e' piena.");
             case CONFLICT -> deny(p, "in questa fascia sei gia' in un'altra sezione.");
             case ALREADY -> deny(p, "sei gia' prenotato qui.");
-            case PAST -> deny(p, "questa fascia e' finita.");
+            case PAST -> deny(p, "orario passato: non si puo' piu' prenotare.");
             case PAUSED -> deny(p, "sei in pausa: finisci prima la pausa.");
             case TOO_FAR -> deny(p, "non si puo prenotare cosi in anticipo.");
             default -> deny(p, "prenotazione non valida.");
@@ -500,11 +563,16 @@ public final class ShiftsGui implements Listener {
      * testo, shadow = colore dell'ombra (1 px a destra) o null per nessuna ombra. dx = 7 dentro uno sfondo da scurire.
      */
     static void tinyCentered(BlockMania plugin, GuiTitle g, String raw, int cx, String font, String color, String shadow, int dx) {
+        tinyCentered2(plugin, g, raw, cx * 2, font, color, shadow, dx);
+    }
+
+    /** Come tinyCentered ma con il centro DOPPIO (cx2 = 2 x cx): permette i centri a mezzo pixel (31,5 -> 63). */
+    static void tinyCentered2(BlockMania plugin, GuiTitle g, String raw, int cx2, String font, String color, String shadow, int dx) {
         String t = raw == null ? "" : raw.trim();
         if (t.isEmpty()) {
             return;
         }
-        int st = cx - Math.max(0, tinyAdvance(t) - 1) / 2;
+        int st = (cx2 - Math.max(0, tinyAdvance(t) - 1)) / 2;
         int off = 0;
         for (String w : t.split(" ")) {
             if (w.isEmpty()) {

@@ -204,7 +204,8 @@ public final class UserProfilePowers implements Listener {
     private static final String IMG_FULL_INF_RESET = "";   // userprofile-18: full, infinite, reset (stamina)
     private static final String IMG_WARN ="\uE10C";              // userprofile-13: add, remove, reset
     private static final String IMG_ANVIL = "㸈";              // incudine personalizzata (pack ticket)
-    private static final String DIM = "&#555555";
+    /** ONDATA 4 punto 15: stesso scurimento di MinesGui.tint (x0.6 = 154/255), non piu' il grigio piatto #555555 (troppo scuro / diverso dagli altri popup). */
+    private static final String DIM = "&#9a9a9a";
     private static final int SIZE = 54;
 
     // slot (rawSlot 0..53; slot = riga*9+colonna, x container = 8+18c, y container = 18+18r)
@@ -547,7 +548,7 @@ public final class UserProfilePowers implements Listener {
             } else if (!overCmds && fallback != null) {
                 fallback.accept(c);
             } else {
-                c.at(-15, (overCmds ? DIM : "&f") + IMG_MAIN, FONT_UP, 186);
+                c.at(-15, "&f" + IMG_MAIN, FONT_UP, 186);   // lo scurisce confirmOver (una volta sola: prima era scurito due volte)
             }
             if (overCmds && !img.isEmpty()) {
                 c.at(-15, "&f" + img, fontFor(img), realAdvance(img));

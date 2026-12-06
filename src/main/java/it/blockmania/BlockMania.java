@@ -75,6 +75,7 @@ public final class BlockMania extends JavaPlugin {
     private StaffBoard staffBoard;
     private Shifts shifts;
     private ShiftsGui shiftsGui;
+    private InfoTurniGui infoTurniGui;
     private PauseGui pauseGui;
     private TicketStaffGui ticketStaffGui;
     private Tutorial tutorial;
@@ -281,6 +282,8 @@ public final class BlockMania extends JavaPlugin {
         pauseGui = new PauseGui(this);
         getServer().getPluginManager().registerEvents(pauseGui, this);
         pauseGui.start();
+        infoTurniGui = new InfoTurniGui(this);   // pagina 3 dello staffprofile (registra da solo gli eventi)
+        infoTurniGui.start();
         // STAFFBOARD (/staffboard, /sb, /adminmania staffboard): dopo tutte le GUI che apre
         staffBoard = new StaffBoard(this);
         getServer().getPluginManager().registerEvents(staffBoard, this);
@@ -548,6 +551,9 @@ public final class BlockMania extends JavaPlugin {
         if (pauseGui != null) {
             pauseGui.stop();
         }
+        if (infoTurniGui != null) {
+            infoTurniGui.stop();
+        }
         if (shiftsGui != null) {
             shiftsGui.stop();
         }
@@ -782,6 +788,10 @@ public final class BlockMania extends JavaPlugin {
 
     public Shifts getShifts() {
         return shifts;
+    }
+
+    public InfoTurniGui getInfoTurniGui() {
+        return infoTurniGui;
     }
 
     public ShiftsGui getShiftsGui() {

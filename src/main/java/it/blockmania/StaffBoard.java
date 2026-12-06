@@ -91,7 +91,14 @@ public final class StaffBoard implements Listener {
      * NON e' uguale per tutte (15 17 16 15 16 | 16 17 14 17 16): Minecraft sposta il cursore di quel valore, quindi se il plugin
      * dichiara un advance diverso ogni glifo disegnato dopo scivola della differenza (e il popup scurito con lui).
      */
-    private static final int[] ROW_ICON_ADVS = {15, 17, 16, 15, 16, 16, 17, 14, 17, 16, 8, 16, 17, 17, 17, 0, 0, 0, 0, 121, 17, 17};
+    private static final int[] ROW_ICON_ADVS = {14, 14, 14, 13, 14, 14, 13, 13, 14, 0, 0, 14, 14, 14, 14, 0, 0, 0, 0, 121, 14, 14};
+    /**
+     * ONDATA 4: icone riga piu' piccole (11 px max), font staffboard_o4_r1..r5 (drop-in: stessi char, x 58, stessa quota); gli advance
+     * sopra sono quelli nuovi (docs/ONDATA4_grafica.md). Velo, cella e "!" restano nei font vecchi (ROW_GLYPH_FONTS). E009 (sistema) non e' ridisegnato.
+     */
+    private static final String[] ROW_ICON_FONTS = {
+            "minecraft:staffboard_o4_r1", "minecraft:staffboard_o4_r2", "minecraft:staffboard_o4_r3", "minecraft:staffboard_o4_r4",
+            "minecraft:staffboard_o4_r5"};
     /** Velo largo delle righe spente "in arrivo" (U+E013, x 55, advance 121), icone spente (TURNI U+E014, IN LAVORAZIONE U+E015), nome centrato 126 (max 92). */
     private static final String ROW_OFF_WIDE = "\ue013";
     private static final int ROW_OFF_WIDE_LABEL_CX = 126;
@@ -201,10 +208,12 @@ public final class StaffBoard implements Listener {
     private static final int L_PREV = 38;
     private static final int L_NEXT = 42;
 
-    /** Popup admin piccolo (ANDAMENTO): font popup_admin U+E000, advance reale 155, 5 icone negli slot 20..24. */
-    private static final String COMPACT_FONT = "minecraft:popup_admin";
+    /** Popup admin piccolo (ANDAMENTO), ONDATA 4: font popup_admin4 U+E000, advance reale 166, 5 icone negli slot 20..24. */
+    private static final String COMPACT_FONT = "minecraft:popup_admin4";
     private static final String COMPACT_IMAGE = "\ue000";
-    private static final int COMPACT_ADV = 155;
+    private static final int COMPACT_ADV = 166;
+    /** Font del testo nella barra del popup piccolo: lettere a y54..58. */
+    private static final String COMPACT_BAR_FONT = "minecraft:tiny_y58";
 
     private static final ZoneId ROME = ZoneId.of("Europe/Rome");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ROME);
@@ -270,11 +279,9 @@ public final class StaffBoard implements Listener {
     private final NamespacedKey seenTag;
     private final NamespacedKey seenAnn;
     private BukkitTask task;
-    private final InfoTurniGui infoTurni;
 
     public StaffBoard(BlockMania plugin) {
         this.plugin = plugin;
-        this.infoTurni = new InfoTurniGui(plugin);
         this.seenTask = new NamespacedKey(plugin, "sb_seen_task");
         this.seenStaff = new NamespacedKey(plugin, "sb_seen_staff");
         this.seenDenied = new NamespacedKey(plugin, "sb_seen_denied");
@@ -289,7 +296,6 @@ public final class StaffBoard implements Listener {
      * riaprire disturba mouse e trascinamento.
      */
     public void start() {
-        infoTurni.start();
         task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             for (Player p : Bukkit.getOnlinePlayers()) {
                 if (p.getOpenInventory().getTopInventory().getHolder() instanceof Holder h && !h.popup) {
@@ -300,7 +306,6 @@ public final class StaffBoard implements Listener {
     }
 
     public void stop() {
-        infoTurni.stop();
         if (task != null) {
             task.cancel();
             task = null;
@@ -483,7 +488,7 @@ public final class StaffBoard implements Listener {
                 color = "&f";
             }
             if (ic >= 0) {
-                glyph(g, String.valueOf((char) (ROW_ICON_BASE + ic)), font, ROW_ICON_X, ROW_ICON_ADVS[ic], color, dx);
+                glyph(g, String.valueOf((char) (ROW_ICON_BASE + ic)), ROW_ICON_FONTS[r], ROW_ICON_X, ROW_ICON_ADVS[ic], color, dx);
             }
             if (wide) {
                 smallText(g, l.label(), ROW_FONTS[r], ROW_OFF_WIDE_LABEL_CX + dx, ROW_OFF_WIDE_LABEL_MAX, true, OFF_COLOR);
@@ -1976,7 +1981,7 @@ public final class StaffBoard implements Listener {
         String[] parts = line.split(" \\| ", 3);
         long ts = logTime(line);
         String who = parts.length > 1 ? parts[1] : "?";
-        String what = parts.length > 2 ? parts[2] : line;
+        String what = ActionText.italian(parts.length > 2 ? parts[2] : line);   // ONDATA 4 punto 8: sempre in italiano (anche le righe vecchie del file)
         List<String> l = new ArrayList<>();
         l.add("&7da: &f" + clean(who));
         l.add("&7quando: &f" + (ts > 0 ? DATE.format(Instant.ofEpochMilli(ts)) : "-"));
@@ -1985,7 +1990,7 @@ public final class StaffBoard implements Listener {
         if (neg) {
             l.add(0, "&cnegato");
         }
-        // item invisibile: la tessera colorata e' disegnata nel titolo sopra lo slot (font resoconto_r1..r3)
+        // item invisibile: la tessera colorata e' disegnata nel titolo sopra lo slot (font resoconto4_r1..r3)
         return new Entry(pane(kind[1] + kind[2] + " &7- &f" + clean(who.split(" ")[0]), l), null, null, false, null, kind[0].charAt(0));
     }
 
@@ -2240,16 +2245,20 @@ public final class StaffBoard implements Listener {
         UserProfilePowers.drawDimmed(plugin, g, under(p, pg));
         if (compact) {
             g.at(-15, "&f" + COMPACT_IMAGE, COMPACT_FONT, COMPACT_ADV);   // popup admin piccolo: pannello grigio pieno, senza slot
+            if (Ondata4Glyphs.COMPACT_BAR_READY) {
+                // ONDATA 4 punto 6: la barra sopra il popup ha SEMPRE un testo (ANDAMENTO / CLASSIFICA); si accende col nuovo pannello del pack
+                smallText(g, bar, COMPACT_BAR_FONT, Ondata4Glyphs.COMPACT_BAR_CX, Ondata4Glyphs.COMPACT_BAR_MAX, false);
+            }
         } else {
             g.at(-15, "&f" + L_IMAGE, L_FONT, L_ADV);
             smallText(g, bar, L_BAR_FONT, L_BAR_CX, L_BAR_MAX, false);
             navText(g, cur + 1, pages, "", L_NAV, L_NAV_SH, L_NAV_CX, 0);
         }
-        // tessere colorate del resoconto: sopra gli slot della griglia (font resoconto_r1..r3, x = 15 + 18c, advance 17)
+        // tessere colorate del resoconto: sopra gli slot della griglia (ONDATA 4: font resoconto4_r1..r3, tessere 14x14, x = 15 + 18c + 1, advance 15)
         for (int i = 0; i < L_PER_PAGE && !compact; i++) {
             int idx = cur * L_PER_PAGE + i;
             if (idx < rows.size() && rows.get(idx).tile() != '\0') {
-                glyph(g, String.valueOf(rows.get(idx).tile()), "minecraft:resoconto_r" + (i / 7 + 1), 15 + 18 * (1 + i % 7), 17, "&f", 0);
+                glyph(g, String.valueOf(rows.get(idx).tile()), "minecraft:resoconto4_r" + (i / 7 + 1), 15 + 18 * (1 + i % 7) + 1, 15, "&f", 0);
             }
         }
         // "!" giallo sulle teste dei sanzionati: angolo in basso a destra dell'item (x = 15 + 18c + 9), font della riga di slot
@@ -2263,9 +2272,10 @@ public final class StaffBoard implements Listener {
 
         if (compact) {
             // senza pulsanti disegnati: indietro e classifica sono slot invisibili ai lati delle 5 icone (19 e 25)
-            put(h, new int[]{19}, pane("&cindietro", List.of()), onBack);
+            // ONDATA 4 punto 6: "indietro" come i popup di conferma (X / annulla): item col nome e la riga clic, slot in Ondata4Glyphs
+            put(h, Ondata4Glyphs.COMPACT_BACK_SLOTS, pane("&cindietro", List.of("&eclicca per tornare indietro")), onBack);
             if (blueItem != null) {
-                put(h, new int[]{25}, blueItem, blueAction);
+                put(h, Ondata4Glyphs.COMPACT_BLUE_SLOTS, blueItem, blueAction);
             }
         } else {
         put(h, L_X, pane("&cindietro", List.of()), onBack);

@@ -76,12 +76,13 @@ public final class Background {
         }
 
         // icone della bossbar staff: se il config persistente del server non ha le chiavi, usa i default del pack.
-        // ONDATA 4: DA COLLEGARE le nuove icone piu' piccole di Irene (docs/ONDATA4_irene.md): aggiungere qui i nuovi nomi/char/width
-        // e poi cambiare staffbar.icons.* nel config; fino ad allora restano queste.
+        // ONDATA 4: icone staff native piccole (U+3CA6..3CAB, width = adv reale da docs/ONDATA4_grafica.md); le vecchie U+3CA0..3CA5 restano.
         String[] staffNames = {"staff_ticket", "staff_task", "staff_notifiche", "staff_player", "staff_staff",
-                "staff_notifiche_s"};
-        char[] staffChars = {'\u3ca0', '\u3ca1', '\u3ca2', '\u3ca3', '\u3ca4', '\u3ca5'};
-        int[] staffWidths = {13, 13, 12, 12, 12, 12};
+                "staff_notifiche_s", "staff_o4_ticket", "staff_o4_task", "staff_o4_notifiche", "staff_o4_player",
+                "staff_o4_staff", "staff_o4_notifiche_s"};
+        char[] staffChars = {'\u3ca0', '\u3ca1', '\u3ca2', '\u3ca3', '\u3ca4', '\u3ca5', '\u3ca6', '\u3ca7', '\u3ca8',
+                '\u3ca9', '\u3caa', '\u3cab'};
+        int[] staffWidths = {13, 13, 12, 12, 12, 12, 10, 10, 10, 10, 10, 8};
         for (int i = 0; i < staffNames.length; i++) {
             if (!iconChars.containsKey(staffNames[i])) {
                 iconChars.put(staffNames[i], String.valueOf(staffChars[i]));

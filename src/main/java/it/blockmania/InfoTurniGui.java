@@ -37,7 +37,7 @@ import java.util.function.IntConsumer;
  * INFO TURNI: TERZA pagina dello STAFFPROFILE (ONDATA 4 punto 5; prima era la pagina 2 della staffboard). Si apre con
  * {@link #openFromProfile(Player, UUID, Runnable)}. Oltre a 7 e 30 giorni c'e' il totale di sempre (lore degli item ore: la casella
  * grafica per il totale e' DA COLLEGARE, serve la grafica di Davide) e il popup ARCHIVIO (un item per giorno salvato, click = turni
- * di quel giorno in sola lettura via ShiftsGui.openArchive). Il vecchio open(Player,int,IntConsumer) resta solo finche' StaffBoard lo chiama.
+ * di quel giorno in sola lettura via ShiftsGui.openArchive). (il vecchio open dalla staffboard e' stato rimosso).
  * <p>
  * (storico) INFO TURNI (staffboard pagina 2, ex "in lavorazione"). Grafica: maniablock5/docs/ONDATA3_davide.md sezione (d), approvata da Dennis.
  * <p>
@@ -63,23 +63,25 @@ public final class InfoTurniGui implements Listener {
     // ---------- pack ----------
     private static final int SIZE = 54;
     private static final int IMG = -22;
-    private static final String BG = "";
-    private static final String BG_FONT = "minecraft:turni_info";
+    private static final String BG = "\ue144";   // ONDATA 4: staffprofile-pg3 (adv reale 186)
+    private static final String BG_FONT = "minecraft:staffprofile_pg3";
     private static final int IMG_ADV = 179;      // avanzamento dichiarato (reale 186 - 7), come le altre GUI
     private static final String SEG_FONT = "minecraft:turni_seg";
     private static final int SEG_X = 25;         // primo segmento, passo 5, 28 segmenti
     private static final int SEG_N = 28;
     private static final int SEG_ADV = 5;
 
-    /** Cifre bianche con ombra (cifra_b_*): font di riga della staffboard alla quota giusta: r1 = y56, r2 = y74 (caselle statistiche). */
-    private static final String[] NUM_FONTS = {"minecraft:staffboard_r1", "minecraft:staffboard_r2"};
-    private static final String WHITE_CHARS = "0123456789.:/-+";
-    private static final char WHITE_BASE = '';
-    /** Caselle numero (interno): x, y della riga 0 / riga 1, larghezza e altezza. */
-    private static final int[] STAT_X = {95, 147};
-    private static final int[] STAT_Y = {54, 72};
-    private static final int STAT_W = 28;
-    private static final int STAT_H = 10;
+    /**
+     * ONDATA 4 (staffprofile_pg3): caselle valore {x, y, w, h} (interno) disegnate pixel a pixel con drawPixelNumber (le altezze non
+     * coincidono piu' con nessun font di riga). Indice [riga: 0 turno, 1 pausa][colonna: 0 = 7G, 1 = 30G]; SEMPRE = INFO_TOTAL_BOXES.
+     */
+    private static final int[][][] STAT_BOXES = {
+            {{73, 62, 30, 9}, {107, 62, 30, 9}},
+            {{73, 75, 30, 9}, {107, 75, 30, 9}}};
+    /** Numero pagina "3/3" (font pagnum, U+E132, advance reale 105) quando si arriva dallo staffprofile. */
+    private static final String PAGNUM_FONT = "minecraft:pagnum";
+    private static final String PAGNUM_3_3 = "\ue132";
+    private static final int PAGNUM_REAL = 105;
     /** Caselle delle fasce: x = 16 + 27k, y 133 (interno 22x10). Le cifre qui non hanno un font alla quota giusta: pixel a pixel. */
     private static final int FASCIA_X0 = 16;
     private static final int FASCIA_STEP = 27;
@@ -207,15 +209,6 @@ public final class InfoTurniGui implements Listener {
     // ==================================================================
 
     /**
-     * Apre INFO TURNI sul proprio staffer. boardPages = numero di pagine della staffboard di chi guarda (per "2/N"), boardPage apre
-     * la pagina indicata (0-based) della staffboard: X torna alla 2/N (indice 1), le frecce alle pagine vicine.
-     */
-    @Deprecated
-    public void open(Player viewer, int boardPages, IntConsumer boardPage) {
-        open(viewer, viewer.getUniqueId(), new Ctx(boardPages, boardPage, null));
-    }
-
-    /**
      * Apre INFO TURNI come terza pagina dello staffprofile di target (chi non e' admin vede solo i propri turni). back = torna
      * allo staffprofile (X e freccia "pagina precedente").
      */
@@ -341,16 +334,23 @@ public final class InfoTurniGui implements Listener {
             UserProfilePowers.topTitleDim(plugin, g, "info turni");
             UserProfilePowers.invVariant(g, UserProfilePowers.INV_HIGH);
         }
-        navText(g, fromProfile(h.ctx) ? 3 : 2, fromProfile(h.ctx) ? 3 : Math.max(2, h.ctx.boardPages()), dx);
+        if (fromProfile(h.ctx)) {
+            // "3/3" del pack (overlay 256x256): titolo normale a -22, sfondo dei popup a -15, sempre advance reale
+            g.at(dx == 0 ? -15 - 7 : -15, "&f" + PAGNUM_3_3, PAGNUM_FONT, PAGNUM_REAL);
+        } else {
+            navText(g, 2, Math.max(2, h.ctx.boardPages()), dx);
+        }
 
-        // statistiche: ore di turno (riga 0) e di pausa (riga 1), 7G e 30G
-        double[][] stats = {{d.work7(), d.work30()}, {d.pause7(), d.pause30()}};
+        // statistiche: ore di turno (riga 0) e di pausa (riga 1): 7G, 30G (STAT_BOXES) e SEMPRE (INFO_TOTAL_BOXES)
+        double[][] stats = {{d.work7(), d.work30(), d.workAll()}, {d.pause7(), d.pause30(), d.pauseAll()}};
+        int[][] tot = Ondata4Glyphs.INFO_TOTAL_BOXES;
         for (int r = 0; r < 2; r++) {
             for (int c = 0; c < 2; c++) {
-                String t = clock(stats[r][c]);
-                int adv = clockAdvance(t);
-                int x = STAT_X[c] + (STAT_W - (adv - 1)) / 2;
-                g.at(x + IMG + dx, "&f" + whiteChars(t), NUM_FONTS[r], adv);
+                int[] bx = STAT_BOXES[r][c];
+                drawPixelNumber(g, clockShort(stats[r][c]), bx[0], bx[1], bx[2], bx[3], WHITE, dx);
+            }
+            if (tot != null && tot.length > r) {
+                drawPixelNumber(g, clockShort(stats[r][2]), tot[r][0], tot[r][1], tot[r][2], tot[r][3], WHITE, dx);
             }
         }
 
@@ -426,17 +426,6 @@ public final class InfoTurniGui implements Listener {
     private static String clockShort(double hours) {
         long m = Math.max(0, Math.round(hours * 60));
         return String.format(Locale.ROOT, "%d:%02d", m / 60, m % 60);
-    }
-
-    private static String whiteChars(String text) {
-        StringBuilder sb = new StringBuilder();
-        for (char ch : text.toCharArray()) {
-            int i = WHITE_CHARS.indexOf(ch);
-            if (i >= 0) {
-                sb.append((char) (WHITE_BASE + i));
-            }
-        }
-        return sb.toString();
     }
 
     /** Avanzamento reale: cifre 4, ":" 2 (ultimo px compreso). */
@@ -545,11 +534,14 @@ public final class InfoTurniGui implements Listener {
         put(h, S_BAR_HEAD, pane("&finfo turni", List.of(pgLore)), null);
         // archivio (popup): giorni salvati a mezzanotte; icona grafica DA COLLEGARE (qui resta l'area dell'ex "informazioni")
         int nDays = archiveDays().size();
-        put(h, S_INFO, pane("&6archivio turni", List.of(
+        List<String> archLore = List.of(
                 "&7giorni salvati: &f" + nDays,
                 "&7pausa in corso: &f" + (d.onPause() ? "si" : "no"),
                 "",
-                "&eclicca per aprire")), () -> openArchive(viewer, h, 0));
+                "&eclicca per aprire");
+        // ONDATA 4: il pulsante arancione (colonne 7+8) ha l'icona scatola (archivio_icona) sullo slot 7, pane invisibile sull'8
+        put(h, new int[]{S_INFO[0]}, icon(Ondata4Glyphs.ARCHIVE_ICON_MODEL, "&6archivio turni", archLore), () -> openArchive(viewer, h, 0));
+        put(h, new int[]{S_INFO[1]}, pane("&6archivio turni", archLore), () -> openArchive(viewer, h, 0));
 
         // testa: l'admin scorre gli staffer (sinistro successivo, destro precedente)
         List<String> hl = new ArrayList<>();
@@ -702,7 +694,7 @@ public final class InfoTurniGui implements Listener {
         GuiTitle g = new GuiTitle(plugin);
         UserProfilePowers.drawDimmed(plugin, g, gg -> draw(gg, base, d, 7));
         g.at(-15, "&f" + L_IMAGE, L_FONT, L_ADV);
-        barText(g, "ARCHIVIO TURNI");
+        barText(g, "ARCHIVIO");   // ONDATA 4: la barra del popup dice ARCHIVIO (lettere a y38)
         popupNav(g, cur + 1, pages);
         h.inventory = Bukkit.createInventory(h, SIZE, g.build());
 
@@ -720,7 +712,7 @@ public final class InfoTurniGui implements Listener {
             }
             LocalDate day = days.get(idx);
             int slot = 10 + (i / 7) * 9 + (i % 7);
-            h.inventory.setItem(slot, icon("task_cartella", "&f" + DAY_FMT.format(day), summaryLore(day)));
+            h.inventory.setItem(slot, icon(Ondata4Glyphs.ARCHIVE_DAY_MODEL, "&f" + DAY_FMT.format(day), summaryLore(day)));
             h.actions.put(slot, () -> {
                 // sola lettura: dal "indietro" si torna a questo popup (stessa pagina)
                 plugin.getShiftsGui().openArchive(viewer, day, () -> {
@@ -732,18 +724,29 @@ public final class InfoTurniGui implements Listener {
         viewer.openInventory(h.inventory);
     }
 
-    /** Lore con le info generali del giorno (Shifts.archiveSummary: chiave = etichetta, valore = testo/numero). */
+    /** Lore con le info generali del giorno (Shifts.archiveSummary), in italiano. */
     private List<String> summaryLore(LocalDate day) {
         List<String> lore = new ArrayList<>();
         Map<String, Object> sum = Shifts.of(plugin).archiveSummary(day);
-        if (sum != null) {
-            for (Map.Entry<String, Object> e : sum.entrySet()) {
-                lore.add("&7" + e.getKey().replace('_', ' ') + ": &f" + fmtValue(e.getValue()));
+        if (sum != null && !sum.isEmpty()) {
+            lore.add("&7staffer in turno: &f" + fmtValue(sum.get("staffers")));
+            lore.add("&7prenotazioni: &f" + fmtValue(sum.get("bookings")) + " &8(&7esterno " + fmtValue(sum.get("esterno"))
+                    + "&8, &7interno " + fmtValue(sum.get("interno")) + "&8)");
+            lore.add("&7ore di turno: &f" + clock(num(sum.get("hours"))));
+            lore.add("&7pause: &f" + fmtValue(sum.get("pauses")) + " &8(&7" + clock(num(sum.get("pauseHours"))) + "&8)");
+            Object saved = sum.get("saved");
+            if (saved instanceof Long ms && ms > 0) {
+                lore.add("&7salvato: &f" + java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+                        .withZone(Shifts.ROME).format(java.time.Instant.ofEpochMilli(ms)));
             }
         }
         lore.add("");
         lore.add("&eclicca per aprire");
         return lore;
+    }
+
+    private static double num(Object o) {
+        return o instanceof Number n ? n.doubleValue() : 0;
     }
 
     private static String fmtValue(Object v) {

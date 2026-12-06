@@ -125,10 +125,12 @@ public final class StaffProfileGui implements Listener {
     private static final int[] S_BLACKLIST = {44};
 
     // pagina 2: barra ruolo (riga 3, colonne 0..5), pezzetti ruoli aggiuntivi (riga 4, colonne 0..5), pannello icone 3x2
-    private static final int PAGES = 2;
+    private static final int PAGES = 3;
     /** Pagine (indice): 0 = grado/pex/warn (si apre su questa), 1 = statistiche (stelle, info, carriera, conteggi). */
     private static final int PG_ROLE = 0;
     private static final int PG_STATS = 1;
+    /** Terza pagina (ONDATA 4 punto 5): INFO TURNI, e' un'altra GUI (InfoTurniGui.openFromProfile). */
+    private static final int PG_INFO = 2;
     // sesta riga (pagina grado): 4 tacche warn separate, stato staff, (lo slot 49 e' libero: il profilo utente si apre con la testa grande)
     private static final int[] S_WARNBAR = {45, 46, 47, 48};
     private static final int[] S_STATUS = {50, 51, 52, 53};
@@ -249,6 +251,15 @@ public final class StaffProfileGui implements Listener {
             GuiMsg.send(plugin, staff, "&c" + nameOf(target) + " non e' mai stato staffer.");
             return;
         }
+        if (page >= PG_INFO) {
+            // pagina 3/3: INFO TURNI (ore di turno e pausa, archivio); la X e la freccia indietro tornano alla pagina 2/3
+            InfoTurniGui info = plugin.getInfoTurniGui();
+            if (info != null) {
+                info.openFromProfile(staff, target, () -> open(staff, target, PG_STATS));
+                return;
+            }
+            page = PG_STATS;
+        }
         Heads.whenReady(target, () -> refresh(target));
         Holder h = build(staff, target, Math.max(0, Math.min(PAGES - 1, page)), boardBack.containsKey(staff.getUniqueId()));
         staff.openInventory(h.inventory);
@@ -267,7 +278,7 @@ public final class StaffProfileGui implements Listener {
      * (lo scurisce il popup insieme al resto: i popup non scrivono un loro titolo).
      */
     public void drawDimmedBackground(GuiTitle g, UUID target, int page) {
-        scene(g, target, data(target), Math.max(0, Math.min(PAGES - 1, page)), true);
+        scene(g, target, data(target), Math.max(0, Math.min(PG_STATS, page)), true);
         UserProfilePowers.topTitleDim(plugin, g, "staff " + UserProfilePowers.nameOf(target));
         UserProfilePowers.invVariant(g, STAFF_INV);
     }
@@ -570,8 +581,14 @@ public final class StaffProfileGui implements Listener {
             drawRoleAndSubs(g, target, real);
         }
         drawWarnAndStatus(g, target, real);
-        var num = page == 1 ? StaffPage2Glyphs.PAGE_2_2 : StaffPage2Glyphs.PAGE_1_2;
-        overlay(g, num.ch(), num.font(), num.real(), real);
+        // numero pagina "n/3" (ONDATA 4): finche' il glifo nuovo non c'e' (Ondata4Glyphs) resta quello vecchio "n/2"
+        String pn = page == PG_STATS ? Ondata4Glyphs.SP_PAGNUM_2_3 : Ondata4Glyphs.SP_PAGNUM_1_3;
+        if (pn != null) {
+            overlay(g, pn, "minecraft:pagnum", 105, real);
+        } else {
+            var num = page == 1 ? StaffPage2Glyphs.PAGE_2_2 : StaffPage2Glyphs.PAGE_1_2;
+            overlay(g, num.ch(), num.font(), num.real(), real);
+        }
     }
 
     /**
@@ -716,9 +733,7 @@ public final class StaffProfileGui implements Listener {
             return;
         }
         setAll(h, S_INFO, pane("&6informazioni", List.of(
-                "&7pagina: &f2&8/&f" + PAGES,
-                "&7stelle: &fvoti dei ticket",
-                "&7pagina 1: &fgrado, warn, tutor")), null);
+                "&7pagina: &f2&8/&f" + PAGES)), null);
 
         // INFO STAFFER apre la carriera (pex, cambi di grado, storico); TASK apre le task dello staffer
         setAll(h, S_CLOCK, infoItem(d.info(), d.careerKinds()), "career");
@@ -769,9 +784,10 @@ public final class StaffProfileGui implements Listener {
         lore.add("&7stato: " + (online ? "&aonline" : "&8offline"));
         String role = d.info().role();
         lore.add("&7grado: &f" + (role == null || role.isEmpty() ? "nessuno" : role));
+        // ONDATA 4 punto 10: stessi comandi e stessa lore dello userprofile (clicca in alto, Q sotto)
+        lore.add("");
+        lore.add("&eclicca per aprire il profilo utente");
         if (admin) {
-            lore.add("");
-            lore.add("&eclicca per il profilo utente");
             lore.add("&eQ per cambiare nick");
         }
         return pane("&f" + nameOf(target), lore);
@@ -1201,9 +1217,22 @@ public final class StaffProfileGui implements Listener {
                     lore.add("&f" + line);
                 }
             }
-            out.add(row(color + label + " &7- &f#" + clean(e.taskId()), lore, "other"));
+            out.add(row(color + label + " &7- &f#" + clean(e.taskId()), lore, taskIcon(e)));
         }
         return out;
+    }
+
+    /**
+     * ONDATA 4 punto 13: icona distinta per ogni tipo di voce. Completata, presa in carico e annullata hanno la loro; l'azione eseguita
+     * prende l'icona di COSA e' stato fatto (palle, ticket, miniere, sanzioni ...) letta dal testo (ActionText.kindOf).
+     */
+    private static String taskIcon(StaffTasks.LogEntry e) {
+        return switch (e.event()) {
+            case "COMPLETATA" -> "reward";
+            case "PRESA" -> "staff";
+            case "ANNULLATA", "TOLTO" -> "ban";
+            default -> ActionText.kindOf(e.detail());
+        };
     }
 
     /** Popup recensioni ricevute nel periodo (days 7 o 30, 0 = tutte), dalla piu' recente; click su una voce = apre il ticket. */
@@ -1345,9 +1374,7 @@ public final class StaffProfileGui implements Listener {
 
     private void fillPage2(Holder h, UUID target, Data d) {
         setAll(h, S_INFO, pane("&6informazioni", List.of(
-                "&7pagina: &f1&8/&f" + PAGES,
-                "&7barra: &fgrado staff",
-                "&7pezzetti: &fruoli aggiuntivi")), null);
+                "&7pagina: &f1&8/&f" + PAGES)), null);
 
         StaffRoles roles = plugin.getStaffRoles();
         String role = roles == null ? null : roles.roleOf(target);

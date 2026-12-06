@@ -224,7 +224,7 @@ public final class BarStack {
             return (String) c[1];
         }
         int n = notificationsOf(plugin, player);
-        String icon = plugin.getConfig().getString("staffbar.icons.notifications-small", "staff_notifiche_s");
+        String icon = plugin.getConfig().getString("staffbar.icons.notifications-small", "staff_o4_notifiche_s");
         String seg = "{icon:" + icon + "} " + numColor(plugin, n > 0 ? 1 : 0, false) + n;
         helperCache.put(player.getUniqueId(), new Object[]{now, seg});
         return seg;
@@ -282,14 +282,14 @@ public final class BarStack {
             }
         }
         var cf = plugin.getConfig();
-        String iTicket = cf.getString("staffbar.icons.tickets", "staff_ticket");
-        String iTask = cf.getString("staffbar.icons.tasks", "staff_task");
-        String iNotif = cf.getString("staffbar.icons.notifications", "staff_notifiche");
-        String iPlayers = cf.getString("staffbar.icons.players", "staff_player");
-        String iStaff = cf.getString("staffbar.icons.staff", "staff_staff");
+        String iTicket = cf.getString("staffbar.icons.tickets", "staff_o4_ticket");
+        String iTask = cf.getString("staffbar.icons.tasks", "staff_o4_task");
+        String iNotif = cf.getString("staffbar.icons.notifications", "staff_o4_notifiche");
+        String iPlayers = cf.getString("staffbar.icons.players", "staff_o4_player");
+        String iStaff = cf.getString("staffbar.icons.staff", "staff_o4_staff");
         int notif = notificationsOf(plugin, player);
         // ONDATA 4: TICKET + TASK nello STESSO background, PLAYER + STAFF nello stesso, NOTIFICHE per ultima (background proprio).
-        // Giallo = urgenza ticket, grigio = zero. Icone: DA COLLEGARE alle nuove piccole di Irene (config staffbar.icons).
+        // Giallo = urgenza ticket, grigio = zero. Icone: le nuove piccole staff_o4_* (config staffbar.icons).
         String gap = cf.getString("staffbar.gap", "  ");
         java.util.List<String> out = new ArrayList<>();
         out.add(item(plugin, iTicket, "staffbar.labels.tickets", "TICKET", open, waiting > 0)

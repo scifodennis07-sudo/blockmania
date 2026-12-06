@@ -43,6 +43,48 @@ public final class ActionText {
         }
     }
 
+    /**
+     * ONDATA 4 punto 13: tipo di un'azione per l'icona (nomi di ProfileLists: warn, mute, ban, sanction, ticket, items, mine, upgrade,
+     * reward, shop, staff, other). Legge sia il testo italiano sia quello tecnico vecchio.
+     */
+    public static String kindOf(String text) {
+        String low = text == null ? "" : italian(text).toLowerCase(Locale.ROOT);
+        if (low.contains("warn")) {
+            return "warn";
+        }
+        if (low.contains("mute")) {
+            return "mute";
+        }
+        if (low.contains("ban") || low.contains("blacklist")) {
+            return "ban";
+        }
+        if (low.contains("sanzion") || low.contains("sospension")) {
+            return "sanction";
+        }
+        if (low.contains("ticket")) {
+            return "ticket";
+        }
+        if (low.contains("miniera") || low.contains("miniere")) {
+            return "mine";
+        }
+        if (low.contains("potenziament") || low.contains("colpo") || low.contains("colpi")) {
+            return "upgrade";
+        }
+        if (low.contains("ricompens") || low.contains("vip") || low.contains("rank") || low.contains("assegno") || low.contains("esperienza")) {
+            return "reward";
+        }
+        if (low.contains("negozi") || low.contains("shop")) {
+            return "shop";
+        }
+        if (low.contains("ball") || low.contains("palle") || low.contains("oggett") || low.contains("blocc") || low.contains("ha dato")) {
+            return "items";
+        }
+        if (low.contains("tutor") || low.contains("grado") || low.contains("pex") || low.contains("nick") || low.contains("regol")) {
+            return "staff";
+        }
+        return "other";
+    }
+
     private static String translate(String s) {
         if (s.startsWith("NEGATO")) {
             return denied(s);

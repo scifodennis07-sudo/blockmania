@@ -491,9 +491,9 @@ public final class RulePopups implements Listener {
     }
 
     // glifi dei pannelli (font rules_pop): s2, s3, s4, l2
-    private static final String POP_FONT = "minecraft:rules_pop";
+    private static final String POP_FONT = "minecraft:rules_pop4";   // ONDATA 4: pannelli piu' stretti (x8..181), adv reale 183
     private static final String[] POP_GLYPH = {"\ue000", "\ue001", "\ue002", "\ue003"};
-    private static final int POP_ADV = 186;
+    private static final int POP_ADV = 183;
     private static final int POP_BACK = -7;
     /** Icone (popup_icone.png): avanzamento reale per glifo U+E000..U+E00B. */
     private static final int[] ICON_ADV = {17, 16, 16, 17, 16, 16, 16, 16, 16, 17, 17, 17};
