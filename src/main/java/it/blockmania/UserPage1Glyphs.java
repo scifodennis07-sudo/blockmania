@@ -5,7 +5,7 @@ package it.blockmania;
  * <p>
  * Collegati ai glifi di Davide4 (maniablock5/docs/ONDATA3_davide.md, sezione (b) e tabella "Glifi rank speciali"), canvas 256x256,
  * avanzamento reale = ultima colonna opaca + 2:
- * - sfondo BG: U+E1C0 font userprofile_pg1o4 (ONDATA 4) (adv 186), parte alta del profilo + parte bassa dello staffprofile, pannello icone 3x2 alzato;
+ * - sfondo BG: U+E1C0 font userprofile_pg1o5 (ONDATA 5) (adv 186), parte alta del profilo + parte bassa dello staffprofile, pannello icone 3x2 alzato;
  * - barra GRADO (x12..107, y90..105): font up_grado, U+E1E0 PLAYER / U+E1E1 VIP (adv 109);
  * - riga rank speciali (y108..123): font up_rk, U+E1F0 = nessun rank, poi per n = 1..4 rank e posizione p un glifo per rank
  *   (ordine youtuber, streamer, booster, partner): base = U+E1F1 + 4 * (n(n-1)/2 + (p-1)), + indice del rank. Con n >= 2 il testo
@@ -19,9 +19,9 @@ public final class UserPage1Glyphs {
     /** true: i glifi qui sotto sono quelli veri del pack, il profilo utente ha la pagina 1 unica (2 pagine). */
     public static final boolean READY = true;
 
-    public static final StaffPage2Glyphs.Glyph BG = new StaffPage2Glyphs.Glyph("\ue1c0", "minecraft:userprofile_pg1o4", 186);
-    private static final String GRADE_FONT = "minecraft:up_grado";
-    private static final String RANK_FONT = "minecraft:up_rk";
+    public static final StaffPage2Glyphs.Glyph BG = new StaffPage2Glyphs.Glyph("\ue1c0", "minecraft:userprofile_pg1o5", 186);
+    private static final String GRADE_FONT = "minecraft:up_grado5";
+    private static final String RANK_FONT = "minecraft:up_rk5";
     private static final char GRADE_BASE = '\ue1e0';
     private static final char RANK_NONE = '\ue1f0';
     private static final char RANK_BASE = '\ue1f1';

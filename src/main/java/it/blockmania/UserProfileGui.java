@@ -62,19 +62,21 @@ public final class UserProfileGui implements Listener {
     private static final int S_RANK_MID = 44;
     private static final int S_RANK_DOWN = 53;
     /** Pagina 1 unificata: stessi slot dello staffprofile pag1: barra grado 27-32, pezzetti rank 36-41, pannello 3x2 (33,34,35 / 42,43,44). */
-    private static final int[] S_U_GRADE = {27, 28, 29, 30, 31, 32};
-    private static final int[] S_U_RANKS = {36, 37, 38, 39, 40, 41};
-    private static final int[] S_U_RESET = {33};
-    private static final int[] S_U_HIST = {34};
-    private static final int[] S_U_PEXA = {35};
-    private static final int[] S_U_VIPADD = {42};
-    private static final int[] S_U_VIPMOD = {43};
-    private static final int[] S_U_RANKS_BTN = {44};
+    // ONDATA 5 punto I: la STAMINA sta nella STESSA posizione della pagina 2 (riga 3, y91, fissa); tutto il resto scende di una riga.
+    private static final boolean P1_V5 = Ondata5Glyphs.USER_P1_STAMINA_ON_TOP;
+    private static final int[] S_U_GRADE = P1_V5 ? new int[]{36, 37, 38, 39, 40, 41} : new int[]{27, 28, 29, 30, 31, 32};
+    private static final int[] S_U_RANKS = P1_V5 ? new int[]{45, 46, 47, 48, 49, 50} : new int[]{36, 37, 38, 39, 40, 41};
+    private static final int[] S_U_RESET = P1_V5 ? new int[]{42} : new int[]{33};
+    private static final int[] S_U_HIST = P1_V5 ? new int[]{43} : new int[]{34};
+    private static final int[] S_U_PEXA = P1_V5 ? new int[]{44} : new int[]{35};
+    private static final int[] S_U_VIPADD = P1_V5 ? new int[]{51} : new int[]{42};
+    private static final int[] S_U_VIPMOD = P1_V5 ? new int[]{52} : new int[]{43};
+    private static final int[] S_U_RANKS_BTN = P1_V5 ? new int[]{53} : new int[]{44};
     /** Riga 5 (y127..142): due celle neutre senza tacche, scadenza VIP (barra a sinistra, slot 45-48) e ultimo accesso (cella a destra, slot 50-53). */
     private static final int[] S_U_VIPEXP = {45, 46, 47, 48};
     private static final int[] S_U_LASTSEEN = {50, 51, 52, 53};
     /** Riga 5 della pagina 1 unificata: la barra STAMINA (al posto delle 2 celle neutre), tutta la riga. */
-    private static final int[] S_U_STAMINA = {45, 46, 47, 48, 49, 50, 51, 52, 53};
+    private static final int[] S_U_STAMINA = P1_V5 ? new int[]{27, 28, 29, 30, 31, 32, 33, 34, 35} : new int[]{45, 46, 47, 48, 49, 50, 51, 52, 53};
     /** Pagina 2 (userprofile-p3, U+E1C1): slot dei sei bottoni dal doc di Davide. */
     private static final int[] S_B_RESET = {27, 28, 29, 30, 31};
     private static final int[] S_B_HIST = {36, 37, 38, 39, 40};
@@ -83,7 +85,7 @@ public final class UserProfileGui implements Listener {
     private static final int[] S_B_VIPMOD = {41, 42, 43, 44};
     private static final int[] S_B_RANKS = {50, 51, 52, 53};
     private static final String FONT_RK = "minecraft:userprofile_rk";
-    private static final String FONT_UPPEX = "minecraft:up_pex";
+    private static final String FONT_UPPEX = "minecraft:up_pex5";
     private static final int IMG_ADV = 179;    // avanzamento dichiarato nel titolo normale
     private static final int IMG_REAL = 186;   // avanzamento reale (sfondi di confirmOver / popup): le x vanno spostate di 7
 
@@ -555,7 +557,11 @@ public final class UserProfileGui implements Listener {
         } else if (page == PAGE_RANKS) {
             if (UNIFIED) {
                 drawUnifiedPieces(g, target, real);
-                drawStamina(g, staminaPercent(target), ox, Ondata4Glyphs.STAMINA_ROW_Y, Ondata4Glyphs.STAMINA_X);   // riga 5: al posto delle 2 celle neutre
+                if (P1_V5) {
+                    drawStamina(g, staminaPercent(target), ox);   // ONDATA 5: stessa x/y della pagina 2 (STA_X 18, STA_Y 91)
+                } else {
+                    drawStamina(g, staminaPercent(target), ox, Ondata4Glyphs.STAMINA_ROW_Y, Ondata4Glyphs.STAMINA_X);
+                }
             } else {
                 drawRankPex(g, target, ox);
             }
@@ -1583,11 +1589,11 @@ public final class UserProfileGui implements Listener {
         // anche offline tutti i comandi (in coda, applicati al login); etichetta senza nick: il nick e' gia' nel titolo
         List<String> cmds = List.of("set", "full", "infinite", "reset");
         plugin.getProfileUi().openCommands(p, "stamina", cmds,
-                cmd -> Bukkit.getScheduler().runTask(plugin, () -> staminaPick(p, target, cmd)),
+                cmd -> Bukkit.getScheduler().runTask(plugin, () -> staminaPick(p, target, cmd, page)),
                 () -> back(p, target), false, null, popupBg(target, page));
     }
 
-    private void staminaPick(Player p, UUID target, String cmd) {
+    private void staminaPick(Player p, UUID target, String cmd, int page) {
         if (!p.isOnline()) {
             return;
         }
@@ -1601,7 +1607,7 @@ public final class UserProfileGui implements Listener {
             ui.askNumber(p, "stamina %", "SETTA STAMINA 0 100", 0, 100, v -> applyStamina(p, target, "set", (int) v), cancel);
         } else {
             ui.confirm(p, (cmd.equals("full") ? "Riempire la stamina di " : cmd.equals("infinite") ? "Rendere infinita la stamina di "
-                    : "Svuotare la stamina di ") + nameOf(target) + "?", () -> applyStamina(p, target, cmd, 0), cancel);
+                    : "Svuotare la stamina di ") + nameOf(target) + "?", popupBg(target, page), () -> applyStamina(p, target, cmd, 0), cancel);
         }
     }
 
@@ -1709,40 +1715,116 @@ public final class UserProfileGui implements Listener {
         Runnable cancel = () -> back(p, target);
         switch (cmd) {
             case "add" -> askRuleCode(p, target, kind, page);
-            case "reduce" -> {
-                long max = plugin.getConfig().getLong("sanctions.max-minutes." + k, kind == SanctionManager.Kind.BAN ? 525600L : 43200L);
-                ui.askNumber(p, "minuti da togliere", "RIDUCI " + k.toUpperCase(java.util.Locale.ROOT) + " MIN", 1, max, v -> doSanction(p, target, kind, cmd, v), cancel);
-            }
+            case "reduce" -> reduceInfo(p, target, kind, page);
             case "remove", "reset" -> ui.confirm(p, (cmd.equals("remove") ? "Togliere il " + k + " a " : "Azzerare i " + k + " di ")
-                    + nameOf(target) + "?", () -> doSanction(p, target, kind, cmd, 0), cancel);
+                    + nameOf(target) + "?", popupBg(target, page), () -> doSanction(p, target, kind, cmd, 0), cancel);
             default -> back(p, target);
         }
     }
 
-    /** Flusso "add" con regola: codice -> messaggio staff -> conferma -> SanctionManager.applyRule. */
+    /**
+     * ONDATA 5 punto K, flusso "add" con regola: popup piccolo con le sole regole di quella sanzione (click sulla regola), poi
+     * "messaggio personalizzato?" SI (incudine) / NO, poi sempre l'ultima conferma -> SanctionManager.applyRule.
+     */
     private void askRuleCode(Player p, UUID target, SanctionManager.Kind kind, int page) {
+        Rules rules = plugin.getRules();
+        String k = kind.name().toLowerCase(java.util.Locale.ROOT);
+        Rules.Type type = Rules.Type.valueOf(kind.name());
+        plugin.getProfileUi().ruleFlow(p, k, "player", rules == null ? List.of() : rules.byType(type), popupBg(target, page),
+                () -> sanctionMenu(p, target, kind, page), () -> back(p, target),
+                rule -> "Dare un " + k + " a " + nameOf(target) + " con la regola " + rule.code() + "?",
+                (rule, msg) -> Bukkit.getScheduler().runTask(plugin, () -> doRuleSanction(p, target, kind, rule, msg)));
+    }
+
+    // ------------------------------------------------------------------
+    //  ONDATA 5 punto L: RIDUCI ban / mute = info, poi incudine col tempo che DEVE ANCORA FARE (H/D/M/S)
+    // ------------------------------------------------------------------
+
+    private SanctionManager.Status statusOf(UUID target, SanctionManager.Kind kind) {
+        SanctionManager sm = plugin.getSanctions();
+        return kind == SanctionManager.Kind.BAN ? sm.ban(target) : sm.mute(target);
+    }
+
+    private static String left(long ms) {
+        return ms > 10L * 365 * 86_400_000L ? "permanente" : SanctionManager.fmt(ms).trim();
+    }
+
+    /** Info (durata totale, gia' scontato, quanto manca) in un popup, poi l'incudine. */
+    private void reduceInfo(Player p, UUID target, SanctionManager.Kind kind, int page) {
+        String k = kind.name().toLowerCase(java.util.Locale.ROOT);
+        SanctionManager.Status st = statusOf(target, kind);
+        if (!st.active()) {
+            GuiMsg.send(plugin, p, "&c" + nameOf(target) + " non ha un " + k + " attivo");
+            sanctionMenu(p, target, kind, page);
+            return;
+        }
+        long now = System.currentTimeMillis();
+        String text = k.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + k.substring(1) + " di " + nameOf(target) + ". Durata totale: "
+                + left(st.totalMs()) + ". Gia scontato: " + left(Math.max(0, now - st.startMs())) + ". Manca: " + left(st.endMs() - now) + ".";
+        plugin.getProfileUi().confirmOver(p, text, popupBg(target, page), () -> reduceAsk(p, target, kind, page),
+                () -> sanctionMenu(p, target, kind, page), null, "avanti", "indietro");
+    }
+
+    private void reduceAsk(Player p, UUID target, SanctionManager.Kind kind, int page) {
+        String k = kind.name().toLowerCase(java.util.Locale.ROOT);
+        SanctionManager.Status st = statusOf(target, kind);
+        if (!st.active()) {
+            sanctionMenu(p, target, kind, page);
+            return;
+        }
+        long now = System.currentTimeMillis();
+        List<String> info = List.of("&7durata totale: &f" + left(st.totalMs()),
+                "&7gia scontato: &f" + left(Math.max(0, now - st.startMs())),
+                "&7manca: &f" + left(st.endMs() - now));
         UserProfilePowers ui = plugin.getProfileUi();
-        Runnable cancel = () -> back(p, target);
-        ui.askText(p, "codice regola", "CODICE REGOLA", "", code -> Bukkit.getScheduler().runTask(plugin, () -> {
+        ui.anvilNote("Scrivi quanto tempo deve ancora fare.", "Formato H D M S, per esempio 10H o 2D.", info);
+        ui.askText(p, "tempo che deve ancora fare", "RIDUCI " + k.toUpperCase(java.util.Locale.ROOT), "", txt -> {
             if (!p.isOnline()) {
                 return;
             }
-            Rules.Rule rule = plugin.getRules().get(code == null ? "" : code.trim());
-            if (rule == null || rule.type() == Rules.Type.REGOLAMENTO || !rule.type().name().equals(kind.name())) {
-                GuiMsg.send(plugin, p, "&cregola inesistente o di altro tipo");
-                sanctionMenu(p, target, kind, page); // torna al popup
-                return;
-            }
-            ui.askText(p, "messaggio per il player", "MESSAGGIO STAFF", "null", msg -> Bukkit.getScheduler().runTask(plugin, () -> {
-                if (!p.isOnline()) {
-                    return;
-                }
-                String text = "Dare un " + kind.name().toLowerCase(java.util.Locale.ROOT) + " a " + nameOf(target) + " con la regola " + rule.code() + "?";
-                Runnable yes = () -> Bukkit.getScheduler().runTask(plugin, () -> doRuleSanction(p, target, kind, rule, msg));
-                // dopo le incudini il popup comandi non e' piu' aperto: sfondo = la pagina da cui si e' partiti
-                ui.confirm(p, text, popupBg(target, page), yes, cancel);
-            }), cancel);
-        }), cancel);
+            reduceApply(p, target, kind, page, txt == null ? "" : txt.trim().toLowerCase(java.util.Locale.ROOT));
+        }, () -> sanctionMenu(p, target, kind, page));
+    }
+
+    private void reduceApply(Player p, UUID target, SanctionManager.Kind kind, int page, String in) {
+        String k = kind.name().toLowerCase(java.util.Locale.ROOT);
+        SanctionManager.Status st = statusOf(target, kind);
+        if (!st.active()) {
+            sanctionMenu(p, target, kind, page);
+            return;
+        }
+        long remaining = st.endMs() - System.currentTimeMillis();
+        long ms = in.isEmpty() ? -1 : in.equals("azzera") ? 0 : Rules.parseDurationMs(in);
+        String err = null;
+        if (ms == 0) {
+            err = "Per ridurre devi solo ridurre. Per togliere il " + k + " usa la sezione TOGLI";
+        } else if (ms == -1) {
+            err = "Formato non valido. Scrivi il tempo come 10H, 2D, 30M o 45S";
+        } else if (ms == -2) {
+            err = "Tempo troppo grande. Scrivi un tempo minore di quello che manca";
+        } else if (ms >= remaining) {
+            err = "Il tempo deve essere minore di quello che manca: " + left(remaining);
+        }
+        if (err != null) {
+            plugin.getProfileUi().confirmOver(p, err, popupBg(target, page), () -> reduceAsk(p, target, kind, page),
+                    () -> sanctionMenu(p, target, kind, page), null, "riprova", "indietro");
+            return;
+        }
+        if (!authorize(p, target, "sanctions", "undo", 0)) {
+            back(p, target);
+            return;
+        }
+        long cut = remaining - ms;
+        SanctionManager sm = plugin.getSanctions();
+        if (kind == SanctionManager.Kind.BAN) {
+            sm.reduceBan(target, cut, p.getUniqueId());
+        } else {
+            sm.reduceMute(target, cut, p.getUniqueId());
+        }
+        audit(p, "sanctions." + k + " reduce " + nameOf(target) + " resta " + (ms / 1000L) + "s");
+        GuiMsg.send(plugin, p, "&a" + k + " ridotto: a " + nameOf(target) + " restano " + left(ms));
+        plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
+        back(p, target);
     }
 
     /** Applica la regola scelta, con permessi, audit e messaggio allo staff. */
@@ -1841,7 +1923,7 @@ public final class UserProfileGui implements Listener {
         }
         String label = popupLabelOf(it);
         plugin.getProfileUi().openCommands(p, label, cmds,
-                cmd -> Bukkit.getScheduler().runTask(plugin, () -> itemPick(p, target, it, cmd)),
+                cmd -> Bukkit.getScheduler().runTask(plugin, () -> itemPick(p, target, it, cmd, page)),
                 () -> back(p, target), false, null, popupBg(target, page));
     }
 
@@ -1871,7 +1953,7 @@ public final class UserProfileGui implements Listener {
         };
     }
 
-    private void itemPick(Player p, UUID target, PlayerCounters.Item it, String cmd) {
+    private void itemPick(Player p, UUID target, PlayerCounters.Item it, String cmd, int page) {
         if (!p.isOnline()) {
             return;
         }
@@ -1910,7 +1992,7 @@ public final class UserProfileGui implements Listener {
                         v -> applyItem(p, target, it, cmd, (int) Math.min(Integer.MAX_VALUE, v)), cancel);
             }
             case "full", "reset" -> ui.confirm(p, (cmd.equals("full") ? "Portare al massimo " : "Azzerare ") + labelOf(it).toLowerCase(java.util.Locale.ROOT)
-                    + " di " + nameOf(target) + "?", () -> applyItem(p, target, it, cmd, 0), cancel);
+                    + " di " + nameOf(target) + "?", popupBg(target, page), () -> applyItem(p, target, it, cmd, 0), cancel);
             default -> back(p, target);
         }
     }

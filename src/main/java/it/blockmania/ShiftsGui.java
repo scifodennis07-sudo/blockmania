@@ -43,11 +43,11 @@ public final class ShiftsGui implements Listener {
     static final int IMG = -22;
     private static final String[] ROW_FONTS = {"minecraft:turni4_r1", "minecraft:turni4_r2", "minecraft:turni4_r3",
             "minecraft:turni4_r4", "minecraft:turni4_r5", "minecraft:turni4_r6"};
-    /** Glifi di riga (16 x 16, advance reale 17; label 35). */
-    private static final String G_PLUS = Ondata4Glyphs.TURNI_PLUS;
-    private static final String G_SERVE = Ondata4Glyphs.TURNI_SERVE;
-    private static final String G_LOCK = Ondata4Glyphs.TURNI_LOCK;
-    private static final String G_PAST = Ondata4Glyphs.TURNI_PAST;   // orario passato (segnaposto: null)
+    /** Simboli grigi delle caselle libere (ONDATA 5, font turni5_r1..r6, advance per simbolo: Ondata5Glyphs.symAdv). */
+    private static final String G_PLUS = Ondata5Glyphs.TURNI_SYM_PLUS;
+    private static final String G_SERVE = Ondata5Glyphs.TURNI_SYM_SERVE;
+    private static final String G_LOCK = Ondata5Glyphs.TURNI_SYM_LOCK;
+    private static final String G_PAST = Ondata5Glyphs.TURNI_SYM_PAST;   // orario passato (segnaposto: null)
     private static final String G_NOW = "\ue006";    // ora_on: cella orario della fascia in corso (verde)
     private static final String G_HOUR_PAST = "\ue007";   // ora_past: cella orario di una fascia passata (grigio scuro)
     private static final char G_TAB_ON = Ondata4Glyphs.TURNI_TAB_ON;    // + indice sezione (esterno, interno)
@@ -242,7 +242,8 @@ public final class ShiftsGui implements Listener {
             boolean live = r == cur;
             if (live) {
                 glyph(g, G_NOW, rowFont, NOW_X, NOW_ADV, dx);
-            } else if (v.archive != null || (v.dayOffset == 0 && s.isPast(d, r))) {
+            } else if (v.archive == null && v.dayOffset == 0 && s.isPast(d, r)) {
+                // ONDATA 5 (B): archivio SENZA orologi/simboli, solo le teste
                 glyph(g, G_HOUR_PAST, rowFont, NOW_X, NOW_ADV, dx);   // fascia passata (anche tutto l'archivio): cella grigio scuro
             }
             tinyCentered2(plugin, g, Shifts.slotLabel(r), TIME_CX2, TIME_FONTS[r], "&f", live ? TIME_SHADOW_NOW : TIME_SHADOW, dx);
@@ -250,10 +251,10 @@ public final class ShiftsGui implements Listener {
             boolean closed = s.bookingClosed(d, r);
             Shifts.Section mine = s.sectionOf(me, d, r);
             for (int i = list.size(); i < Shifts.MAX_PER_CELL; i++) {
-                // archivio (sola lettura): su tutte le celle libere il segno "passato" (U+E003)
-                String gl = v.archive != null ? G_PAST : emptyGlyph(p, v.section, d, r, closed, mine);
+                // ONDATA 5 (B): archivio = solo teste, nessun simbolo sulle celle libere
+                String gl = v.archive != null ? null : emptyGlyph(p, v.section, d, r, closed, mine);
                 if (gl != null) {
-                    glyph(g, gl, rowFont, CELL_X0 + 18 * i, CELL_ADV, dx);
+                    glyph(g, gl, Ondata5Glyphs.TURNI_SYM_FONTS[r], CELL_X0 + 18 * i, Ondata5Glyphs.symAdv(gl), dx);   // ONDATA 5: simbolo grigio, font turni5_r*
                 }
             }
         }

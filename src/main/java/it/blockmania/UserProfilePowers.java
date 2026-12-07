@@ -25,13 +25,16 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.view.AnvilView;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.LongConsumer;
 
 /**
@@ -289,6 +292,92 @@ public final class UserProfilePowers implements Listener {
         Consumer<String> onFull;
         /** onFull passato dal chiamante (null = quello di default), per riaprire l'incudine uguale. */
         Consumer<String> customFull;
+        /** ONDATA 5: testo del foglio (slot 1) e righe di info nella lore di INVIA (null = default). */
+        String sheetTitle;
+        String sheetLore;
+        List<String> sendInfo;
+    }
+
+    // ONDATA 5 (L/M): opzioni della PROSSIMA incudine (foglio e info nella lore di INVIA); le consuma askText / askNumber.
+    private String nextSheetTitle;
+    private String nextSheetLore;
+    private List<String> nextSendInfo;
+
+    /**
+     * Imposta per la PROSSIMA incudine il testo del foglio (nome + riga di lore) e le righe info che compaiono anche nella lore
+     * di INVIA. Chiamare subito prima di askText / askNumber.
+     */
+    public UserProfilePowers anvilNote(String sheetTitle, String sheetLore, List<String> sendInfo) {
+        nextSheetTitle = sheetTitle;
+        nextSheetLore = sheetLore;
+        nextSendInfo = sendInfo == null ? null : List.copyOf(sendInfo);
+        return this;
+    }
+
+    private void takeNote(AnvilSession s) {
+        s.sheetTitle = nextSheetTitle;
+        s.sheetLore = nextSheetLore;
+        s.sendInfo = nextSendInfo;
+        nextSheetTitle = null;
+        nextSheetLore = null;
+        nextSendInfo = null;
+    }
+
+    /** Titolo dell'incudine: immagine SENZA la GUI vanilla (ONDATA 5 M) e testo nella barra. */
+    private Component anvilTitle(String barText) {
+        GuiTitle at = new GuiTitle(plugin);
+        int dx = Ondata5Glyphs.ANVIL_SHIFT != null ? Ondata5Glyphs.ANVIL_SHIFT : plugin.getConfig().getInt("tickets.anvil-shift", -52);
+        if (Ondata5Glyphs.ANVIL_IMAGE != null) {
+            at.at(-15 + dx, "&f" + Ondata5Glyphs.ANVIL_IMAGE, Ondata5Glyphs.ANVIL_FONT, Ondata5Glyphs.ANVIL_ADV);
+        } else {
+            at.at(-15 + dx, "&f" + IMG_ANVIL, "", 179);
+        }
+        anvilBar(at, dx, barText);
+        return at.build();
+    }
+
+    /** Nome dell'oggetto 0 (casella di testo): ANNULLA se non c'e' un testo iniziale. */
+    private static final String CANCEL_NAME = "ANNULLA";
+
+    /** Testo scritto nell'incudine di testo: se e' ancora "ANNULLA" (nome del pulsante) vale il testo iniziale. */
+    private static String typed(AnvilView av, AnvilSession s) {
+        String raw = av.getRenameText() == null ? s.initial : av.getRenameText();
+        return s.initial.isEmpty() && CANCEL_NAME.equals(raw) ? "" : raw;
+    }
+
+    private ItemStack anvilCancelItem(AnvilSession s) {
+        ItemStack in = new ItemStack(Material.GLASS_PANE);
+        ItemMeta im = in.getItemMeta();
+        im.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));
+        im.displayName(Component.text(s.text && !s.initial.isEmpty() ? s.initial : CANCEL_NAME));
+        im.lore(lore(List.of("&eclicca per tornare indietro")));
+        LoreWrap.fix(im);   // tasti -> icone
+        in.setItemMeta(im);
+        return in;
+    }
+
+    private ItemStack anvilSheet(AnvilSession s, List<String> defLore) {
+        List<String> l = new ArrayList<>();
+        if (s.sheetLore != null && !s.sheetLore.isBlank()) {
+            l.add("&7" + s.sheetLore);
+        } else {
+            l.addAll(defLore);
+        }
+        return pane("&e" + (s.sheetTitle != null ? s.sheetTitle : s.title), l);
+    }
+
+    private ItemStack anvilSend(AnvilSession s, boolean ok, String bad, String badLore) {
+        List<String> l = new ArrayList<>();
+        if (ok) {
+            if (s.sendInfo != null) {
+                l.addAll(s.sendInfo);
+                l.add("");
+            }
+            l.add("&eclicca per inviare " + (s.text ? "il messaggio" : "il valore") + " e confermare");
+            return pane("&aINVIA", l);
+        }
+        l.add(badLore);
+        return pane("&c" + bad, l);
     }
 
     /** Caratteri massimi del nome nell'incudine (limite del client). */
@@ -334,7 +423,119 @@ public final class UserProfilePowers implements Listener {
     /** Come sopra, con sfondo personalizzato (gia' scurito) al posto del profilo scurito. */
     public void openCommands(Player staff, String label, List<String> cmds, Consumer<String> onPick, Runnable onBack,
                              boolean historyButton, Runnable onHistory, Consumer<GuiTitle> background) {
-        showCommands(staff, label, cmds == null ? List.of() : List.copyOf(cmds), 0, onPick, onBack, historyButton, onHistory, background);
+        showCommands(staff, label, cmds == null ? List.of() : List.copyOf(cmds), 0, onPick, onBack, historyButton, onHistory, background, null);
+    }
+
+    /**
+     * ONDATA 5 (K): popup piccolo con pagine per scegliere una voce (es. una regola): 3 per pagina, frecce, X = onBack. info:
+     * per ogni id {nome colorato, riga descrizione, riga clic}; sfondo = quello della pagina da cui si e' partiti (background).
+     */
+    public void openPicker(Player staff, String label, List<String> ids, Map<String, String[]> info, Consumer<String> onPick,
+                           Runnable onBack, Consumer<GuiTitle> background) {
+        showPicker(staff, label, ids == null ? List.of() : List.copyOf(ids), info == null ? Map.of() : info, 0, onPick, onBack, background);
+    }
+
+    /** ONDATA 5 (K): popup scelta 7x2 (popup_scelta5): X, barra, tasto blu, 14 pittogrammi regola, frecce slot 29 / 33 con N/M in mezzo. */
+    private void showPicker(Player p, String label, List<String> ids, Map<String, String[]> info, int page, Consumer<String> onPick,
+                            Runnable onBack, Consumer<GuiTitle> background) {
+        int per = Ondata5Glyphs.PICKER_PER_PAGE;
+        int pages = Math.max(1, (ids.size() + per - 1) / per);
+        int pg = Math.max(0, Math.min(pages - 1, page));
+        Holder h = new Holder();
+        h.kind = "picker";
+        h.background = background;
+        h.label = label == null ? "" : label;
+        h.page = pg;
+        h.pages = pages;
+        GuiTitle g = new GuiTitle(plugin);
+        if (background != null) {
+            drawDimmed(plugin, g, background);
+        } else {
+            g.at(-15, DIM + IMG_MAIN, FONT_UP, 186);
+            drawInventoryFull(plugin, g, INV_DEFAULT);
+        }
+        g.at(-15, "&f" + Ondata5Glyphs.PICKER_IMAGE, Ondata5Glyphs.PICKER_FONT, Ondata5Glyphs.PICKER_ADV);
+        centered(plugin, g, "REGOLA", 95, 62, Ondata5Glyphs.PICKER_BAR_FONT);
+        centered(plugin, g, pg + 1 + "/" + pages, 95, 30, Ondata5Glyphs.PICKER_NUM_FONT);
+        int first = pg * per;
+        int shown = Math.min(per, ids.size() - first);
+        for (int i = 0; i < shown; i++) {
+            g.at(15 + 18 * (1 + i % 7) + 2 + IMG, "&f" + Ondata5Glyphs.PICKER_ICON, "minecraft:resoconto5_r" + (i / 7 + 1), 13);
+        }
+        h.inventory = Bukkit.createInventory(h, SIZE, g.build());
+        Runnable back = () -> later(onBack);
+        for (int s : Ondata5Glyphs.PICKER_X) {
+            put(h, s, pane("&cindietro", List.of()), back);
+        }
+        for (int s : Ondata5Glyphs.PICKER_BLUE) {
+            put(h, s, pane("&einformazioni", List.of("&7regole: &f" + ids.size(), "&7pagina: &f" + (pg + 1) + "/" + pages)), null);
+            h.stay.add(s);
+        }
+        if (pages > 1) {
+            put(h, Ondata5Glyphs.PICKER_PREV, pane("&7pagina precedente", List.of()),
+                    () -> showPicker(p, label, ids, info, Math.floorMod(pg - 1, pages), onPick, onBack, background));
+            put(h, Ondata5Glyphs.PICKER_NEXT, pane("&7pagina successiva", List.of()),
+                    () -> showPicker(p, label, ids, info, (pg + 1) % pages, onPick, onBack, background));
+        }
+        for (int i = 0; i < shown; i++) {
+            String id = ids.get(first + i);
+            String[] in = info.containsKey(id) ? info.get(id) : new String[]{"&f" + id, "", "&eclicca per scegliere"};
+            int slot = 10 + (i / 7) * 9 + (i % 7);
+            put(h, slot, pane(in[0], List.of("&7" + in[1], "", in[2])), () -> later(() -> onPick.accept(id)));
+        }
+        open(p, h);
+    }
+
+    // ------------------------------------------------------------------
+    //  ONDATA 5 (K): flusso AGGIUNGI sanzione: regola -> "messaggio personalizzato?" -> [incudine] -> ultima conferma
+    // ------------------------------------------------------------------
+
+    /**
+     * Flusso unico per ban / warn / mute (e per le sanzioni staff). rules = solo quelle con la sanzione cliccata; who = "player" o
+     * "staffer". 1) popup piccolo con pagine, click sulla regola; 2) conferma SI / NO "vuoi scrivere un messaggio personalizzato";
+     * 3) SI = incudine (unica eccezione), ANNULLA torna alla domanda; 4) sempre l'ultima conferma (finalText) e poi onDone(regola, messaggio).
+     * onMenu = X del popup regole, onCancel = NO dell'ultima conferma. bg = sfondo della pagina da cui si e' partiti.
+     */
+    public void ruleFlow(Player p, String kindLabel, String who, List<Rules.Rule> rules, Consumer<GuiTitle> bg, Runnable onMenu,
+                         Runnable onCancel, Function<Rules.Rule, String> finalText, BiConsumer<Rules.Rule, String> onDone) {
+        List<Rules.Rule> sorted = new ArrayList<>(rules == null ? List.of() : rules);
+        sorted.sort(Comparator.comparing(Rules.Rule::code, String.CASE_INSENSITIVE_ORDER));
+        if (sorted.isEmpty()) {
+            GuiMsg.send(plugin, p, "&cnessuna regola con questa sanzione");
+            later(onMenu);
+            return;
+        }
+        List<String> ids = new ArrayList<>();
+        Map<String, Rules.Rule> byCode = new HashMap<>();
+        Map<String, String[]> info = new HashMap<>();
+        for (Rules.Rule r : sorted) {
+            ids.add(r.code());
+            byCode.put(r.code(), r);
+            String len = r.type() == Rules.Type.WARN ? "warn" : Rules.timeLabel(r);
+            info.put(r.code(), new String[]{"&f" + r.code() + " &7" + r.title(), "sanzione: &f" + len, "&eclicca per scegliere"});
+        }
+        openPicker(p, "regola " + kindLabel, ids, info, code -> {
+            Rules.Rule r = byCode.get(code);
+            if (r != null) {
+                ruleAsk(p, kindLabel, who, r, bg, onCancel, finalText, onDone);
+            }
+        }, onMenu, bg);
+    }
+
+    private void ruleAsk(Player p, String kindLabel, String who, Rules.Rule r, Consumer<GuiTitle> bg, Runnable onCancel,
+                         Function<Rules.Rule, String> finalText, BiConsumer<Rules.Rule, String> onDone) {
+        confirmOver(p, "Oltre al " + kindLabel + " vuoi scrivere un messaggio personalizzato al " + who + "?", bg, () -> {
+            // SI: l'incudine e' l'unica eccezione; ANNULLA torna a questa domanda, dopo l'incudine c'e' sempre l'ultima conferma
+            anvilNote("Scrivi il messaggio per il " + who + ".", "Oltre 50 caratteri scrivilo in chat.", List.of("&7regola: &f" + r.code()));
+            askText(p, "messaggio per il " + who, "MESSAGGIO " + who.toUpperCase(java.util.Locale.ROOT), "", msg -> {
+                ruleFinal(p, r, msg == null ? "" : msg, bg, onCancel, finalText, onDone);
+            }, () -> ruleAsk(p, kindLabel, who, r, bg, onCancel, finalText, onDone));
+        }, () -> ruleFinal(p, r, "", bg, onCancel, finalText, onDone), null, "si", "no");
+    }
+
+    private void ruleFinal(Player p, Rules.Rule r, String msg, Consumer<GuiTitle> bg, Runnable onCancel,
+                           Function<Rules.Rule, String> finalText, BiConsumer<Rules.Rule, String> onDone) {
+        confirmOver(p, finalText.apply(r), bg, () -> onDone.accept(r, msg), onCancel);
     }
 
     /** Anvil numerico: accetta solo numeri tra min e max, altrimenti avvisa e riapre. */
@@ -351,17 +552,12 @@ public final class UserProfilePowers implements Listener {
         s.max = max;
         s.onOk = onOk;
         s.onCancel = onCancel == null ? () -> { } : onCancel;
-        GuiTitle at = new GuiTitle(plugin);
-        int dx = plugin.getConfig().getInt("tickets.anvil-shift", -52);
-        at.at(-15 + dx, "&f" + IMG_ANVIL, "", 179);
-        anvilBar(at, dx, s.barText);
-        AnvilView view = MenuType.ANVIL.builder().title(at.build()).build(staff);
+        takeNote(s);
+        AnvilView view = MenuType.ANVIL.builder().title(anvilTitle(s.barText)).build(staff);
         s.view = view;
         String range = rangeText(min, max);
-        // la casella di testo mostra il nome dell'oggetto 0: lo lasciamo vuoto (niente "ANNULLA")
-        view.setItem(0, pane(" ", List.of("&eclicca per annullare")));
-        view.setItem(1, pane("&e" + s.title, List.of("&7numero: &f" + range, "",
-                "&eclicca il verde per inviare")));
+        view.setItem(0, anvilCancelItem(s));
+        view.setItem(1, anvilSheet(s, List.of("&7numero: &f" + range)));
         UUID id = staff.getUniqueId();
         anvils.put(id, s);
         switching.add(id);
@@ -399,22 +595,12 @@ public final class UserProfilePowers implements Listener {
         s.initial = initial == null ? "" : initial;
         s.onText = onOk;
         s.onCancel = onCancel == null ? () -> { } : onCancel;
-        GuiTitle at = new GuiTitle(plugin);
-        int dx = plugin.getConfig().getInt("tickets.anvil-shift", -52);
-        at.at(-15 + dx, "&f" + IMG_ANVIL, "", 179);
-        anvilBar(at, dx, s.barText);
-        AnvilView view = MenuType.ANVIL.builder().title(at.build()).build(staff);
+        takeNote(s);
+        AnvilView view = MenuType.ANVIL.builder().title(anvilTitle(s.barText)).build(staff);
         s.view = view;
-        // l'oggetto 0 e' la casella di testo: il suo nome e' il testo iniziale (testo semplice, senza colori)
-        ItemStack in = new ItemStack(Material.GLASS_PANE);
-        ItemMeta im = in.getItemMeta();
-        im.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));
-        im.displayName(Component.text(s.initial.isEmpty() ? " " : s.initial));
-        im.lore(lore(List.of("&eclicca per annullare")));
-        LoreWrap.fix(im);   // tasti -> icone
-        in.setItemMeta(im);
-        view.setItem(0, in);
-        view.setItem(1, pane("&e" + s.title, List.of("&7massimo: &f50 caratteri", "&7più lungo: &fscambio e chat", "", "&eclicca il verde per inviare")));
+        // l'oggetto 0 e' la casella di testo (nome = testo iniziale, oppure ANNULLA), l'1 il foglio, il risultato e' INVIA
+        view.setItem(0, anvilCancelItem(s));
+        view.setItem(1, anvilSheet(s, List.of("&7massimo: &f50 caratteri", "&7oltre 50 caratteri: &fscrivilo in chat")));
         UUID id = staff.getUniqueId();
         anvils.put(id, s);
         switching.add(id);
@@ -438,6 +624,7 @@ public final class UserProfilePowers implements Listener {
         }, () -> {
             chatText(p, s, written);
         }, () -> {
+            anvilNote(s.sheetTitle, s.sheetLore, s.sendInfo);
             askText(p, s.title, s.barText, written, s.onText, s.onCancel, s.customFull);
         });
     }
@@ -502,8 +689,8 @@ public final class UserProfilePowers implements Listener {
     }
 
     /** Slot dei bottoni del pannello conferma (glifo popup_confirm U+E207: riga 3). */
-    private static final int[] CONFIRM_YES = {28, 29, 30};
-    private static final int[] CONFIRM_NO = {32, 33, 34};
+    static final int[] CONFIRM_YES = {28, 29, 30};
+    static final int[] CONFIRM_NO = {32, 33, 34};
 
     /**
      * Conferma generica: lo sfondo e' quello della GUI da cui parte il comando, scurito. Se il popup comandi
@@ -662,8 +849,8 @@ public final class UserProfilePowers implements Listener {
     private static final int DESC_CX = 94;
     private static final int DESC_MAX = 122;   // area x28..161 (134 px): 6 px di margine per lato
     private static final int[][] DESC_ROWS = {{69}, {66, 74}, {62, 70, 78}};
-    private static final int CONFIRM_YES_CX = 62;
-    private static final int CONFIRM_NO_CX = 127;
+    static final int CONFIRM_YES_CX = 62;
+    static final int CONFIRM_NO_CX = 127;
     private static final int LABEL_MAX = 52;
 
     /**
@@ -709,8 +896,13 @@ public final class UserProfilePowers implements Listener {
     }
 
     /** Testo di un pulsante (pannello U+E209), centrato sul pulsante. */
-    private static void drawLabel(BlockMania plugin, GuiTitle g, String raw, int cx) {
+    static void drawLabel(BlockMania plugin, GuiTitle g, String raw, int cx) {
         centered(plugin, g, tinySafePunct(raw).toUpperCase(java.util.Locale.ROOT).trim(), cx, LABEL_MAX, "minecraft:tiny_y91");   // 1 px sopra tiny_y92
+    }
+
+    /** ONDATA 5: testo di un pulsante con font tiny_y<N> a scelta (es. popup andamento tiny_y132) e larghezza max (advance, 52 = 51 px visibili). */
+    static void drawLabel(BlockMania plugin, GuiTitle g, String raw, int cx, int max, String font) {
+        centered(plugin, g, tinySafePunct(raw).toUpperCase(java.util.Locale.ROOT).trim(), cx, max, font);
     }
 
     /** Una riga di testo piccolo centrata su cx (pixel immagine), ombra 1 px a destra come topTitle. */
@@ -1118,11 +1310,11 @@ public final class UserProfilePowers implements Listener {
     }
 
     private void showCommands(Player p, String label, List<String> cmds, int page, Consumer<String> onPick, Runnable onBack,
-                              boolean historyButton, Runnable onHistory, Consumer<GuiTitle> background) {
+                              boolean historyButton, Runnable onHistory, Consumer<GuiTitle> background, Map<String, String[]> infoMap) {
         int pages = Math.max(1, cmds.size() - 2);
         page = Math.max(0, Math.min(pages - 1, page));
         List<String> trio = cmds.subList(page, Math.min(cmds.size(), page + 3));
-        String img = imageFor(trio, label);
+        String img = infoMap != null ? null : imageFor(trio, label);   // le liste di voci (regole) non hanno immagini fisse
         boolean drawn = img != null;
         if (!drawn) {
             img = IMG_EMPTY;
@@ -1170,17 +1362,17 @@ public final class UserProfilePowers implements Listener {
         }
         if (pages > 1) {
             put(h, SLOT_PREV, pane("&7pagina precedente", List.of()),
-                    () -> showCommands(p, label, cmds, pg - 1, onPick, onBack, historyButton, onHistory, background));
+                    () -> showCommands(p, label, cmds, pg - 1, onPick, onBack, historyButton, onHistory, background, infoMap));
             put(h, SLOT_NEXT, pane("&7pagina successiva", List.of()),
-                    () -> showCommands(p, label, cmds, pg + 1, onPick, onBack, historyButton, onHistory, background));
+                    () -> showCommands(p, label, cmds, pg + 1, onPick, onBack, historyButton, onHistory, background, infoMap));
         }
         for (int i = 0; i < trio.size() && i < 3; i++) {
             String cmd = trio.get(i);
-            String[] info = actionInfo(cmd, label);
+            String[] info = infoMap != null && infoMap.containsKey(cmd) ? infoMap.get(cmd) : actionInfo(cmd, label);
             List<String> lore = List.of("&7" + info[1], "", info[2]);
-            ItemStack st = drawn ? pane(info[0], lore) : item(fallbackMaterial(cmd), info[0], lore);
+            ItemStack st = drawn ? pane(info[0], lore) : item(infoMap != null ? Material.PAPER : fallbackMaterial(cmd), info[0], lore);
             put(h, SLOTS_ICON[i], st, () -> later(() -> onPick.accept(cmd)));
-            if (cmd.startsWith("reset") || cmd.endsWith("_remove")) {
+            if (infoMap == null && (cmd.startsWith("reset") || cmd.endsWith("_remove"))) {
                 h.qOnly.add(SLOTS_ICON[i]);   // azzera = eliminazione: solo Q, poi la conferma
             }
         }
@@ -1526,7 +1718,7 @@ public final class UserProfilePowers implements Listener {
         }
         AnvilView av = (AnvilView) event.getView();
         if (s.text) {
-            String raw = av.getRenameText() == null ? s.initial : av.getRenameText();
+            String raw = typed(av, s);
             if (s.onFull != null && !s.done && raw.length() >= ANVIL_LIMIT && !raw.equals(s.initial)) {
                 // arrivato al limite dell'incudine: lo decide il chiamante (al tick dopo, fuori dall'evento)
                 s.done = true;
@@ -1536,16 +1728,14 @@ public final class UserProfilePowers implements Listener {
                 return;
             }
             boolean okText = raw.length() <= 100;
-            event.setResult(pane(okText ? "&ainvia" : "&ctesto troppo lungo",
-                    List.of(okText ? "&7" + (raw.isEmpty() ? "(vuoto)" : raw) : "&7massimo: &f100 caratteri")));
+            event.setResult(anvilSend(s, okText, "TESTO TROPPO LUNGO", "&7massimo: &f100 caratteri"));
             av.setRepairCost(0);
             return;
         }
         String txt = av.getRenameText() == null ? "" : av.getRenameText();
         Long v = parse(txt, s.min);
         boolean ok = v != null && v >= s.min && v <= s.max;
-        event.setResult(pane(ok ? "&ainvia" : "&cnumero non valido",
-                List.of(ok ? "&7" + v : "&7serve: &f" + rangeText(s.min, s.max))));
+        event.setResult(anvilSend(s, ok, "NUMERO NON VALIDO", "&7serve: &f" + rangeText(s.min, s.max)));
         av.setRepairCost(0);
     }
 
@@ -1607,7 +1797,7 @@ public final class UserProfilePowers implements Listener {
         AnvilView av = s.view;
         if (s.text) {
             // testo libero: se non e' stato modificato vale il testo iniziale; vuoto ok
-            String raw = av.getRenameText() == null ? s.initial : av.getRenameText();
+            String raw = typed(av, s);
             if (raw.length() > 100) {
                 err(p, "Il testo puo' avere al massimo 100 caratteri.");
                 reopenAnvil(p, s);
@@ -1686,10 +1876,16 @@ public final class UserProfilePowers implements Listener {
         s.done = true;
         p.closeInventory();
         if (s.text) {
-            later(() -> askText(p, s.title, s.barText, s.initial, s.onText, s.onCancel, s.onFull));
+            later(() -> {
+                anvilNote(s.sheetTitle, s.sheetLore, s.sendInfo);
+                askText(p, s.title, s.barText, s.initial, s.onText, s.onCancel, s.onFull);
+            });
             return;
         }
-        later(() -> askNumber(p, s.title, s.barText, s.min, s.max, s.onOk, s.onCancel));
+        later(() -> {
+            anvilNote(s.sheetTitle, s.sheetLore, s.sendInfo);
+            askNumber(p, s.title, s.barText, s.min, s.max, s.onOk, s.onCancel);
+        });
     }
 
     @EventHandler

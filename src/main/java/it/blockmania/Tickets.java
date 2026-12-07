@@ -2535,11 +2535,18 @@ public final class Tickets implements Listener {
         AnvilSession s = new AnvilSession();
         s.onSend = onSend;
         s.onCancel = onCancel;
-        GuiTitle at = newTitle(IMG_ANVIL, plugin.getConfig().getInt("tickets.anvil-shift", -52));
+        int anvilDx = Ondata5Glyphs.ANVIL_SHIFT != null ? Ondata5Glyphs.ANVIL_SHIFT : plugin.getConfig().getInt("tickets.anvil-shift", -52);
+        GuiTitle at;
+        if (Ondata5Glyphs.ANVIL_IMAGE != null) {
+            at = new GuiTitle(plugin);   // ONDATA 5 M: font anvil5, adv dichiarato 176 (reale 183)
+            at.at(-15 + anvilDx, "&f" + Ondata5Glyphs.ANVIL_IMAGE, Ondata5Glyphs.ANVIL_FONT, Ondata5Glyphs.ANVIL_ADV);
+        } else {
+            at = newTitle(IMG_ANVIL, anvilDx);
+        }
         AnvilView view = MenuType.ANVIL.builder().title(at.build()).build(p);
         s.view = view;
         // oggetti invisibili: l'immagine dell'incudine disegna le icone (casa, scambio, invia)
-        view.setItem(0, pane(" ", List.of("&eclicca per annullare")));
+        view.setItem(0, pane("ANNULLA", List.of("&eclicca per tornare indietro")));   // ONDATA 5 M
         view.setItem(1, pane("&escrivi in chat",
                 List.of("&7annulla: &fscrivi annulla", "", "&eclicca per scrivere in chat")));
         anvils.put(id, s);
@@ -2584,8 +2591,8 @@ public final class Tickets implements Listener {
         }
         AnvilView av = (AnvilView) event.getView();
         String txt = av.getRenameText();
-        s.text = txt == null ? "" : txt;
-        event.setResult(pane("&ainvia", List.of("&7" + clean(s.text))));
+        s.text = txt == null || txt.equals("ANNULLA") ? "" : txt;   // "ANNULLA" = nome del pulsante, non un testo
+        event.setResult(pane("&aINVIA", List.of("&7" + clean(s.text), "", "&eclicca per inviare il messaggio e confermare")));
         av.setRepairCost(0);
     }
 
@@ -2622,7 +2629,7 @@ public final class Tickets implements Listener {
         if (s != null && event.getView().getTopInventory() == s.view.getTopInventory()) {
             event.setCancelled(true);
             if (event.getRawSlot() == 2) {
-                String txt = clean(s.view.getRenameText());
+                String txt = clean("ANNULLA".equals(s.view.getRenameText()) ? "" : s.view.getRenameText());
                 if (txt.isEmpty()) {
                     err(p, "scrivi prima il messaggio");
                     return;

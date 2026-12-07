@@ -523,7 +523,7 @@ public final class Rules {
     private static final long MAX_MS = 10L * 365 * 86_400_000L;
 
     /** Somma di termini "numero+unita'" (s/m/h/d), numero nudo = minuti. -1 formato errato, -2 troppo grande. */
-    private static long parseDurationMs(String s) {
+    static long parseDurationMs(String s) {
         long total = 0;
         String[] parts = s.split("\\+", -1);
         for (String raw : parts) {

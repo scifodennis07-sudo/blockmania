@@ -36,6 +36,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -48,8 +50,8 @@ import java.util.function.Consumer;
  * STAFFBOARD (concept C, docs/STAFFBOARD_SPEC.md): /staffboard, /sb, /adminmania staffboard.
  * <ul>
  *     <li>Pagina 1 (tutto lo staff): TASK, TICKET, PROFILI, REGOLAMENTO, PLAYER ONLINE.</li>
- *     <li>Pagina 2 (tutto lo staff): TAG, TURNI, ANNUNCI STAFF, PLAYER ONLINE (INFO TURNI ora e' la pagina 3 dello staffprofile).</li>
- *     <li>Pagina 3 (owner = da admin in su, piu' OP): STAFFPROFILE, LISTA STAFF, RESOCONTO, ANDAMENTO, PLAYER ONLINE.</li>
+ *     <li>Pagina 2 (tutto lo staff): TAG, TURNI, ANNUNCI STAFF, CLASSIFICA STAFF, PLAYER ONLINE (INFO TURNI ora e' la pagina 3 dello staffprofile).</li>
+ *     <li>Pagina 3 (owner = da admin in su, piu' OP): STAFFPROFILE, LISTA STAFF, RESOCONTO (sinistro andamento, destro resoconto), ARCHIVIO TURNI, PLAYER ONLINE.</li>
  *     PLAYER ONLINE e' sempre l'ultimo slot di ogni pagina.
  * </ul>
  * A sinistra la scheda dello staffer (testa 2D, stelle 7 giorni, incarico task, ticket presi). Ogni riga e' UN pulsante di
@@ -91,14 +93,14 @@ public final class StaffBoard implements Listener {
      * NON e' uguale per tutte (15 17 16 15 16 | 16 17 14 17 16): Minecraft sposta il cursore di quel valore, quindi se il plugin
      * dichiara un advance diverso ogni glifo disegnato dopo scivola della differenza (e il popup scurito con lui).
      */
-    private static final int[] ROW_ICON_ADVS = {14, 14, 14, 13, 14, 14, 13, 13, 14, 0, 0, 14, 14, 14, 14, 0, 0, 0, 0, 121, 14, 14};
+    private static final int[] ROW_ICON_ADVS = {15, 15, 15, 15, 15, 15, 15, 14, 15, 0, 0, 15, 15, 15, 15, 15, 0, 0, 0, 121, 15, 15};
     /**
-     * ONDATA 4: icone riga piu' piccole (11 px max), font staffboard_o4_r1..r5 (drop-in: stessi char, x 58, stessa quota); gli advance
+     * ONDATA 5: icone riga 13x13 max senza ombra, font staffboard_o5_r1..r5 (U+E00F = ARCHIVIO) (drop-in: stessi char, x 58, stessa quota); gli advance
      * sopra sono quelli nuovi (docs/ONDATA4_grafica.md). Velo, cella e "!" restano nei font vecchi (ROW_GLYPH_FONTS). E009 (sistema) non e' ridisegnato.
      */
     private static final String[] ROW_ICON_FONTS = {
-            "minecraft:staffboard_o4_r1", "minecraft:staffboard_o4_r2", "minecraft:staffboard_o4_r3", "minecraft:staffboard_o4_r4",
-            "minecraft:staffboard_o4_r5"};
+            "minecraft:staffboard_o5_r1", "minecraft:staffboard_o5_r2", "minecraft:staffboard_o5_r3", "minecraft:staffboard_o5_r4",
+            "minecraft:staffboard_o5_r5"};
     /** Velo largo delle righe spente "in arrivo" (U+E013, x 55, advance 121), icone spente (TURNI U+E014, IN LAVORAZIONE U+E015), nome centrato 126 (max 92). */
     private static final String ROW_OFF_WIDE = "\ue013";
     private static final int ROW_OFF_WIDE_LABEL_CX = 126;
@@ -119,6 +121,8 @@ public final class StaffBoard implements Listener {
             case "TURNI" -> 12;             // U+E00C (colore, quando sara' attivo); spenta: U+E014
             case "ANNUNCI STAFF" -> 13;     // U+E00D
             case "INFO TURNI" -> 14;        // U+E00E (colore, ex IN LAVORAZIONE)
+            case "CLASSIFICA STAFF" -> Ondata5Glyphs.ROW_ICON_RANKING;    // ONDATA 5: -1 finche' il pack non ha l'icona
+            case "ARCHIVIO TURNI" -> Ondata5Glyphs.ROW_ICON_ARCHIVE;
             default -> -1;
         };
     }
@@ -208,10 +212,10 @@ public final class StaffBoard implements Listener {
     private static final int L_PREV = 38;
     private static final int L_NEXT = 42;
 
-    /** Popup admin piccolo (ANDAMENTO), ONDATA 4: font popup_admin4 U+E000, advance reale 166, 5 icone negli slot 20..24. */
-    private static final String COMPACT_FONT = "minecraft:popup_admin4";
-    private static final String COMPACT_IMAGE = "\ue000";
-    private static final int COMPACT_ADV = 166;
+    /** Popup admin piccolo (ANDAMENTO), ONDATA 4: font popup_admin4 U+E000, advance reale 166, 7 icone negli slot 19..25 (ONDATA 5) e 2 pulsanti conferma in basso. */
+    private static final String COMPACT_FONT = Ondata5Glyphs.ANDAMENTO_FONT;   // ONDATA 5: popup_andamento5
+    private static final String COMPACT_IMAGE = Ondata5Glyphs.ANDAMENTO_IMAGE;
+    private static final int COMPACT_ADV = Ondata5Glyphs.ANDAMENTO_ADV;
     /** Font del testo nella barra del popup piccolo: lettere a y54..58. */
     private static final String COMPACT_BAR_FONT = "minecraft:tiny_y58";
 
@@ -837,12 +841,22 @@ public final class StaffBoard implements Listener {
             askAnnouncement(p);
         } : null, newAnn, null));
 
+        // CLASSIFICA STAFF (ONDATA 5 punto D): lo slot vuoto di pagina 2; PLAYER ONLINE resta l'ultimo
+        out.add(new Line("CLASSIFICA STAFF", plugin.getStaffRoles() != null, List.of(
+                "&7chi ha fatto di piu' tra gli staffer",
+                "",
+                "&7filtri: &ftotale, attivita', produttivita', ticket, task, sanzioni, stelle",
+                "",
+                "&esinistro apri"), () -> {
+            openRanking(p, 1, 0, 0);
+        }, null, null, 0, null));
+
         out.add(onlineLine(p, pg));
         return out;
     }
 
     // ==================================================================
-    //  Pagina 3 (owner = da admin in su, piu' OP): STAFFPROFILE, LISTA STAFF, RESOCONTO, ANDAMENTO, PLAYER ONLINE
+    //  Pagina 3 (owner = da admin in su, piu' OP): STAFFPROFILE, LISTA STAFF, RESOCONTO (+ANDAMENTO), ARCHIVIO TURNI, PLAYER ONLINE
     // ==================================================================
 
     private List<Line> page3(Player p) {
@@ -885,12 +899,11 @@ public final class StaffBoard implements Listener {
                 "",
                 "&7azioni negate oggi non viste: &f" + denied,
                 "",
-                "&esinistro apri &8| &edestro negati &8| &eQ cerca"), () -> {
-            markSeen(p, seenDenied);
-            openLog(p, 0, 0);
+                "&esinistro andamento &8| &edestro resoconto &8| &eQ cerca"), () -> {
+            openTrend(p);
         }, () -> {
             markSeen(p, seenDenied);
-            openLog(p, LOG_FILTERS.size() - 1, 0);   // ultimo filtro = negati
+            openLog(p, 0, 0);
         }, () -> {
             markSeen(p, seenDenied);
             askFilter(p, "log", () -> {
@@ -900,16 +913,16 @@ public final class StaffBoard implements Listener {
             }, LOG_FILTERS.size());
         }, denied, null));
 
-        out.add(new Line("ANDAMENTO", true, List.of(
-                "&7i numeri dello staff: ticket, sanzioni e task",
+        // ARCHIVIO TURNI (ONDATA 5 punto E): al posto di ANDAMENTO, che ora e' il click sinistro di RESOCONTO
+        int nDays = plugin.getInfoTurniGui() == null ? 0 : plugin.getInfoTurniGui().archiveDays().size();
+        out.add(new Line("ARCHIVIO TURNI", plugin.getInfoTurniGui() != null && plugin.getShiftsGui() != null, List.of(
+                "&7i giorni dei turni salvati a mezzanotte",
                 "",
-                "&7oggi, ultimi 7 e 30 giorni",
+                "&7giorni salvati: &f" + nDays,
                 "",
-                "&esinistro apri &8| &edestro classifica"), () -> {
-            openTrend(p);
-        }, () -> {
-            openRanking(p, 0);
-        }, null, 0, null));
+                "&esinistro apri"), () -> {
+            openArchiveTurni(p, 0);
+        }, null, null, 0, null));
 
         out.add(onlineLine(p, pg));
         return out;
@@ -1990,7 +2003,7 @@ public final class StaffBoard implements Listener {
         if (neg) {
             l.add(0, "&cnegato");
         }
-        // item invisibile: la tessera colorata e' disegnata nel titolo sopra lo slot (font resoconto4_r1..r3)
+        // item invisibile: la tessera colorata e' disegnata nel titolo sopra lo slot (font resoconto5_r1..r3)
         return new Entry(pane(kind[1] + kind[2] + " &7- &f" + clean(who.split(" ")[0]), l), null, null, false, null, kind[0].charAt(0));
     }
 
@@ -2145,9 +2158,46 @@ public final class StaffBoard implements Listener {
             openTrend(p);
         }, () -> {
             openPage(p, pg);
-        }, pane("&bclassifica staff", List.of("&7ticket chiusi e stelle, 30 giorni", "", "&eclicca per aprire")), () -> {
-            openRanking(p, 0);
+        }, pane("&aresoconto", List.of("&7tutte le azioni dello staff", "", "&eclicca per aprire")), () -> {
+            markSeen(p, seenDenied);
+            openLog(p, 0, 0);
         }, null, true);
+    }
+
+    /**
+     * ONDATA 5 punto F: riquadro INFO TURNI DI OGGI nel popup andamento (testo tiny nel titolo): titolo giallo (tiny_y96) e 2 righe
+     * (tiny_y104 / tiny_y111) con fascia e staffer prenotati: la fascia in corso e la successiva (o le prime non finite).
+     */
+    private void drawShiftsBox(GuiTitle g) {
+        Shifts sh = Shifts.of(plugin);
+        LocalDate d = Shifts.today();
+        int now = sh.slotNow();
+        int start = 0;
+        if (now >= 0 && now < Shifts.SLOTS) {
+            start = now;
+        } else {
+            while (start < Shifts.SLOTS && sh.isPast(d, start)) {
+                start++;
+            }
+        }
+        String[] fonts = Ondata5Glyphs.ANDAMENTO_BOX_FONTS;
+        int cx = Ondata5Glyphs.ANDAMENTO_BOX_CX;
+        int max = Ondata5Glyphs.ANDAMENTO_BOX_MAX;
+        smallText(g, "TURNI DI OGGI", fonts[0], cx, max, true, "&#ffcd28");
+        int line = 1;
+        for (int r = start; r < Shifts.SLOTS && line <= 2; r++, line++) {
+            Set<UUID> who = new LinkedHashSet<>(sh.staffers(d, r, Shifts.Section.ESTERNO));
+            who.addAll(sh.staffers(d, r, Shifts.Section.INTERNO));
+            StringBuilder names = new StringBuilder();
+            for (UUID id : who) {
+                String n = Bukkit.getOfflinePlayer(id).getName();
+                names.append(names.length() == 0 ? "" : " ").append(n == null ? "?" : n);
+            }
+            smallText(g, Shifts.slotLabel(r) + " " + (names.length() == 0 ? "-" : names), fonts[line], cx, max, true);
+        }
+        if (line == 1) {
+            smallText(g, "NESSUN TURNO", fonts[1], cx, max, true);
+        }
     }
 
     private Entry trendEntry(String model, String name, int[] v) {
@@ -2157,9 +2207,14 @@ public final class StaffBoard implements Listener {
                 "&730 giorni: &f" + v[2])), null, null);
     }
 
-    /** Classifica staff (30 giorni): ticket chiusi, poi stelle. */
-    private void openRanking(Player p, int page) {
-        int pg = 2;
+    /** Filtri della CLASSIFICA STAFF (ONDATA 5 punto D): tutti sugli ultimi 30 giorni. */
+    private static final List<Filter> RANK_FILTERS = List.of(
+            new Filter("totale", "tot"), new Filter("tempo di attivita'", "time"), new Filter("produttivita'", "prod"),
+            new Filter("ticket chiusi", "ticket"), new Filter("task completate", "task"),
+            new Filter("sanzioni date", "sanz"), new Filter("stelle", "stars"));
+
+    /** Classifica staff: pg = pagina della staffboard sotto (1 = pagina 2), fi = filtro, page = pagina del popup. */
+    private void openRanking(Player p, int pg, int fi0, int page) {
         StaffRoles roles = plugin.getStaffRoles();
         Tickets tk = plugin.getTickets();
         StaffStats stats = plugin.getStaffStats();
@@ -2167,6 +2222,8 @@ public final class StaffBoard implements Listener {
             openPage(p, pg);
             return;
         }
+        int fi = Math.floorMod(fi0, RANK_FILTERS.size());
+        String key = RANK_FILTERS.get(fi).key();
         long from = System.currentTimeMillis() - 30 * DAY;
         Map<UUID, Integer> closed = new HashMap<>();
         if (tk != null) {
@@ -2176,46 +2233,118 @@ public final class StaffBoard implements Listener {
                 }
             }
         }
+        Map<UUID, Integer> tasks = new HashMap<>();
+        StaffTasks st = plugin.getStaffTasks();
+        if (st != null) {
+            for (StaffTasks.Task k : st.list(null)) {
+                for (StaffTasks.Order o : k.orders()) {
+                    if (o.status() != StaffTasks.Status.APERTA && o.doneAt() >= from && o.doneBy() != null) {
+                        tasks.merge(o.doneBy(), 1, Integer::sum);
+                    }
+                }
+            }
+        }
+        Map<UUID, Integer> sanctions = new HashMap<>();
+        SanctionManager sm = plugin.getSanctions();
+        if (sm != null) {
+            for (SanctionManager.Entry e : sm.allEntries()) {
+                if (e.time() >= from && e.by() != null) {
+                    sanctions.merge(e.by(), 1, Integer::sum);
+                }
+            }
+        }
         List<UUID> list = new ArrayList<>();
         for (UUID id : roles.knownStaff()) {
             if (roles.roleOf(id) != null) {
                 list.add(id);
             }
         }
+        Shifts sh = Shifts.of(plugin);
+        Map<UUID, Double> hours = new HashMap<>();
         Map<UUID, Double> stars = new HashMap<>();
+        Map<UUID, Double> score = new HashMap<>();
         for (UUID id : list) {
             StaffStats.Ratings r = stats == null ? null : stats.ratings(id);
             stars.put(id, r == null || r.n30() == 0 ? 0.0 : r.avg30());
+            hours.put(id, sh.workedHours(id, 30));
+            int c = closed.getOrDefault(id, 0);
+            int t = tasks.getOrDefault(id, 0);
+            int s = sanctions.getOrDefault(id, 0);
+            double v = switch (key) {
+                case "time" -> hours.get(id);
+                case "prod" -> c + t;
+                case "ticket" -> c;
+                case "task" -> t;
+                case "sanz" -> s;
+                case "stars" -> stars.get(id);
+                default -> c + t + s + hours.get(id);   // totale: ticket + task + sanzioni + ore di turno
+            };
+            score.put(id, v);
         }
-        list.sort(Comparator.<UUID>comparingInt(u -> -closed.getOrDefault(u, 0)).thenComparing(u -> -stars.get(u)));
+        list.sort(Comparator.<UUID>comparingDouble(u -> -score.get(u)).thenComparingInt(u -> -closed.getOrDefault(u, 0))
+                .thenComparingDouble(u -> -stars.get(u)));
         List<Entry> rows = new ArrayList<>();
         Runnable self = () -> {
-            openRanking(p, page);
+            openRanking(p, pg, fi, page);
         };
         int pos = 1;
         for (UUID id : list) {
             StaffStats.Ratings r = stats == null ? null : stats.ratings(id);
-            List<String> l = List.of(
-                    "&7posizione: &f" + pos,
-                    "&7ticket chiusi 30 giorni: &f" + closed.getOrDefault(id, 0),
-                    "&7stelle 30 giorni: &f" + stars(r == null ? 0 : r.avg30(), r == null ? 0 : r.n30()),
-                    "",
-                    "&esinistro staffprofile");
-            ItemStack item = Heads.head2d(id, false, plugin.text("&f" + UserProfilePowers.nameOf(id)), lore(l));
+            List<String> l = new ArrayList<>();
+            l.add("&7posizione: &f" + pos);
+            l.add("&7" + RANK_FILTERS.get(fi).label() + ": &f" + rankValue(key, score.get(id)));
+            l.add("");
+            l.add("&7ticket chiusi: &f" + closed.getOrDefault(id, 0));
+            l.add("&7task completate: &f" + tasks.getOrDefault(id, 0));
+            l.add("&7sanzioni date: &f" + sanctions.getOrDefault(id, 0));
+            l.add("&7ore di turno: &f" + String.format(Locale.ROOT, "%.1f", hours.get(id)));
+            l.add("&7stelle: &f" + stars(r == null ? 0 : r.avg30(), r == null ? 0 : r.n30()));
+            l.add("&8ultimi 30 giorni");
+            l.add("");
+            l.add("&eclicca per aprire lo staffprofile");
+            ItemStack item = Heads.head2d(id, false, plugin.text("&f" + pos + ". " + UserProfilePowers.nameOf(id)), lore(l));
             rows.add(new Entry(item, () -> {
                 plugin.getStaffProfile().open(p, id, 0, self);
             }, null, id));
             pos++;
         }
-        String bar = "classifica";
-        listPopup(p, pg, bar, List.of(new Filter(bar, "")), 0, page, rows, (f, n) -> {
-            openRanking(p, n);
+        listPopup(p, pg, "classifica", RANK_FILTERS, fi, page, rows, (f, n) -> {
+            openRanking(p, pg, f, n);
         }, () -> {
-            openTrend(p);
-        }, pane("&bandamento", List.of("&eclicca per tornare ai numeri")), () -> {
-            openTrend(p);
-        }, null);
+            openPage(p, pg);
+        }, null, null, null);
     }
+
+    private static String rankValue(String key, double v) {
+        return switch (key) {
+            case "time" -> String.format(Locale.ROOT, "%.1f ore", v);
+            case "stars" -> String.format(Locale.ROOT, "%.1f", v);
+            case "tot" -> String.format(Locale.ROOT, "%.1f punti", v);
+            default -> String.valueOf((long) v);
+        };
+    }
+
+    /** ARCHIVIO TURNI (ONDATA 5 punto E): i giorni salvati, click = il giorno in sola lettura (X torna qui). */
+    private void openArchiveTurni(Player p, int page) {
+        InfoTurniGui info = plugin.getInfoTurniGui();
+        if (info == null || plugin.getShiftsGui() == null) {
+            openPage(p, 2);
+            return;
+        }
+        List<Entry> rows = new ArrayList<>();
+        for (LocalDate day : info.archiveDays()) {
+            rows.add(new Entry(icon(Ondata4Glyphs.ARCHIVE_DAY_MODEL, "&f" + DATE_DAY.format(day), info.summaryLore(day)), () -> {
+                plugin.getShiftsGui().openArchive(p, day, () -> openArchiveTurni(p, page));
+            }, null));
+        }
+        listPopup(p, 2, "archivio turni", List.of(new Filter("archivio turni", "")), 0, page, rows, (f, n) -> {
+            openArchiveTurni(p, n);
+        }, () -> {
+            openPage(p, 2);
+        }, null, null, null);
+    }
+
+    private static final DateTimeFormatter DATE_DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     // ==================================================================
     //  Popup lista (U+E119 sopra la staffboard scurita)
@@ -2231,7 +2360,7 @@ public final class StaffBoard implements Listener {
     }
 
     /**
-     * compact = popup admin piccolo (ANDAMENTO, 5 icone): le voci stanno centrate nella riga di mezzo (slot 20..24).
+     * compact = popup admin piccolo (ANDAMENTO, 7 icone): le voci stanno centrate nella riga di mezzo (slot 19..25).
      * Sfondo: font popup_admin (Irene), grigio pieno senza slot; indietro = slot 19, classifica = slot 25 (invisibili).
      */
     private void listPopup(Player p, int pg, String bar, List<Filter> filters, int fi, int page, List<Entry> rows, Reopen reopen,
@@ -2249,16 +2378,23 @@ public final class StaffBoard implements Listener {
                 // ONDATA 4 punto 6: la barra sopra il popup ha SEMPRE un testo (ANDAMENTO / CLASSIFICA); si accende col nuovo pannello del pack
                 smallText(g, bar, COMPACT_BAR_FONT, Ondata4Glyphs.COMPACT_BAR_CX, Ondata4Glyphs.COMPACT_BAR_MAX, false);
             }
+            // ONDATA 5 punto F: 2 pulsanti in basso come il popup di conferma (etichette scritte qui, font tiny_y91)
+            // ONDATA 5: rosso INDIETRO a sinistra, blu a destra (testo max 51 px: RESOCONTO e' 53, quindi REGISTRO); font tiny_y132
+            UserProfilePowers.drawLabel(plugin, g, "INDIETRO", Ondata5Glyphs.ANDAMENTO_BACK_CX, Ondata5Glyphs.ANDAMENTO_LABEL_MAX, Ondata5Glyphs.ANDAMENTO_LABEL_FONT);
+            if (blueItem != null) {
+                UserProfilePowers.drawLabel(plugin, g, "REGISTRO", Ondata5Glyphs.ANDAMENTO_BLUE_CX, Ondata5Glyphs.ANDAMENTO_LABEL_MAX, Ondata5Glyphs.ANDAMENTO_LABEL_FONT);
+            }
+            drawShiftsBox(g);
         } else {
             g.at(-15, "&f" + L_IMAGE, L_FONT, L_ADV);
             smallText(g, bar, L_BAR_FONT, L_BAR_CX, L_BAR_MAX, false);
             navText(g, cur + 1, pages, "", L_NAV, L_NAV_SH, L_NAV_CX, 0);
         }
-        // tessere colorate del resoconto: sopra gli slot della griglia (ONDATA 4: font resoconto4_r1..r3, tessere 14x14, x = 15 + 18c + 1, advance 15)
+        // tessere colorate del resoconto: sopra gli slot della griglia (ONDATA 4: font resoconto5_r1..r3, pittogrammi 12x12, x = 15 + 18c + 2, advance 13)
         for (int i = 0; i < L_PER_PAGE && !compact; i++) {
             int idx = cur * L_PER_PAGE + i;
             if (idx < rows.size() && rows.get(idx).tile() != '\0') {
-                glyph(g, String.valueOf(rows.get(idx).tile()), "minecraft:resoconto4_r" + (i / 7 + 1), 15 + 18 * (1 + i % 7) + 1, 15, "&f", 0);
+                glyph(g, String.valueOf(rows.get(idx).tile()), "minecraft:resoconto5_r" + (i / 7 + 1), 15 + 18 * (1 + i % 7) + 2, 13, "&f", 0);
             }
         }
         // "!" giallo sulle teste dei sanzionati: angolo in basso a destra dell'item (x = 15 + 18c + 9), font della riga di slot
@@ -2273,9 +2409,9 @@ public final class StaffBoard implements Listener {
         if (compact) {
             // senza pulsanti disegnati: indietro e classifica sono slot invisibili ai lati delle 5 icone (19 e 25)
             // ONDATA 4 punto 6: "indietro" come i popup di conferma (X / annulla): item col nome e la riga clic, slot in Ondata4Glyphs
-            put(h, Ondata4Glyphs.COMPACT_BACK_SLOTS, pane("&cindietro", List.of("&eclicca per tornare indietro")), onBack);
+            put(h, Ondata5Glyphs.ANDAMENTO_BACK_SLOTS, pane("&cindietro", List.of("&eclicca per tornare indietro")), onBack);
             if (blueItem != null) {
-                put(h, Ondata4Glyphs.COMPACT_BLUE_SLOTS, blueItem, blueAction);
+                put(h, Ondata5Glyphs.ANDAMENTO_BLUE_SLOTS, blueItem, blueAction);
             }
         } else {
         put(h, L_X, pane("&cindietro", List.of()), onBack);
@@ -2323,7 +2459,7 @@ public final class StaffBoard implements Listener {
                 break;
             }
             Entry e = rows.get(idx);
-            int slot = compact ? 20 + i : 10 + (i / 7) * 9 + (i % 7);
+            int slot = compact ? Ondata5Glyphs.ANDAMENTO_SLOTS[i] : 10 + (i / 7) * 9 + (i % 7);
             h.inventory.setItem(slot, e.item());
             if (e.head() != null) {   // skin di un player offline non ancora nota: a caricamento finito si ridisegna la testa
                 UUID hid = e.head();

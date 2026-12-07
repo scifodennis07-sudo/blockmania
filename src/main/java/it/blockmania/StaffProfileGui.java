@@ -1717,41 +1717,24 @@ public final class StaffProfileGui implements Listener {
 
     /** Flusso con regola staff: codice -> messaggio -> conferma -> StaffDiscipline. */
     private void askStaffRule(Player p, UUID target, StaffDiscipline.Kind kind) {
-        UserProfilePowers ui = plugin.getProfileUi();
-        Runnable cancel = () -> {
-            back2(p, target);
-        };
-        ui.askText(p, "codice regola staff (" + kindLabel(kind) + ")", "CODICE REGOLA", "", code -> Bukkit.getScheduler().runTask(plugin, () -> {
-            if (!p.isOnline()) {
-                return;
-            }
-            Rules rules = plugin.getStaffRules();
-            Rules.Rule rule = rules == null ? null : rules.get(code == null ? "" : code.trim());
-            if (rule == null || rule.type() != ruleType(kind)) {
-                GuiMsg.send(plugin, p, "&cregola staff inesistente o di altro tipo (serve una regola " + kindLabel(kind)
-                        + ", vedi /adminmania staffrules)");
-                back2(p, target);
-                return;
-            }
-            if (kind == StaffDiscipline.Kind.SUSPEND && rule.durationMs() <= 0) {
-                GuiMsg.send(plugin, p, "&cla regola " + rule.code() + " non ha una durata valida per la sospensione");
-                back2(p, target);
-                return;
-            }
-            ui.askText(p, "messaggio per lo staffer", "MESSAGGIO STAFF", "null", msg -> Bukkit.getScheduler().runTask(plugin, () -> {
-                if (!p.isOnline()) {
-                    return;
+        // ONDATA 5 punto K: stesso flusso della sanzione player (popup regole -> messaggio SI/NO -> [incudine] -> ultima conferma)
+        Rules rules = plugin.getStaffRules();
+        List<Rules.Rule> list = new ArrayList<>();
+        if (rules != null) {
+            for (Rules.Rule r : rules.byType(ruleType(kind))) {
+                if (kind != StaffDiscipline.Kind.SUSPEND || r.durationMs() > 0) {
+                    list.add(r);   // la sospensione vuole una durata valida
                 }
-                String verb = switch (kind) {
-                    case WARN -> "Warnare";
-                    case DEPEX -> "Depexare";
-                    case SUSPEND -> "Sospendere";
-                };
-                ui.confirmOver(p, verb + " " + nameOf(target) + " con la regola " + rule.code() + "?", bg2(target), () -> {
-                    doDiscipline(p, target, kind, rule, msg);
-                }, cancel);
-            }), cancel);
-        }), cancel);
+            }
+        }
+        String verb = switch (kind) {
+            case WARN -> "Warnare";
+            case DEPEX -> "Depexare";
+            case SUSPEND -> "Sospendere";
+        };
+        plugin.getProfileUi().ruleFlow(p, kindLabel(kind), "staffer", list, bg2(target), () -> back2(p, target), () -> back2(p, target),
+                rule -> verb + " " + nameOf(target) + " con la regola " + rule.code() + "?",
+                (rule, msg) -> doDiscipline(p, target, kind, rule, msg));
     }
 
     /** Applica la regola staff scelta, con permessi, audit e messaggio allo staff. */

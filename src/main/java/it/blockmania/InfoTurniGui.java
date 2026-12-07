@@ -63,8 +63,8 @@ public final class InfoTurniGui implements Listener {
     // ---------- pack ----------
     private static final int SIZE = 54;
     private static final int IMG = -22;
-    private static final String BG = "\ue144";   // ONDATA 4: staffprofile-pg3 (adv reale 186)
-    private static final String BG_FONT = "minecraft:staffprofile_pg3";
+    private static final String BG = "\ue144";   // ONDATA 5: staffprofile-pg3-o5 (SEMPRE -> TOT, adv reale 186)
+    private static final String BG_FONT = "minecraft:staffprofile_pg3o5";
     private static final int IMG_ADV = 179;      // avanzamento dichiarato (reale 186 - 7), come le altre GUI
     private static final String SEG_FONT = "minecraft:turni_seg";
     private static final int SEG_X = 25;         // primo segmento, passo 5, 28 segmenti
@@ -532,16 +532,7 @@ public final class InfoTurniGui implements Listener {
                     hasNext ? () -> ctx.boardPage().accept(2) : null);
         }
         put(h, S_BAR_HEAD, pane("&finfo turni", List.of(pgLore)), null);
-        // archivio (popup): giorni salvati a mezzanotte; icona grafica DA COLLEGARE (qui resta l'area dell'ex "informazioni")
-        int nDays = archiveDays().size();
-        List<String> archLore = List.of(
-                "&7giorni salvati: &f" + nDays,
-                "&7pausa in corso: &f" + (d.onPause() ? "si" : "no"),
-                "",
-                "&eclicca per aprire");
-        // ONDATA 4: il pulsante arancione (colonne 7+8) ha l'icona scatola (archivio_icona) sullo slot 7, pane invisibile sull'8
-        put(h, new int[]{S_INFO[0]}, icon(Ondata4Glyphs.ARCHIVE_ICON_MODEL, "&6archivio turni", archLore), () -> openArchive(viewer, h, 0));
-        put(h, new int[]{S_INFO[1]}, pane("&6archivio turni", archLore), () -> openArchive(viewer, h, 0));
+        // ONDATA 5 (E): niente icona archivio qui, ARCHIVIO TURNI e' ora una voce della pagina admin della staffboard
 
         // testa: l'admin scorre gli staffer (sinistro successivo, destro precedente)
         List<String> hl = new ArrayList<>();
@@ -571,11 +562,11 @@ public final class InfoTurniGui implements Listener {
         put(h, S_WORK, pane("&eore di turno", List.of(
                 "&7ultimi 7 giorni: &f" + clock(d.work7()),
                 "&7ultimi 30 giorni: &f" + clock(d.work30()),
-                "&7di sempre: &f" + clock(d.workAll()))), null);
+                "&7totale: &f" + clock(d.workAll()))), null);
         put(h, S_PAUSE, pane("&eore di pausa", List.of(
                 "&7ultimi 7 giorni: &f" + clock(d.pause7()),
                 "&7ultimi 30 giorni: &f" + clock(d.pause30()),
-                "&7di sempre: &f" + clock(d.pauseAll()))), null);
+                "&7totale: &f" + clock(d.pauseAll()))), null);
 
         // barra: percentuale, ore fatte (il minimo solo all'admin), pausa totale
         put(h, S_BAR, pane("&fsettimana", barLore(h, d)), null);
@@ -607,8 +598,10 @@ public final class InfoTurniGui implements Listener {
         } else {
             l.add("&7ore fatte: &f" + clock(d.week()));
         }
-        l.add("&7pausa totale: &f" + clock(d.pause7()));
-        l.add("&7ore di sempre: &f" + clock(d.workAll()));
+        l.add("&7pausa 7 giorni: &f" + clock(d.pause7()));
+        l.add("&7pausa 30 giorni: &f" + clock(d.pause30()));
+        l.add("&7pausa totale: &f" + clock(d.pauseAll()));
+        l.add("&7ore totali: &f" + clock(d.workAll()));
         if (d.onPause()) {
             l.add("");
             l.add("&6in pausa adesso");
@@ -669,7 +662,7 @@ public final class InfoTurniGui implements Listener {
     private static final DateTimeFormatter DAY_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     /** Giorni archiviati (piu' recente per primo). Contratto Shifts (Andrea6): List<LocalDate> archiveDays(). */
-    private List<LocalDate> archiveDays() {
+    List<LocalDate> archiveDays() {
         List<LocalDate> out = new ArrayList<>();
         List<LocalDate> raw = Shifts.of(plugin).archiveDays();
         if (raw != null) {
@@ -679,53 +672,8 @@ public final class InfoTurniGui implements Listener {
         return out;
     }
 
-    /** Apre il popup ARCHIVIO sopra la pagina base (scurita, titolo identico). */
-    private void openArchive(Player viewer, Holder base, int page) {
-        List<LocalDate> days = archiveDays();
-        int pages = Math.max(1, (days.size() + L_PER_PAGE - 1) / L_PER_PAGE);
-        int cur = Math.max(0, Math.min(page, pages - 1));
-        Data d = data(base.target);
-        Holder h = new Holder();
-        h.popup = true;
-        h.target = base.target;
-        h.ctx = base.ctx;
-        h.admin = base.admin;
-        h.phase = base.phase;
-        GuiTitle g = new GuiTitle(plugin);
-        UserProfilePowers.drawDimmed(plugin, g, gg -> draw(gg, base, d, 7));
-        g.at(-15, "&f" + L_IMAGE, L_FONT, L_ADV);
-        barText(g, "ARCHIVIO");   // ONDATA 4: la barra del popup dice ARCHIVIO (lettere a y38)
-        popupNav(g, cur + 1, pages);
-        h.inventory = Bukkit.createInventory(h, SIZE, g.build());
-
-        put(h, L_X, pane("&cindietro", List.of()), () -> open(viewer, base.target, base.ctx));
-        String pgLore = "&7pagina: &f" + (cur + 1) + "&8/&f" + pages;
-        put(h, new int[]{L_PREV}, pane("&7pagina precedente", List.of(pgLore)), cur > 0 ? () -> openArchive(viewer, base, cur - 1) : null);
-        put(h, new int[]{L_NEXT}, pane("&7pagina successiva", List.of(pgLore)), cur < pages - 1 ? () -> openArchive(viewer, base, cur + 1) : null);
-        if (days.isEmpty()) {
-            h.inventory.setItem(22, icon("task_cartella_vuota", "&7nessun giorno archiviato", List.of()));
-        }
-        for (int i = 0; i < L_PER_PAGE; i++) {
-            int idx = cur * L_PER_PAGE + i;
-            if (idx >= days.size()) {
-                break;
-            }
-            LocalDate day = days.get(idx);
-            int slot = 10 + (i / 7) * 9 + (i % 7);
-            h.inventory.setItem(slot, icon(Ondata4Glyphs.ARCHIVE_DAY_MODEL, "&f" + DAY_FMT.format(day), summaryLore(day)));
-            h.actions.put(slot, () -> {
-                // sola lettura: dal "indietro" si torna a questo popup (stessa pagina)
-                plugin.getShiftsGui().openArchive(viewer, day, () -> {
-                    Holder again = open(viewer, base.target, base.ctx);
-                    openArchive(viewer, again, cur);
-                });
-            });
-        }
-        viewer.openInventory(h.inventory);
-    }
-
     /** Lore con le info generali del giorno (Shifts.archiveSummary), in italiano. */
-    private List<String> summaryLore(LocalDate day) {
+    List<String> summaryLore(LocalDate day) {
         List<String> lore = new ArrayList<>();
         Map<String, Object> sum = Shifts.of(plugin).archiveSummary(day);
         if (sum != null && !sum.isEmpty()) {
