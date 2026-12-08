@@ -79,6 +79,7 @@ public final class BlockMania extends JavaPlugin {
     private PauseGui pauseGui;
     private TicketStaffGui ticketStaffGui;
     private Tutorial tutorial;
+    private TutorialStaff tutorialStaff;
     private final BarStack bars = new BarStack();
     private BlockEdit blockEdit;
     private MineTemplates mineTemplates;
@@ -181,6 +182,8 @@ public final class BlockMania extends JavaPlugin {
         tutorial.load();
         getServer().getScheduler().runTask(this, tutorial::spawnSaved);
         getServer().getPluginManager().registerEvents(tutorial, this);
+        tutorialStaff = new TutorialStaff(this);
+        getServer().getPluginManager().registerEvents(tutorialStaff, this);
         PluginCommand tutorialCommand = getCommand("tutorial");
         if (tutorialCommand != null) {
             tutorialCommand.setExecutor(tutorial);
@@ -569,6 +572,9 @@ public final class BlockMania extends JavaPlugin {
         if (tickets != null) {
             tickets.stop();
         }
+        if (tutorialStaff != null) {
+            tutorialStaff.stopAll();
+        }
         if (tutorial != null) {
             tutorial.stop();
         }
@@ -679,6 +685,10 @@ public final class BlockMania extends JavaPlugin {
 
     public BarStack getBars() {
         return bars;
+    }
+
+    public TutorialStaff getTutorialStaff() {
+        return tutorialStaff;
     }
 
     public Tutorial getTutorial() {

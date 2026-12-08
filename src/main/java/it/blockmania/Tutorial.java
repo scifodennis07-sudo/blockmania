@@ -219,6 +219,10 @@ public final class Tutorial implements Listener, CommandExecutor, TabCompleter {
 
     public void handle(CommandSender sender, String[] args) {
         String sub = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+        if (sub.equals("staff")) {
+            plugin.getTutorialStaff().handle(sender, java.util.Arrays.copyOfRange(args, 1, args.length));
+            return;
+        }
         boolean admin = sender.hasPermission("blockmania.tutorial.admin");
         if (!sub.isEmpty() && !sub.equals("skip") && !admin) {
             sender.sendMessage("§cnon hai il permesso");
@@ -837,11 +841,14 @@ public final class Tutorial implements Listener, CommandExecutor, TabCompleter {
     public List<String> complete(CommandSender sender, String[] args) {
         List<String> out = new ArrayList<>();
         if (!sender.hasPermission("blockmania.tutorial.admin")) {
+            if (args.length == 1 && "staff".startsWith(args[0].toLowerCase(Locale.ROOT))) {
+                out.add("staff");
+            }
             return out;
         }
         String c0 = args.length > 0 ? args[0].toLowerCase(Locale.ROOT) : "";
         if (args.length == 1) {
-            out.addAll(List.of("skip", "setpoint", "resetpoint", "skin", "anim", "animazioni"));
+            out.addAll(List.of("staff", "skip", "setpoint", "resetpoint", "skin", "anim", "animazioni"));
         } else if (args.length == 2 && c0.equals("skin")) {
             out.addAll(KEYS);
         } else if (args.length == 2 && (c0.equals("setpoint") || c0.equals("resetpoint"))) {

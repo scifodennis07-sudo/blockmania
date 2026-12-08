@@ -1,0 +1,190 @@
+# ----------------------------------------------------------------------
+#  TUTORIAL STAFF (/tutorial staff). Si modifica senza ricompilare: il file sta in plugins/BlockMania/ e si rilegge a ogni avvio.
+#  Se vuoi riavere quello originale cancella il file e riavvia.
+#
+#  Ogni capitolo:  id, conferma (false = niente popup), fisso (inizio|fine = resta ai due estremi),
+#                  gradi (ruoli per cui il capitolo va PRIMA, es. [mod, sr_mod]), l1 / l2 / l3 = livello 1 normale, 2 piu' facile, 3 facilissimo.
+#  Ogni riga:      "D: testo" (Denny, azzurro) oppure "A: testo" (Andrew, rosso)
+#                  oppure {t: "D: testo", azione: "...", evidenzia: "Gui:voce"}
+#  azione (solo livello 1):
+#      open:Gui                  il passo va avanti quando si apre quella GUI
+#      click:Gui:voce            ... quando clicchi la voce (nome dell'item, anche solo una parte)
+#      click:Gui:voce>AltGui     ... oppure quando si apre AltGui (rete di sicurezza se il nome non coincide)
+#  Gui = StaffBoard, ShiftsGui, PauseGui, InfoTurniGui, TicketStaffGui, TaskGui, StaffProfileGui, UserProfileGui, RulesGui
+#  La voce da cliccare lampeggia (item normale / item con bagliore ogni 10 tick). Con "evidenzia" si fa lampeggiare un'altra voce.
+# ----------------------------------------------------------------------
+solleciti:
+  - "D: Ehi, tutto a posto? Prova a cliccare dove lampeggia."
+  - "A: Ci sei? Qui. Clicca qui."
+  - "D: Ancora? Va bene, ma facciamo in fretta."
+arrabbiato: "A: Basta, mi arrabbio. Si clicca lì, non è difficile!"
+calmo: "D: Andrew, calmo! Prenditi il tempo che ti serve, io resto qui."
+spento-denny: "D: Ok, ci rivediamo. Quando vuoi: /tutorial staff."
+spento-andrew: "A: Finalmente."
+
+capitoli:
+  - id: inizio
+    conferma: false
+    fisso: inizio
+    l1:
+      - "D: Ehi! Benvenuto nello staff! Io sono Denny."
+      - "A: E io Andrew. Qui non si gioca, si lavora."
+      - "D: Ti spieghiamo tutto, con calma. Tu fai quello che ti chiediamo."
+      - "A: E non dire poi lo faccio. Lo fai adesso."
+
+  - id: staffboard
+    l1:
+      - "D: La staffboard è la tua base. Da qui apri tutto."
+      - {t: "D: Aprila adesso con il tuo oggetto staff.", azione: "open:StaffBoard"}
+      - "A: Tre pagine. Le cambi con le frecce in alto."
+      - "D: La testa a sinistra è il tuo profilo. Cliccala e si apre."
+    l2:
+      - "D: Pensala come un menu. Ogni riga è una cosa da fare."
+    l3:
+      - "A: Menu. Clicchi la riga. Si apre. Fine."
+
+  - id: bossbar
+    l1:
+      - "D: Guarda in alto, sopra lo schermo: la bossbar staff."
+      - "A: TICKET: player che aspettano. Giallo = urgente. Grigio = zero."
+      - "D: TASK sono i lavori da prendere. NOTIFICHE sono le novità per te."
+      - "A: PLAYER e STAFF: quanti sono online adesso."
+    l2:
+      - "D: È un cartellino che ti avvisa. Numero giallo = qualcuno aspetta."
+    l3:
+      - "A: Numero diverso da zero = c'è lavoro."
+
+  - id: turni
+    l1:
+      - "D: Ogni giorno hai dei turni da due ore. Apri TURNI dalla staffboard."
+      - {t: "A: Clicca TURNI.", azione: "click:StaffBoard:turni>ShiftsGui"}
+      - "A: Sei righe, sei fasce. Ogni riga ha cinque posti."
+      - "D: Il + significa posto libero. Clicca e ti prenoti. Il + resta, così vedi quanti ne restano."
+      - "A: ESTERNO è tutto ciò che è fuori da Minecraft: Discord, forum. INTERNO è dentro il gioco: task, ticket."
+      - "D: Puoi prenotare prima dell'orario, mai dopo. Il segno grigio vuol dire che è passato."
+      - "A: A mezzanotte si azzera tutto. La giornata finisce in archivio."
+    l2:
+      - "D: Scegli una fascia, clicca il +, sei dentro."
+    l3:
+      - "A: Clicca il +. Tu lavori in quell'ora."
+
+  - id: pausa
+    l1:
+      - "D: Hai bisogno di una pausa? C'è il tasto PAUSA nella GUI turni."
+      - {t: "A: Clicca PAUSA.", azione: "click:ShiftsGui:pausa>PauseGui"}
+      - "A: Parte il timer. Non si chiude. Se esci dal server, continua."
+      - "D: Quando torni clicca FINE PAUSA e scrivi il motivo."
+      - "A: Le ore di pausa non contano come lavoro. Dimenticartene è un problema tuo."
+    l2:
+      - "D: Pausa = il tempo non conta. Finita? FINE PAUSA."
+    l3:
+      - "A: Clicca PAUSA. Poi FINE PAUSA."
+
+  - id: info-turni
+    l1:
+      - "D: Nel tuo profilo staff, pagina 3, vedi INFO TURNI."
+      - {t: "A: Apri il tuo profilo, pagina 3.", azione: "open:InfoTurniGui", evidenzia: "StaffBoard:info"}
+      - "A: 7g, 30g e TOT: le tue ore di lavoro e di pausa."
+      - "D: La barra è il tuo minimo settimanale: 14 ore. Cresce con te."
+      - "A: L'archivio mostra i giorni passati, in sola lettura."
+    l2:
+      - "D: Più ore fai, più la barra si riempie."
+    l3:
+      - "A: Barra piena = bravo."
+
+  - id: ticket
+    gradi: [jr_helper, helper]
+    l1:
+      - "D: Un player ha un problema? Apre un ticket. Lo trovi dalla staffboard."
+      - {t: "A: Clicca TICKET.", azione: "click:StaffBoard:ticket>TicketStaffGui"}
+      - "A: Prendilo, rispondi, e quando è risolto lo chiudi. Ti chiede conferma."
+      - "D: Se non sai rispondere, lo passi a qualcuno più esperto."
+      - "A: Un ticket lasciato a marcire è un player che se ne va."
+    l2:
+      - "D: Prendi, rispondi, chiudi."
+    l3:
+      - "A: Apri. Rispondi. Chiudi."
+
+  - id: task
+    l1:
+      - "D: Le task sono lavori da fare: controlli, costruzioni, tutto."
+      - {t: "A: Clicca TASK.", azione: "click:StaffBoard:task>TaskGui"}
+      - "A: Ne prendi una, la completi, oppure la annulli. Ogni azione è registrata."
+      - "D: Se non ce la fai, annullala. Meglio dirlo che sparire."
+    l2:
+      - "D: Prendi una task, falla, segnala che è finita."
+    l3:
+      - "A: Prendi. Fai. Finisci."
+
+  - id: profili
+    l1:
+      - "D: Da PROFILI trovi qualsiasi giocatore."
+      - {t: "A: Clicca PROFILI e cerca un nome.", azione: "click:StaffBoard:profili"}
+      - "A: Il profilo utente ha le pagine: stamina, grado, VIP, cronologia."
+      - "D: La testa apre l'altro profilo. Con il tasto Q cambi il nick."
+    l2:
+      - "D: È la scheda del giocatore."
+    l3:
+      - "A: Scheda. Dice chi è."
+
+  - id: sanzioni
+    gradi: [jr_mod, mod, sr_mod]
+    l1:
+      - "D: Un player rompe le regole? Dal suo profilo scegli mute, warn o ban."
+      - "A: Premi AGGIUNGI. Scegli la regola. Il plugin mostra solo quelle giuste."
+      - "D: Poi ti chiede se vuoi scrivere un messaggio al player. Puoi dire sì o no."
+      - "A: Alla fine una conferma. Rileggila prima di cliccare."
+      - "D: RIDUCI serve solo a ridurre. Se vuoi togliere, usa TOGLI."
+      - "A: E non esagerare. Ogni sanzione resta in cronologia."
+    l2:
+      - "D: AGGIUNGI, regola, conferma."
+    l3:
+      - "A: Regola scelta. Conferma. Fatto."
+
+  - id: regolamento
+    l1:
+      - "D: Le regole stanno nel REGOLAMENTO, con i loro codici."
+      - {t: "A: Leggile bene. Apri il REGOLAMENTO.", azione: "click:StaffBoard:regolamento>RulesGui"}
+      - "A: Sono la base di ogni sanzione."
+      - "D: Dal tuo grado in su puoi anche modificarle."
+    l2:
+      - "D: Un elenco di cose vietate."
+    l3:
+      - "A: Se è scritto, è vietato."
+
+  - id: resoconto
+    l1:
+      - "D: Il RESOCONTO dice cosa ha fatto lo staff. In italiano, chiaro."
+      - "A: Tasto destro: resoconto. Tasto sinistro: andamento."
+      - "D: L'andamento ti mostra come sta andando, e i turni di oggi."
+    l2:
+      - "D: È il diario dello staff."
+    l3:
+      - "A: Diario. Guardi chi ha fatto cosa."
+
+  - id: classifica
+    l1:
+      - "D: La CLASSIFICA STAFF mostra chi lavora di più. Ci sono vari filtri: ore, ticket, task."
+      - "A: TAG sono i gradi. ANNUNCI per comunicare allo staff. CANTIERE per i lavori in corso."
+    l2:
+      - "D: Classifica = chi fa di più."
+    l3:
+      - "A: Classifica. Punti. Gara."
+
+  - id: gradi
+    l1:
+      - "D: Siamo in tanti: jr-helper, helper, mod, admin, e così via."
+      - "A: Ognuno ha i suoi permessi. Se non puoi farlo tu, lo chiedi a chi può."
+      - "D: Un aiuto? Chiedi al grado sopra il tuo, o apri un ticket staff."
+    l2:
+      - "D: Se non sai, chiedi a chi è sopra di te."
+    l3:
+      - "A: Non sai? Chiedi."
+
+  - id: fine
+    conferma: false
+    fisso: fine
+    l1:
+      - "D: Ce l'hai fatta! Adesso sei pronto."
+      - "A: Quasi. Non fare danni."
+      - "D: Puoi rifarlo quando vuoi: /tutorial staff."

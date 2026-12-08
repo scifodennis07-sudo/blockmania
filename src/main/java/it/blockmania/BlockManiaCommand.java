@@ -107,7 +107,7 @@ public final class BlockManiaCommand implements TabExecutor {
             return true;
         }
         if (sub.equals("ricompense") || sub.equals("rewards") || sub.equals("tutorial")) {
-            return args.length > 1 && !(sub.equals("tutorial") && args[1].equalsIgnoreCase("skip"));
+            return args.length > 1 && !(sub.equals("tutorial") && (args[1].equalsIgnoreCase("skip") || args[1].equalsIgnoreCase("staff")));
         }
         return false;
     }
@@ -976,6 +976,7 @@ public final class BlockManiaCommand implements TabExecutor {
             result.addAll(List.of("help", "ricompense", "afk", "tutorial"));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("tutorial")) {
             result.add("skip");
+            result.add("staff");
         }
         String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
         result.removeIf(x -> !x.startsWith(typed));

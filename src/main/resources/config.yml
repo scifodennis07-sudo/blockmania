@@ -2557,6 +2557,12 @@ tutorial:
   fade-out: 1.2             # secondi per tornare a vedere il posto a fine tutorial (all'inizio il nero dura 2 secondi e si toglie in 1)
   end-fade: 1.2             # secondi per tornare nero alla fine (le bande spariscono)
 
+# Tutorial dello STAFF (/tutorial staff). I testi stanno in plugins/BlockMania/tutorial-staff.yml (si rilegge a ogni avvio).
+tutorial-staff:
+  auto-start: true          # parte da solo la prima volta che un nuovo staffer entra (il "gia' visto" e' salvato sul player)
+  auto-start-delay: 200     # tick dopo l'ingresso (i ruoli devono essere gia' assegnati)
+  ms-per-char: 55           # millisecondi di lettura per lettera prima della riga dopo
+
 # ----------------------------------------------------------------------
 #  ADMINMANIA  (/adminmania, alias /am): tutti i comandi dello staff, divisi in gruppi
 #    economy  coin, blockcoin, blockshell        profile  mine, ball, upgrade, power, stamina, rewards, reset
