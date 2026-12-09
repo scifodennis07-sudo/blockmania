@@ -14,7 +14,15 @@ bot.on('messagestr', m => chat.push(m))
 bot.on('kicked', r => { kicked = String(r); console.log('KICK', kicked) })
 bot.on('error', e => { console.log('ERR', e.message) })
 
-function title(w) { try { return w.title ? (w.title.toString ? w.title.toString() : JSON.stringify(w.title)) : '' } catch (e) { return '?' } }
+function strs(x, o = []) { if (typeof x === 'string') o.push(x); else if (Array.isArray(x)) x.forEach(y => strs(y, o)); else if (x && typeof x === 'object') Object.values(x).forEach(y => strs(y, o)); return o }
+function title(w) {
+  try {
+    let t = w.title
+    if (t && t.type && t.value) t = require('prismarine-nbt').simplify(t)
+    if (typeof t === 'string') { try { t = JSON.parse(t) } catch (e) {} }
+    return strs(t).filter(s => !/^(true|false|white|black|gray|[a-z_]+:[a-z_0-9]+)$/.test(s)).join('')
+  } catch (e) { return '?' }
+}
 function describe(w) {
   const items = w.slots.filter(Boolean).filter(i => i.slot < (w.inventoryStart ?? w.slots.length))
   return {

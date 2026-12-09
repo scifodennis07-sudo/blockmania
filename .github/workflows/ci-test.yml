@@ -1,8 +1,6 @@
 name: CI Test (server + client)
 # Solo manuale (o chiamato da un altro repo): NON tocca il workflow Build ne' Falix.
 on:
-  push:
-    branches: [ci-test]
   workflow_dispatch:
     inputs:
       plugin_ref:
@@ -11,6 +9,9 @@ on:
       pack_repo:
         description: "repo del resource pack (privato: serve il segreto PACK_TOKEN, oppure lancia il workflow dal repo del pack)"
         default: "scifodennis07-sudo/maniablock5"
+      publish:
+        description: "pubblica screenshot e log sul ramo ci-out del repo che lancia il workflow (true/false)"
+        default: "false"
       render:
         description: "avvia anche il client grafico con screenshot (true/false)"
         default: "true"
@@ -19,6 +20,9 @@ on:
       plugin_ref: { type: string, default: "ci-test" }
       pack_repo: { type: string, default: "scifodennis07-sudo/maniablock5" }
       render: { type: string, default: "true" }
+      publish: { type: string, default: "false" }
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -72,6 +76,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: logic-risultati, path: out, retention-days: 7 }
+      - name: Pubblica su ramo ci-out
+        if: ${{ always() && (inputs.publish || 'false') == 'true' }}
+        continue-on-error: true
+        env: { GH_TOKEN: "${{ github.token }}", REPO: "${{ github.repository }}", RUN: "${{ github.run_id }}" }
+        run: ci/publish.sh out logic
       - name: Esito
         if: always()
         run: '[ "${{ steps.bot.outputs.rc }}" = 0 ] && [ "${{ steps.chk.outputs.rc }}" = 0 ]'
@@ -124,3 +133,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: render-risultati, path: out, retention-days: 7 }
+      - name: Pubblica su ramo ci-out
+        if: ${{ always() && (inputs.publish || 'false') == 'true' }}
+        continue-on-error: true
+        env: { GH_TOKEN: "${{ github.token }}", REPO: "${{ github.repository }}", RUN: "${{ github.run_id }}" }
+        run: ci/publish.sh out render
