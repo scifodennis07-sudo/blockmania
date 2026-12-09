@@ -639,7 +639,10 @@ public final class BlockMania extends JavaPlugin {
                     aim,
                     s.getDouble("speed", 1.5),
                     Math.max(0, s.getDouble("cooldown", 0.5)),
-                    s.getString("ammo", "standardball").toLowerCase(Locale.ROOT)));
+                    s.getString("ammo", "standardball").toLowerCase(Locale.ROOT),
+                    s.contains("anim-custom-model-data") ? s.getInt("anim-custom-model-data") : null,
+                    s.contains("anim-aim-custom-model-data") ? s.getInt("anim-aim-custom-model-data") : null,
+                    Math.max(0, s.getInt("recoil-ticks", 7))));
         }
     }
 
@@ -887,20 +890,58 @@ public final class BlockMania extends JavaPlugin {
         return getItem(id);
     }
 
-    /** Mette il modello normale o quello "di mira" al lanciapalle. Cambia solo se serve. */
+    /** Mette il modello normale o quello "di mira" al lanciapalle (e il gruppo di cooldown del rinculo). Cambia solo se serve. */
     public ItemStack applyModel(ItemStack item, LauncherItem li, boolean aim) {
-        Integer cmd = aim && li.aimModelData() != null ? li.aimModelData() : li.customModelData();
+        Integer cmd = li.modelData(aim);
         ItemMeta meta = item.getItemMeta();
         if (meta == null) {
             return item;
         }
+        boolean changed = false;
         Integer current = meta.hasCustomModelData() ? meta.getCustomModelData() : null;
-        if (java.util.Objects.equals(current, cmd)) {
-            return item;
+        if (!java.util.Objects.equals(current, cmd)) {
+            meta.setCustomModelData(cmd);
+            changed = true;
         }
-        meta.setCustomModelData(cmd);
-        item.setItemMeta(meta);
+        if (applyRecoilCooldown(meta, li)) {
+            changed = true;
+        }
+        if (changed) {
+            item.setItemMeta(meta);
+        }
         return item;
+    }
+
+    /**
+     * Componente use_cooldown con gruppo UNICO per questo lanciapalle: il client lo legge con la proprieta'
+     * "minecraft:cooldown" dell'item model per animare il rinculo. Ritorna true se ha cambiato qualcosa.
+     * Con il rinculo spento toglie il nostro componente (se c'era).
+     */
+    private boolean applyRecoilCooldown(ItemMeta meta, LauncherItem li) {
+        try {
+            org.bukkit.NamespacedKey group = li.cooldownGroup();
+            boolean has = meta.hasUseCooldown();
+            org.bukkit.NamespacedKey currentGroup = has ? meta.getUseCooldown().getCooldownGroup() : null;
+            if (!li.animated()) {
+                if (has && currentGroup != null && "blockmania".equals(currentGroup.getNamespace())
+                        && currentGroup.getKey().startsWith("lanciapalle_")) {
+                    meta.setUseCooldown(null);
+                    return true;
+                }
+                return false;
+            }
+            float seconds = li.recoilTicks() / 20f;
+            if (has && group.equals(currentGroup) && Math.abs(meta.getUseCooldown().getCooldownSeconds() - seconds) < 0.001f) {
+                return false;
+            }
+            org.bukkit.inventory.meta.components.UseCooldownComponent uc = meta.getUseCooldown();
+            uc.setCooldownSeconds(seconds);
+            uc.setCooldownGroup(group);
+            meta.setUseCooldown(uc);
+            return true;
+        } catch (RuntimeException | LinkageError ex) {
+            return false;   // se l'API non c'e' o fallisce: resta il modello vecchio, senza rinculo
+        }
     }
 
     public Background getBackground() {
@@ -1608,9 +1649,11 @@ public final class BlockMania extends JavaPlugin {
             }
             meta.lore(lore);
         }
-        if (li.customModelData() != null) {
-            meta.setCustomModelData(li.customModelData());
+        Integer model = li.modelData(false);
+        if (model != null) {
+            meta.setCustomModelData(model);
         }
+        applyRecoilCooldown(meta, li);
         meta.getPersistentDataContainer().set(itemKey, PersistentDataType.STRING, li.id());
         LoreWrap.fix(meta);   // lore a capo, tasti -> icone
         stack.setItemMeta(meta);
