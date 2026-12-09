@@ -45,6 +45,7 @@ async function run() {
     try {
       if (st.cmd) bot.chat(st.cmd)
       if (st.key === 'Escape' && bot.currentWindow) bot.closeWindow(bot.currentWindow)
+      if (/^[1-9]$/.test(st.key || '')) bot.setQuickBarSlot(Number(st.key) - 1)
       await sleep((st.wait || 2) * 1000)
       if (!opened && bot.currentWindow) opened = describe(bot.currentWindow)
       r.chat = chat.slice(0, 12)
@@ -60,7 +61,7 @@ async function run() {
     } catch (e) { r.ok = false; r.notes.push('eccezione: ' + e.message) }
     bot.removeListener('windowOpen', onOpen)
     result.steps.push(r)
-    console.log((r.ok ? 'OK  ' : 'FAIL') + ' ' + st.name + (r.window ? '  [GUI "' + r.window.titleCodepoints + '" ' + r.window.filled + '/' + r.window.slots + ' slot]' : '') + (r.notes.length ? '  ' + r.notes.join('; ') : ''))
+    console.log((r.ok ? 'OK  ' : 'FAIL') + ' ' + st.name + (r.window ? '  [GUI "' + r.window.titleCodepoints.slice(0, 30) + '..." (' + r.window.title.length + ' car) ' + r.window.filled + '/' + r.window.slots + ' slot]' : '') + (r.notes.length ? '  ' + r.notes.join('; ') : ''))
     if (bot.currentWindow && !st.gui) { try { bot.closeWindow(bot.currentWindow) } catch (e) {} }
   }
 }

@@ -1,19 +1,95 @@
 {
-  "_doc": "Passi del test. cmd = comando in chat (con /), key = tasto xdotool/mineflayer (Escape...), wait = secondi di attesa dopo il passo, gui = true se ci si aspetta una finestra aperta (solo mineflayer), expect = regex che deve comparire in chat o nel titolo GUI (solo mineflayer). Ogni passo salva uno screenshot (client grafico).",
-  "player": "Tester",
-  "steps": [
-    {"name": "spawn",          "wait": 3},
-    {"name": "help",           "cmd": "/bm help", "wait": 2},
-    {"name": "lanciapalle_pose1", "cmd": "/bm lanciapalle pose 1", "wait": 2},
-    {"name": "staffboard",     "cmd": "/staffboard", "wait": 3, "gui": true},
-    {"name": "staffboard_chiusa", "key": "Escape", "wait": 1},
-    {"name": "userprofile",    "cmd": "/adminmania userprofile Tester", "wait": 3, "gui": true},
-    {"name": "userprofile_chiuso", "key": "Escape", "wait": 1},
-    {"name": "staffprofile",   "cmd": "/adminmania staffprofile Tester", "wait": 3, "gui": true},
-    {"name": "staffprofile_chiuso", "key": "Escape", "wait": 1},
-    {"name": "ticket",         "cmd": "/ticket", "wait": 3, "gui": true},
-    {"name": "ticket_chiuso",  "key": "Escape", "wait": 1},
-    {"name": "mines",          "cmd": "/mines", "wait": 3, "gui": true},
-    {"name": "mines_chiuso",   "key": "Escape", "wait": 1}
-  ]
+ "_doc": "Passi del test. cmd = comando in chat (con /), key = tasto xdotool/mineflayer (Escape...), wait = secondi di attesa dopo il passo, gui = true se ci si aspetta una finestra aperta (solo mineflayer), expect = regex che deve comparire in chat o nel titolo GUI (solo mineflayer). Ogni passo salva uno screenshot (client grafico).",
+ "player": "Tester",
+ "steps": [
+  {
+   "name": "spawn",
+   "wait": 3
+  },
+  {
+   "name": "help",
+   "cmd": "/bm help",
+   "wait": 2
+  },
+  {
+   "name": "dai_lanciapalle",
+   "cmd": "/adminmania get lanciapalle",
+   "wait": 2
+  },
+  {
+   "name": "mano_lanciapalle",
+   "key": "1",
+   "wait": 2
+  },
+  {
+   "name": "lanciapalle_pose1",
+   "cmd": "/bm lanciapalle pose 1",
+   "wait": 2
+  },
+  {
+   "name": "lanciapalle_pose2",
+   "cmd": "/bm lanciapalle pose 2",
+   "wait": 2
+  },
+  {
+   "name": "staffboard",
+   "cmd": "/staffboard",
+   "wait": 3,
+   "gui": true,
+   "expect": "\\uE182"
+  },
+  {
+   "name": "staffboard_chiusa",
+   "key": "Escape",
+   "wait": 1
+  },
+  {
+   "name": "userprofile",
+   "cmd": "/adminmania userprofile Tester",
+   "wait": 3,
+   "gui": true,
+   "expect": "\\uE1C0"
+  },
+  {
+   "name": "userprofile_chiuso",
+   "key": "Escape",
+   "wait": 1
+  },
+  {
+   "name": "staffprofile",
+   "cmd": "/adminmania staffprofile Tester",
+   "wait": 3,
+   "gui": true,
+   "expect": "\\uE142"
+  },
+  {
+   "name": "staffprofile_chiuso",
+   "key": "Escape",
+   "wait": 1
+  },
+  {
+   "name": "ticket",
+   "cmd": "/ticket",
+   "wait": 3,
+   "gui": true,
+   "expect": "\\u3E00"
+  },
+  {
+   "name": "ticket_chiuso",
+   "key": "Escape",
+   "wait": 1
+  },
+  {
+   "name": "mines",
+   "cmd": "/mines",
+   "wait": 3,
+   "gui": true,
+   "expect": "\\uE200"
+  },
+  {
+   "name": "mines_chiuso",
+   "key": "Escape",
+   "wait": 1
+  }
+ ]
 }

@@ -46,11 +46,14 @@ def join_seen():
     except FileNotFoundError: return False
 def shot(tag):
     time.sleep(1.0)
+    # principale: cattura dello schermo Xvfb (niente messaggio "Schermata salvata" in chat); se fallisce, F2
+    r = sh("import", "-window", "root", f"{out}/{tag}.png")
+    if r.returncode == 0: return "xvfb"
     before = set(glob.glob(MC + "/screenshots/*.png"))
     sh("xdotool", "key", "F2"); time.sleep(2.5)
     new = sorted(set(glob.glob(MC + "/screenshots/*.png")) - before)
     if new: shutil.copy(new[-1], f"{out}/{tag}.png"); return "F2"
-    sh("import", "-window", "root", f"{out}/{tag}_xvfb.png"); return "xvfb"
+    return "nessuno"
 def say(text):
     sh("xdotool", "key", "slash" if text.startswith("/") else "t"); time.sleep(0.6)
     sh("xdotool", "type", "--delay", "40", text[1:] if text.startswith("/") else text); time.sleep(0.4)
@@ -69,6 +72,7 @@ if ok:
         if st.get("cmd"): say(st["cmd"])
         if st.get("key"): sh("xdotool", "key", st["key"])
         time.sleep(st.get("wait", 2) + 2)
+        if st.get("gui"): sh("xdotool", "mousemove", "1270", "715"); time.sleep(0.8)   # via il mouse dagli slot (niente tooltip)
         how = shot("%02d_%s" % (i, st["name"])); rep["steps"].append({"name": st["name"], "shot": how}); print(i, st["name"], how, flush=True)
 shutil.copy(MC + "/logs/latest.log", out + "/client-latest.log") if os.path.exists(MC + "/logs/latest.log") else None
 json.dump(rep, open(out + "/client-result.json", "w"))
