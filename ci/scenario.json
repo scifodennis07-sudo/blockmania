@@ -13,7 +13,7 @@
   },
   {
    "name": "dai_lanciapalle",
-   "cmd": "/adminmania get lanciapalle",
+   "cmd": "/adminmania items get lanciapalle",
    "wait": 2
   },
   {

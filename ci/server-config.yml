@@ -1,0 +1,5 @@
+# override per il test (il resto resta come nel config del plugin): niente tutorial automatici che coprono lo schermo
+tutorial:
+  auto-start: false
+tutorial-staff:
+  auto-start: false
