@@ -28,7 +28,7 @@ motd=blockmania-ci
 enable-command-block=true
 P
 cp "$JAR" plugins/BlockMania.jar
-mkdir -p plugins/BlockMania; cp "$HERE/server-config.yml" plugins/BlockMania/config.yml
+mkdir -p plugins/BlockMania; { unzip -p "$JAR" config.yml | grep -m1 "^config-version"; cat "$HERE/server-config.yml"; } > plugins/BlockMania/config.yml
 # op offline (uuid = md5("OfflinePlayer:nome") con bit di versione 3)
 python3 - "$PLAYER" <<'PY' > ops.json
 import hashlib, json, sys
