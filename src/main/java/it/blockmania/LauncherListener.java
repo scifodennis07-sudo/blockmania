@@ -261,7 +261,6 @@ public final class LauncherListener implements Listener {
             PlayerCounters.INSTANCE.recordShot(player, type, power);
         }
         uses.put(li.id(), now);
-        recoil(player, li, cooldownTicks);
 
         var c = plugin.getConfig();
         String path = "ammo." + type + ".";
@@ -283,36 +282,6 @@ public final class LauncherListener implements Listener {
         plugin.playConfiguredSound(player.getEyeLocation(), "items." + li.id());
         plugin.playLayers(player.getEyeLocation(), path + "fire-sounds");
         return true;
-    }
-
-    /**
-     * Rinculo: fa partire il cooldown del gruppo di questo lanciapalle (durata = rinculo, mai piu' lunga della ricarica).
-     * Il client lo legge con la proprieta' "minecraft:cooldown" dell'item model e cambia il modello per ~recoil-ticks.
-     * Nota: durante il cooldown il client non manda clic destri, quindi chi tiene premuto viene tenuto "vivo"
-     * per la durata del rinculo (altrimenti lo sparo automatico si fermerebbe).
-     */
-    private void recoil(Player player, LauncherItem li, int cooldownTicks) {
-        if (!li.animated()) {
-            return;
-        }
-        // l'oggetto in mano deve avere gia' il componente use_cooldown (altrimenti lo mette ora)
-        ItemStack hand = player.getInventory().getItemInMainHand();
-        if (plugin.getLauncher(hand) == li) {
-            plugin.applyModel(hand, li, player.isSneaking());
-        }
-        int ticks = Math.max(1, Math.min(li.recoilTicks(), cooldownTicks));
-        try {
-            player.setCooldown(li.cooldownGroup(), ticks);
-        } catch (RuntimeException ex) {
-            return;
-        }
-        UUID id = player.getUniqueId();
-        Integer until = holdUntil.get(id);
-        if (until != null && holdCount.getOrDefault(id, 0) >= 2) {
-            int now = Bukkit.getCurrentTick();
-            int grace = Math.max(1, plugin.getConfig().getInt("autofire.grace-ticks", 5));
-            holdUntil.put(id, Math.max(until, now + ticks + grace));
-        }
     }
 
     /** Lancia una "raffica" di una palla: una sola, oppure una griglia (es. 3x3) di palle parallele. */

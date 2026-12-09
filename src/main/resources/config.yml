@@ -1202,10 +1202,6 @@ items:
     material: STICK            # tipo di oggetto (STICK, BLAZE_ROD, FEATHER, ...)
     custom-model-data: 1       # modello normale nel resource pack
     aim-custom-model-data: 2   # modello mentre tieni premuto shift (sembra che miri)
-    # RINCULO + due mani in prima persona (pack: docs/LANCIAPALLE_ANIM.md). Togli anim-custom-model-data (o recoil-ticks: 0) = modelli vecchi.
-    anim-custom-model-data: 2001       # modello animato normale (mani + rinculo a ogni sparo)
-    anim-aim-custom-model-data: 2002   # modello animato mentre tieni premuto shift
-    recoil-ticks: 7            # durata del rinculo in tick (20 = 1 secondo; mai piu lunga della ricarica). Il "quanto" arretra e' nel pack
     projectile-custom-model-data: 1   # modello della palla lanciata (togli la riga = palla normale)
     projectile-material: SNOWBALL     # item usato per il modello della palla lanciata
     name: "&b&lLanciapalle"
