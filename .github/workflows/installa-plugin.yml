@@ -1,0 +1,30 @@
+name: Installa plugin
+on:
+  workflow_dispatch:
+    inputs:
+      progetto:
+        description: "slug Modrinth del plugin (es. bettermodel)"
+        default: "bettermodel"
+jobs:
+  installa:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scarica da Modrinth e carica sul server Falix
+        env:
+          SFTP_KEY: ${{ secrets.SFTP_KEY }}
+        run: |
+          P="${{ github.event.inputs.progetto }}"
+          curl -s -A "blockmania-ci" "https://api.modrinth.com/v2/project/$P/version?loaders=%5B%22paper%22%5D&game_versions=%5B%221.21.8%22%5D" > v.json
+          jq -r '.[0] | "versione: \(.version_number) file: \(.files[0].filename)"' v.json
+          url=$(jq -r '.[0].files | map(select(.primary))[0].url // .[0].files[0].url' v.json)
+          name=$(jq -r '.[0].files | map(select(.primary))[0].filename // .[0].files[0].filename' v.json)
+          [ -n "$url" ] && [ "$url" != "null" ] || { echo "nessuna versione per 1.21.8"; exit 1; }
+          curl -sL -A "blockmania-ci" -o "$name" "$url"
+          ls -la "$name"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SFTP_KEY" > ~/.ssh/falix_key
+          chmod 600 ~/.ssh/falix_key
+          ssh-keyscan -p 3928 eu11-free.falixserver.net >> ~/.ssh/known_hosts 2>/dev/null || true
+          printf 'put %s plugins/%s\n' "$name" "$name" > batch.txt
+          sftp -P 3928 -i ~/.ssh/falix_key -b batch.txt scifodennis07.1aeee6eb@eu11-free.falixserver.net
+          echo "caricato plugins/$name"
