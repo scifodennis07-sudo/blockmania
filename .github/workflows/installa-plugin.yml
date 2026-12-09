@@ -12,12 +12,13 @@ jobs:
       - name: Scarica da Modrinth e carica sul server Falix
         env:
           SFTP_KEY: ${{ secrets.SFTP_KEY }}
+          FALIX_API_KEY: ${{ secrets.FALIX_API_KEY }}
         run: |
           P="${{ github.event.inputs.progetto }}"
           curl -s -A "blockmania-ci" "https://api.modrinth.com/v2/project/$P/version?loaders=%5B%22paper%22%5D&game_versions=%5B%221.21.8%22%5D" > v.json
-          jq -r '.[0] | "versione: \(.version_number) file: \(.files[0].filename)"' v.json
-          url=$(jq -r '.[0].files | map(select(.primary))[0].url // .[0].files[0].url' v.json)
-          name=$(jq -r '.[0].files | map(select(.primary))[0].filename // .[0].files[0].filename' v.json)
+          jq -r '([.[]|select(.version_type=="release")]+.)[0] | "versione: \(.version_number) file: \(.files[0].filename)"' v.json
+          url=$(jq -r '([.[]|select(.version_type=="release")]+.)[0].files | (map(select(.primary))[0].url // .[0].url)' v.json)
+          name=$(jq -r '([.[]|select(.version_type=="release")]+.)[0].files | (map(select(.primary))[0].filename // .[0].filename)' v.json)
           [ -n "$url" ] && [ "$url" != "null" ] || { echo "nessuna versione per 1.21.8"; exit 1; }
           curl -sL -A "blockmania-ci" -o "$name" "$url"
           ls -la "$name"
@@ -26,5 +27,12 @@ jobs:
           chmod 600 ~/.ssh/falix_key
           ssh-keyscan -p 3928 eu11-free.falixserver.net >> ~/.ssh/known_hosts 2>/dev/null || true
           printf 'put %s plugins/%s\n' "$name" "$name" > batch.txt
-          sftp -P 3928 -i ~/.ssh/falix_key -b batch.txt scifodennis07.1aeee6eb@eu11-free.falixserver.net
-          echo "caricato plugins/$name"
+          if sftp -P 3928 -i ~/.ssh/falix_key -b batch.txt scifodennis07.1aeee6eb@eu11-free.falixserver.net; then echo "caricato via SFTP plugins/$name"; exit 0; fi
+          API=https://client.falixnodes.net/api/v2/servers/3441159
+          resp=$(curl -s -X POST "$API/files/upload" -H "Authorization: Bearer $FALIX_API_KEY")
+          url=$(echo "$resp" | jq -r '[..|strings|select(startswith("http") and (contains("apidocs")|not))][0] // empty')
+          [ -n "$url" ] || { echo "nessun URL di upload"; echo "$resp" | head -c 300; exit 1; }
+          case "$url" in *\?*) sep='&';; *) sep='?';; esac
+          code=$(curl -s -o up.txt -w '%{http_code}' -X POST "${url}${sep}directory=/plugins" -F "files=@$name")
+          echo "upload: $code"; head -c 300 up.txt; echo
+          [ "$code" -ge 200 ] && [ "$code" -lt 300 ] && echo "caricato plugins/$name"
