@@ -2,7 +2,7 @@ name: CI Test (server + client)
 # Solo manuale (o chiamato da un altro repo): NON tocca il workflow Build ne' Falix.
 on:
   push:
-    branches: [ci-test-register]
+    branches: [ci-test]
   workflow_dispatch:
     inputs:
       plugin_ref:
