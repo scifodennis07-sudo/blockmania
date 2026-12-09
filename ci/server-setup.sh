@@ -1,6 +1,7 @@
 #!/bin/bash
 # uso: server-setup.sh <dir-server> <jar-plugin> [nome-player]   -> prepara Paper 1.21.8 offline-mode su 25565
 set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
 SRV=$1; JAR=$2; PLAYER=${3:-Tester}; MC=1.21.8
 mkdir -p "$SRV/plugins"; cd "$SRV"
 API=https://fill.papermc.io/v3/projects/paper/versions/$MC/builds/latest
@@ -27,7 +28,7 @@ motd=blockmania-ci
 enable-command-block=true
 P
 cp "$JAR" plugins/BlockMania.jar
-mkdir -p plugins/BlockMania; cp "$(dirname "$0")/server-config.yml" plugins/BlockMania/config.yml
+mkdir -p plugins/BlockMania; cp "$HERE/server-config.yml" plugins/BlockMania/config.yml
 # op offline (uuid = md5("OfflinePlayer:nome") con bit di versione 3)
 python3 - "$PLAYER" <<'PY' > ops.json
 import hashlib, json, sys
