@@ -1,0 +1,124 @@
+name: CI Test (server + client)
+# Solo manuale (o chiamato da un altro repo): NON tocca il workflow Build ne' Falix.
+on:
+  workflow_dispatch:
+    inputs:
+      plugin_ref:
+        description: "ramo/tag del plugin da provare (vuoto = ramo da cui lanci)"
+        default: ""
+      pack_repo:
+        description: "repo del resource pack (privato: serve il segreto PACK_TOKEN, oppure lancia il workflow dal repo del pack)"
+        default: "scifodennis07-sudo/maniablock5"
+      render:
+        description: "avvia anche il client grafico con screenshot (true/false)"
+        default: "true"
+  workflow_call:
+    inputs:
+      plugin_ref: { type: string, default: "ci-test" }
+      pack_repo: { type: string, default: "scifodennis07-sudo/maniablock5" }
+      render: { type: string, default: "true" }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: scifodennis07-sudo/blockmania
+          ref: ${{ inputs.plugin_ref || github.ref_name }}
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - run: mvn -B -q package
+      - uses: actions/upload-artifact@v4
+        with: { name: ci-jar, path: target/BlockMania.jar, retention-days: 3 }
+
+  logic:
+    name: Logica (mineflayer, senza grafica)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: scifodennis07-sudo/blockmania
+          ref: ${{ inputs.plugin_ref || github.ref_name }}
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/download-artifact@v4
+        with: { name: ci-jar, path: jar }
+      - name: Server Paper 1.21.8 (offline-mode)
+        run: |
+          ci/server-setup.sh /tmp/srv "$PWD/jar/BlockMania.jar" Tester
+          ci/server-start.sh /tmp/srv
+      - name: Bot mineflayer
+        id: bot
+        run: |
+          mkdir -p out && cd ci/logic && npm install --no-audit --no-fund --silent
+          set +e; node logic.js ../scenario.json "$GITHUB_WORKSPACE/out/logic-result.json" Tester 2>&1 | tee "$GITHUB_WORKSPACE/out/logic.log"
+          echo "rc=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+      - name: Controllo log server
+        id: chk
+        if: always()
+        run: |
+          echo stop > /tmp/srv/in.fifo; sleep 8
+          mkdir -p out; cp -r /tmp/srv/logs out/server-logs; cp /tmp/srv/console.log out/
+          set +e; ci/server-check.sh /tmp/srv 2>&1 | tee out/server-check.txt; echo "rc=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+      - name: Riepilogo
+        if: always()
+        run: |
+          { echo "### Logica (mineflayer)"; echo '```'; cat out/logic.log 2>/dev/null | tail -40; echo; cat out/server-check.txt 2>/dev/null | tail -15; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: logic-risultati, path: out, retention-days: 7 }
+      - name: Esito
+        if: always()
+        run: '[ "${{ steps.bot.outputs.rc }}" = 0 ] && [ "${{ steps.chk.outputs.rc }}" = 0 ]'
+
+  render:
+    name: Client grafico (Xvfb + llvmpipe) con screenshot
+    needs: build
+    if: ${{ (inputs.render || 'true') == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: scifodennis07-sudo/blockmania
+          ref: ${{ inputs.plugin_ref || github.ref_name }}
+      - name: Resource pack
+        id: pack
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.pack_repo || 'scifodennis07-sudo/maniablock5' }}
+          token: ${{ secrets.PACK_TOKEN || github.token }}
+          path: pack
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: actions/download-artifact@v4
+        with: { name: ci-jar, path: jar }
+      - name: Pacchetti grafici
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri libglx-mesa0 libegl1 libopenal1 xdotool imagemagick python3-pip >/dev/null
+          pip install -q minecraft-launcher-lib
+      - name: Server
+        run: |
+          ci/server-setup.sh /tmp/srv "$PWD/jar/BlockMania.jar" Tester
+          ci/server-start.sh /tmp/srv
+      - name: Client + scenario
+        run: |
+          mkdir -p out
+          set +e
+          SRV=/tmp/srv python3 ci/client/run.py ci/scenario.json out "$PWD/pack" 2>&1 | tee out/client-run.log
+          echo "rc=${PIPESTATUS[0]}" >> "$GITHUB_ENV"
+      - name: Raccolta log
+        if: always()
+        run: |
+          echo stop > /tmp/srv/in.fifo; sleep 8
+          mkdir -p out; cp -r /tmp/srv/logs out/server-logs 2>/dev/null; cp /tmp/srv/console.log out/ 2>/dev/null
+          ci/server-check.sh /tmp/srv 2>&1 | tee out/server-check.txt || true
+          { echo "### Client grafico"; ls out/*.png 2>/dev/null | sed 's/^/- /'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: render-risultati, path: out, retention-days: 7 }
