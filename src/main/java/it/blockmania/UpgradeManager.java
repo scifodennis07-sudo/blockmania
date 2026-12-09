@@ -853,5 +853,8 @@ public final class UpgradeManager implements Listener {
             }
             inv.setItem(i, fresh);
         }
+        if (plugin.getFpv() != null) {
+            plugin.getFpv().resync(player); // rimette cmd/animazione del nuovo modello all'oggetto rifatto
+        }
     }
 }

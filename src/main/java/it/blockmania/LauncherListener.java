@@ -281,6 +281,16 @@ public final class LauncherListener implements Listener {
         }
         plugin.playConfiguredSound(player.getEyeLocation(), "items." + li.id());
         plugin.playLayers(player.getEyeLocation(), path + "fire-sounds");
+        if (plugin.getBetterModel() != null) {
+            plugin.getBetterModel().onFire(player); // animazione di sparo (solo con BetterModel)
+        }
+        if (plugin.getFpv() != null) {
+            int block = plugin.getFpv().onFire(player); // rinculo (pack); >0 solo con fire-driver: cooldown
+            if (block > 0 && holdUntil.containsKey(player.getUniqueId())) {
+                // il client non invia clic durante il cooldown: lo sparo automatico non deve interrompersi
+                holdUntil.merge(player.getUniqueId(), now + block + Math.max(1, plugin.getConfig().getInt("autofire.grace-ticks", 5)), Math::max);
+            }
+        }
         return true;
     }
 
@@ -432,6 +442,12 @@ public final class LauncherListener implements Listener {
         } else {
             resetAll(player);
         }
+        if (plugin.getBetterModel() != null) {
+            plugin.getBetterModel().onSneak(player, event.isSneaking()); // zoom + animazione di mira
+        }
+        if (plugin.getFpv() != null) {
+            plugin.getFpv().onSneak(player, event.isSneaking()); // posa di mira + zoom (dopo il reset dei modelli sopra)
+        }
     }
 
     @EventHandler
@@ -440,6 +456,12 @@ public final class LauncherListener implements Listener {
         setAim(player, event.getPreviousSlot(), false);
         if (player.isSneaking()) {
             setAim(player, event.getNewSlot(), true);
+        }
+        if (plugin.getBetterModel() != null) {
+            plugin.getBetterModel().refresh(player); // equipaggia / rimuove il modello braccia
+        }
+        if (plugin.getFpv() != null) {
+            plugin.getFpv().onHeld(player, event.getNewSlot()); // equipaggia + zoom
         }
     }
 
@@ -470,16 +492,31 @@ public final class LauncherListener implements Listener {
                 "%ammo%", String.valueOf(ammo.getAmmo(player, type)),
                 "%max%", String.valueOf(ammo.getAmmoMax(player, type)));
         plugin.playConfiguredSound(player.getLocation(), "ball-switch");
+        if (plugin.getBetterModel() != null) {
+            plugin.getBetterModel().onReload(player); // animazione di ricarica
+        }
+        if (plugin.getFpv() != null) {
+            plugin.getFpv().onReload(player); // animazione di ricarica (pack)
+        }
     }
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         resetAll(event.getPlayer());
+        if (plugin.getBetterModel() != null) {
+            plugin.getBetterModel().refresh(event.getPlayer());
+        }
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         resetAll(event.getPlayer());
+        if (plugin.getBetterModel() != null) {
+            plugin.getBetterModel().remove(event.getPlayer());
+        }
+        if (plugin.getFpv() != null) {
+            plugin.getFpv().remove(event.getPlayer());
+        }
         lastUse.remove(event.getPlayer().getUniqueId());
         holdUntil.remove(event.getPlayer().getUniqueId());
         holdCount.remove(event.getPlayer().getUniqueId());

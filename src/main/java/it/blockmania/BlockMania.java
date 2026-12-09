@@ -87,6 +87,10 @@ public final class BlockMania extends JavaPlugin {
     private StaffStats staffStats;
     private StaffDiscipline staffDiscipline;
     private StaffTasks staffTasks;
+    /** Integrazione opzionale con BetterModel (braccia/animazioni del lanciapalle); null = non attiva. */
+    private BetterModelHook betterModel;
+    /** Lanciapalle in prima persona con braccia (solo resource pack + cmd); sempre creato, attivo da config o da /bm lanciapalle pose. */
+    private LauncherFpv fpv;
 
     /** Palette: codice colore (c, a, e ...) -> {r1,g1,b1, r2,g2,b2}. */
     private final Map<Character, int[]> palette = new HashMap<>();
@@ -153,6 +157,13 @@ public final class BlockMania extends JavaPlugin {
                 adminCommand.setTabCompleter(adminHandler);
             }
         }
+        // BetterModel e' soft-depend: se manca (o l'API non combacia) resta null e il lanciapalle non cambia
+        betterModel = null; // BetterModel non usato (sostituito dal modello nel pack: LauncherFpv)
+        if (betterModel != null) {
+            betterModel.start();
+        }
+        fpv = new LauncherFpv(this);
+        fpv.start();
         getServer().getPluginManager().registerEvents(new LauncherListener(this), this);
         getServer().getPluginManager().registerEvents(new CustomBlockListener(this), this);
         getServer().getPluginManager().registerEvents(upgrades, this);
@@ -532,6 +543,12 @@ public final class BlockMania extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (fpv != null) {
+            fpv.stop();
+        }
+        if (betterModel != null) {
+            betterModel.stop();
+        }
         if (nametags != null) {
             nametags.stop();
         }
@@ -673,6 +690,15 @@ public final class BlockMania extends JavaPlugin {
 
     public UpgradeManager getUpgrades() {
         return upgrades;
+    }
+
+    /** Hook BetterModel, o null se BetterModel non c'e' / e' disattivato nel config. */
+    public LauncherFpv getFpv() {
+        return fpv;
+    }
+
+    public BetterModelHook getBetterModel() {
+        return betterModel;
     }
 
     public MineTemplates getMineTemplates() {

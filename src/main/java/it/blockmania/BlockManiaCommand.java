@@ -171,6 +171,11 @@ public final class BlockManiaCommand implements TabExecutor {
             case "power" -> power(sender, args);
             case "stamina" -> stamina(sender, args);
             case "mines" -> minesCmd(sender, args);
+            case "lanciapalle" -> {
+                if (plugin.getFpv() != null) {
+                    plugin.getFpv().command(sender, java.util.Arrays.copyOfRange(args, 1, args.length));
+                }
+            }
             case "guidebug" -> {
                 if (!sender.hasPermission("blockmania.reload")) {
                     plugin.sendCommand(sender, "no-permission");
@@ -977,6 +982,13 @@ public final class BlockManiaCommand implements TabExecutor {
         } else if (args.length == 2 && args[0].equalsIgnoreCase("tutorial")) {
             result.add("skip");
             result.add("staff");
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("lanciapalle") && sender.hasPermission("blockmania.reload")) {
+            result.add("pose");
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("lanciapalle") && sender.hasPermission("blockmania.reload")) {
+            result.addAll(List.of("1", "2", "3", "4", "5", "6", "7", "8", "off", "default"));
+        }
+        if (args.length == 1 && sender.hasPermission("blockmania.reload")) {
+            result.add("lanciapalle");
         }
         String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
         result.removeIf(x -> !x.startsWith(typed));

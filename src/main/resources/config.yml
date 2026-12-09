@@ -2746,3 +2746,45 @@ turni:
     viola: {da: 21, colore: "#a45cff"}
     oro: {da: 24, colore: "#ffc940"}
   warn-command: ""             # HOOK non ancora usato (warn automatico se ti allontani senza pausa)
+
+# ----------------------------------------------------------------------
+#  LANCIAPALLE CON BRACCIA/ANIMAZIONI (BetterModel, OPZIONALE)
+#  Serve il plugin BetterModel 3.x e il file lanciapalle.bbmodel in plugins/BetterModel/players/
+#  (generato da tools/genera_lanciapalle_bettermodel.py nel repo del pack). Senza BetterModel,
+#  o con enabled: false, il lanciapalle resta com'e': modello item normale 1 / mira 2.
+# ----------------------------------------------------------------------
+bettermodel:
+  enabled: true
+  limb: lanciapalle          # nome del file in plugins/BetterModel/players/ (senza .bbmodel)
+  owner-visible: true        # false = il giocatore NON vede il proprio modello (lo vedono solo gli altri)
+  sync-ticks: 5              # ogni quanti tick controlla chi ha il lanciapalle in mano
+  zoom:
+    enabled: true            # zoom del campo visivo mentre si tiene shift (mira)
+    amount: 0.6              # 0 = nessuno, 0.6 = circa 1.4x, 0.9 = circa 1.8x. RALLENTA anche il passo (stesso meccanismo)
+  ticks:                     # durata delle animazioni singole (come nel .bbmodel: 20 tick = 1 secondo)
+    equip: 9
+    aim: 4
+    aim-out: 4
+    fire: 6
+    reload: 22               # la ricarica parte quando si cambia tipo di palla (tasto Q)
+
+# ----------------------------------------------------------------------
+#  LANCIAPALLE IN PRIMA PERSONA CON BRACCIA (solo resource pack, niente plugin esterni)
+#  Serve il pack con assets/minecraft/models/item/lanciapalle_fpv (tools/genera_lanciapalle_fpv.py).
+#  enabled: false (e nessuna posa personale) = resta il modello originale 1 / mira 2, come sempre.
+#  Prova: /bm lanciapalle pose <1-8>  (solo per te, tiene la posa anche dopo il riavvio); poi scrivi qui il numero migliore.
+# ----------------------------------------------------------------------
+lanciapalle-fpv:
+  enabled: false
+  pose: 1                    # posa per tutti quando enabled: true (1-8)
+  fire-driver: cmd           # cmd = rinculo a frame (non blocca il tasto destro) | cooldown (blocca il clic per la durata)
+  cooldown-group: "blockmania:lanciapalle_fpv"   # gruppo cooldown UNICO del lanciapalle (come nel pack)
+  ticks-per-frame:           # 1 = 20 fotogrammi al secondo
+    fire: 1
+    reload: 1
+    equip: 1
+    aim: 1
+  zoom:
+    enabled: true            # zoom del campo visivo mentre tieni shift
+    amount: 0.5              # 0 = nessuno, 0.5 = circa 1.3x, 0.7 = circa 1.8x
+    keep-sneak-speed: true   # compensa il rallentamento: in mira cammini come con shift normale
