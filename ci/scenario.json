@@ -18,7 +18,7 @@
   },
   {
    "name": "munizioni",
-   "cmd": "/bm ball get all 100",
+   "cmd": "/bm ball get all 20",
    "wait": 2
   },
   {
