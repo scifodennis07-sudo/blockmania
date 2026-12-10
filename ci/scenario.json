@@ -17,13 +17,8 @@
    "wait": 2
   },
   {
-   "name": "posa1",
-   "cmd": "/bm lanciapalle pose 1",
-   "wait": 2
-  },
-  {
-   "name": "posa2",
-   "cmd": "/bm lanciapalle pose 2",
+   "name": "munizioni",
+   "cmd": "/bm ball get all 100",
    "wait": 2
   },
   {
@@ -32,29 +27,128 @@
    "wait": 2
   },
   {
-   "name": "posa4",
-   "cmd": "/bm lanciapalle pose 4",
-   "wait": 2
+   "name": "clip_sparo",
+   "rec": "start",
+   "wait": 0,
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 1
+    },
+    {
+     "do": "click",
+     "n": 4,
+     "gap": 0.8
+    },
+    {
+     "do": "look",
+     "dx": 12,
+     "dy": 0,
+     "steps": 25
+    },
+    {
+     "do": "click",
+     "n": 3,
+     "gap": 0.8
+    },
+    {
+     "do": "look",
+     "dx": -12,
+     "dy": 0,
+     "steps": 50
+    },
+    {
+     "do": "click",
+     "n": 3,
+     "gap": 0.8
+    },
+    {
+     "do": "look",
+     "dx": 0,
+     "dy": -8,
+     "steps": 10
+    },
+    {
+     "do": "look",
+     "dx": 0,
+     "dy": 8,
+     "steps": 20
+    },
+    {
+     "do": "click",
+     "n": 2,
+     "gap": 0.8
+    },
+    {
+     "do": "keydown",
+     "key": "shift"
+    },
+    {
+     "do": "sleep",
+     "s": 1.5
+    },
+    {
+     "do": "click",
+     "n": 3,
+     "gap": 0.9
+    },
+    {
+     "do": "keyup",
+     "key": "shift"
+    },
+    {
+     "do": "key",
+     "key": "r"
+    },
+    {
+     "do": "sleep",
+     "s": 3
+    },
+    {
+     "do": "keydown",
+     "key": "w"
+    },
+    {
+     "do": "look",
+     "dx": 10,
+     "dy": 0,
+     "steps": 25
+    },
+    {
+     "do": "click",
+     "n": 3,
+     "gap": 0.8
+    },
+    {
+     "do": "keyup",
+     "key": "w"
+    },
+    {
+     "do": "sleep",
+     "s": 2
+    },
+    {
+     "do": "key",
+     "key": "2"
+    },
+    {
+     "do": "sleep",
+     "s": 1
+    },
+    {
+     "do": "key",
+     "key": "1"
+    },
+    {
+     "do": "sleep",
+     "s": 2
+    }
+   ]
   },
   {
-   "name": "posa5",
-   "cmd": "/bm lanciapalle pose 5",
-   "wait": 2
-  },
-  {
-   "name": "posa6",
-   "cmd": "/bm lanciapalle pose 6",
-   "wait": 2
-  },
-  {
-   "name": "posa7",
-   "cmd": "/bm lanciapalle pose 7",
-   "wait": 2
-  },
-  {
-   "name": "posa8",
-   "cmd": "/bm lanciapalle pose 8",
-   "wait": 2
+   "name": "fine_clip",
+   "rec": "stop",
+   "wait": 1
   }
  ]
 }

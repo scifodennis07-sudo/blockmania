@@ -59,6 +59,7 @@ def say(text):
     sh("xdotool", "type", "--delay", "40", text[1:] if text.startswith("/") else text); time.sleep(0.4)
     sh("xdotool", "key", "Return")
 
+rec = None
 t0 = time.time(); ok = False
 while time.time() - t0 < 420:
     if cl.poll() is not None: print("client terminato, codice", cl.returncode); break
@@ -71,6 +72,25 @@ if ok:
     for i, st in enumerate(scen["steps"], 1):
         if st.get("cmd"): say(st["cmd"])
         if st.get("key"): sh("xdotool", "key", st["key"])
+        if st.get("rec") == "start":
+            rec = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "x11grab", "-framerate", "20", "-video_size", "1280x720",
+                                    "-i", ":99", "-c:v", "libx264", "-preset", "veryfast", "-crf", "30", "-pix_fmt", "yuv420p",
+                                    f"{out}/{st['name']}.mp4"], env=env, stdin=subprocess.PIPE)
+        for a in st.get("actions", []):
+            d = a["do"]
+            if d == "look":   # muove la visuale a piccoli passi (mouse catturato dal gioco)
+                n = a.get("steps", 20)
+                for _ in range(n):
+                    sh("xdotool", "mousemove_relative", "--", str(a.get("dx", 0)), str(a.get("dy", 0))); time.sleep(a.get("gap", 0.05))
+            elif d == "click":
+                for _ in range(a.get("n", 1)):
+                    sh("xdotool", "click", str(a.get("button", 3))); time.sleep(a.get("gap", 0.7))
+            elif d == "keydown": sh("xdotool", "keydown", a["key"])
+            elif d == "keyup": sh("xdotool", "keyup", a["key"])
+            elif d == "key": sh("xdotool", "key", a["key"])
+            elif d == "sleep": time.sleep(a.get("s", 1))
+        if st.get("rec") == "stop" and rec:
+            time.sleep(1); rec.stdin.write(b"q"); rec.stdin.flush(); rec.wait(timeout=30); rec = None
         time.sleep(st.get("wait", 2) + 2)
         if st.get("gui"): sh("xdotool", "mousemove", "1270", "715"); time.sleep(0.8)   # via il mouse dagli slot (niente tooltip)
         how = shot("%02d_%s" % (i, st["name"])); rep["steps"].append({"name": st["name"], "shot": how}); print(i, st["name"], how, flush=True)
