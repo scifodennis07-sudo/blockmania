@@ -984,6 +984,7 @@ public final class BlockManiaCommand implements TabExecutor {
             result.add("staff");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("lanciapalle") && sender.hasPermission("blockmania.reload")) {
             result.add("pose");
+            result.add("colori");
         } else if (args.length == 3 && args[0].equalsIgnoreCase("lanciapalle") && sender.hasPermission("blockmania.reload")) {
             result.addAll(List.of("1", "2", "3", "4", "5", "6", "7", "8", "off", "default"));
         }

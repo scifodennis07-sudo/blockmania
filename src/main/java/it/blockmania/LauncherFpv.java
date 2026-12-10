@@ -1,6 +1,7 @@
 package it.blockmania;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Color;
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
@@ -18,6 +19,7 @@ import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.components.CustomModelDataComponent;
 import org.bukkit.inventory.meta.components.UseCooldownComponent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitTask;
@@ -25,6 +27,7 @@ import org.bukkit.scheduler.BukkitTask;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -68,6 +71,7 @@ public final class LauncherFpv implements Listener {
     private final Map<UUID, Anim> anims = new HashMap<>();
     private final Map<UUID, Boolean> aim = new HashMap<>();
     private final Set<UUID> zoomed = new HashSet<>();
+    private final LauncherSkin skin;
     private BukkitTask task;
 
     public LauncherFpv(BlockMania plugin) {
@@ -77,6 +81,7 @@ public final class LauncherFpv implements Listener {
         this.poseKey = new NamespacedKey(plugin, "fpv_pose");
         this.zoomKey = new NamespacedKey(plugin, "fpv_zoom");
         this.zoomSneakKey = new NamespacedKey(plugin, "fpv_zoom_sneak");
+        this.skin = new LauncherSkin(plugin);
     }
 
     public void start() {
@@ -146,6 +151,14 @@ public final class LauncherFpv implements Listener {
         boolean changed = false;
         if (!meta.hasCustomModelData() || meta.getCustomModelData() != target) {
             meta.setCustomModelData(target);
+            changed = true;
+        }
+        // colori delle braccia (tint manica/mano dalla skin): accanto ai float, senza toccarli
+        List<Color> cols = skin.colorsFor(p);
+        CustomModelDataComponent cmdc = meta.getCustomModelDataComponent();
+        if (!cols.equals(cmdc.getColors())) {
+            cmdc.setColors(cols);
+            meta.setCustomModelDataComponent(cmdc);
             changed = true;
         }
         UseCooldownComponent uc = meta.getUseCooldown();
@@ -396,6 +409,8 @@ public final class LauncherFpv implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         Player p = event.getPlayer();
         clearZoom(p);
+        skin.forget(p);
+        skin.refresh(p);
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             if (p.isOnline()) {
                 resync(p);
@@ -427,8 +442,12 @@ public final class LauncherFpv implements Listener {
             plugin.sendCommand(sender, "no-permission");
             return;
         }
+        if (args.length > 0 && args[0].equalsIgnoreCase("colori")) {
+            colori(sender, args);
+            return;
+        }
         if (args.length == 0 || !args[0].equalsIgnoreCase("pose")) {
-            sender.sendMessage(plugin.text("&7uso: &f/bm lanciapalle pose <1-" + N_POSES + "|off|default>"));
+            sender.sendMessage(plugin.text("&7uso: &f/bm lanciapalle pose <1-" + N_POSES + "|off|default> &7oppure &f/bm lanciapalle colori <manica hex> <mano hex>|auto"));
             return;
         }
         if (!(sender instanceof Player p)) {
@@ -478,5 +497,32 @@ public final class LauncherFpv implements Listener {
             sender.sendMessage(plugin.text("&7prendi il lanciapalle in mano per vederla"));
         }
         sender.sendMessage(plugin.text("&7posa &e" + pose + " &7(" + POSE_NAMES[pose - 1] + "). &8Spara, shift, Q per provare tutto."));
+    }
+
+    /** /bm lanciapalle colori [<manica hex> <mano hex> | auto]: colori di prova delle braccia (poi torna a auto = skin). */
+    private void colori(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player p)) {
+            sender.sendMessage("solo i giocatori");
+            return;
+        }
+        if (args.length >= 2 && args[1].equalsIgnoreCase("auto")) {
+            skin.setOverride(p, null, null);
+            skin.forget(p);
+            skin.refresh(p);
+        } else if (args.length >= 3) {
+            try {
+                int a = Integer.parseInt(args[1].replace("#", ""), 16) & 0xFFFFFF;
+                int b = Integer.parseInt(args[2].replace("#", ""), 16) & 0xFFFFFF;
+                skin.setOverride(p, a, b);
+            } catch (NumberFormatException ex) {
+                sender.sendMessage(plugin.text("&cesadecimali non validi, esempio: &f/bm lanciapalle colori 556B2F E0B898"));
+                return;
+            }
+        } else {
+            sender.sendMessage(plugin.text("&7braccia: &f" + skin.describe(p) + " &8| &7/bm lanciapalle colori <manica hex> <mano hex>|auto"));
+            return;
+        }
+        resync(p);
+        sender.sendMessage(plugin.text("&7braccia: &f" + skin.describe(p)));
     }
 }
