@@ -27,6 +27,16 @@
    "wait": 2
   },
   {
+   "name": "lanciapalle_colori_prova",
+   "cmd": "/bm lanciapalle colori 2255CC FF9966",
+   "wait": 3
+  },
+  {
+   "name": "lanciapalle_colori_auto",
+   "cmd": "/bm lanciapalle colori auto",
+   "wait": 3
+  },
+  {
    "name": "lanciapalle_pose2",
    "cmd": "/bm lanciapalle pose 2",
    "wait": 2
