@@ -1,0 +1,52 @@
+# ======================================================================
+#  BlockMania - bot Discord per l'assistenza vocale
+#  Guida completa: docs/DISCORD_ASSISTENZA.md
+#
+#  Per attivarlo: metti il token del bot qui sotto, imposta enabled: true e riavvia il server.
+#  Il token e' segreto: non condividerlo e non committarlo.
+#  Se enabled e' false oppure il token e' vuoto il bot non parte e non da' errori.
+# ======================================================================
+enabled: false
+token: ""
+
+# Nome del server Discord (vuoto = il primo server in cui si trova il bot)
+server: ""
+# Fuso orario degli orari HH:mm:ss mostrati su Discord
+fuso: "Europe/Rome"
+
+# Canali (si cercano per NOME, senza ID)
+canali:
+  attesa: "Attesa assistenza"            # vocale
+  pannello: "pannello-assistenza"        # testuale: pannello con la coda
+  storico: "storico-assistenze"          # testuale: una scheda per ogni assistenza
+  categoria-stanze: "STANZE ASSISTENZA"  # categoria dove nascono le vocali
+  prefisso-stanza: "assistenza-"         # nome stanza = prefisso + nick del player
+
+# Ruoli (si cercano per NOME, senza ID)
+ruoli:
+  in-attesa: "In attesa"
+  # chi ha uno di questi ruoli e' staff: usa i bottoni, non finisce in coda
+  staff:
+    - "Founder"
+    - "Co'founder"
+    - "Sradmin"
+    - "Admin"
+    - "Jr admin"
+    - "Sr mod"
+    - "Mod"
+    - "Jr mod"
+    - "Helper"
+    - "Jr helper"
+    - "Assistenza"
+
+# Ogni quanti secondi si aggiornano pannello, schede e soprannomi
+aggiornamento:
+  pannello-secondi: 15
+  schede-secondi: 15
+  soprannome-secondi: 60
+
+# Dopo la chiusura la stanza si cancella appena e' vuota, o comunque dopo questi secondi
+elimina-stanza-dopo-secondi: 60
+
+# true = chi non ha votato l'ultima assistenza non puo' rientrare in coda
+voto-obbligatorio: true

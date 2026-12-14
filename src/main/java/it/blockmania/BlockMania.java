@@ -85,6 +85,7 @@ public final class BlockMania extends JavaPlugin {
     private MineTemplates mineTemplates;
     private MovementLog movements;
     private StaffStats staffStats;
+    private it.blockmania.discord.DiscordBot discordBot;
     private StaffDiscipline staffDiscipline;
     private StaffTasks staffTasks;
     /** Integrazione opzionale con BetterModel (braccia/animazioni del lanciapalle); null = non attiva. */
@@ -311,6 +312,15 @@ public final class BlockMania extends JavaPlugin {
         }
         shops.start();
         getServer().getScheduler().runTaskTimer(this, () -> blocks.saveIfDirtyAsync(), 1200L, 1200L);
+
+        // bot Discord per l'assistenza vocale: spento se discord.yml ha enabled: false o il token e' vuoto
+        try {
+            discordBot = new it.blockmania.discord.DiscordBot(this);
+            discordBot.start();
+        } catch (Throwable t) {
+            discordBot = null;
+            getLogger().warning("Discord: bot non avviato (" + t.getClass().getSimpleName() + ")");
+        }
 
         getLogger().info("BlockMania attivo. Oggetti: " + items.size()
                 + ", blocchi in gioco: " + blocks.count());
@@ -543,6 +553,13 @@ public final class BlockMania extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (discordBot != null) {
+            try {
+                discordBot.stop();
+            } catch (Throwable t) {
+                getLogger().warning("Discord: errore allo spegnimento (" + t.getClass().getSimpleName() + ")");
+            }
+        }
         if (fpv != null) {
             fpv.stop();
         }
@@ -723,6 +740,11 @@ public final class BlockMania extends JavaPlugin {
 
     public Rewards getRewards() {
         return rewards;
+    }
+
+    /** Bot Discord dell'assistenza vocale (null se non e' stato creato; isReady() dice se e' collegato). */
+    public it.blockmania.discord.DiscordBot getDiscordBot() {
+        return discordBot;
     }
 
     public Tickets getTickets() {

@@ -1,5 +1,5 @@
 name: BlockMania
-version: 1.90.1
+version: 1.91.0
 main: it.blockmania.BlockMania
 api-version: '1.21'
 softdepend: [Vault, LuckPerms]
@@ -28,6 +28,9 @@ commands:
     usage: /<command>
     aliases: [miniere]
 permissions:
+  blockmania.admin:
+    description: Permette i comandi di test del bot Discord (/bm discord test)
+    default: op
   blockmania.get:
     description: Permette di ottenere gli oggetti
     default: op

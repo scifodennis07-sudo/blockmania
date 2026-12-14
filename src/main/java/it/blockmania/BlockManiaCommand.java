@@ -115,6 +115,10 @@ public final class BlockManiaCommand implements TabExecutor {
     /** /bm e' per i giocatori. I comandi dello staff sono in /adminmania (la console puo' ancora usarli qui). */
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length > 0 && args[0].equalsIgnoreCase("discord")) {
+            discordCommand(sender, args);
+            return true;
+        }
         if (args.length > 0 && !(sender instanceof org.bukkit.command.ConsoleCommandSender) && staffOnly(args)) {
             if (admin != null && admin.level(sender) > 0) {
                 sender.sendMessage(plugin.text("&7questo comando ora è nel comando dello staff, scrivi: &f"
@@ -125,6 +129,20 @@ public final class BlockManiaCommand implements TabExecutor {
             return true;
         }
         return run(sender, command, label, args);
+    }
+
+    /** /bm discord test <nome> | status: solo console o blockmania.admin. */
+    private void discordCommand(CommandSender sender, String[] args) {
+        if (!(sender instanceof org.bukkit.command.ConsoleCommandSender) && !sender.hasPermission("blockmania.admin")) {
+            plugin.sendCommand(sender, "unknown-subcommand", "%value%", args[0]);
+            return;
+        }
+        var bot = plugin.getDiscordBot();
+        if (bot == null) {
+            sender.sendMessage(plugin.color("&7Il bot Discord non e' attivo."));
+            return;
+        }
+        bot.command(sender, java.util.Arrays.copyOfRange(args, 1, args.length));
     }
 
     boolean run(CommandSender sender, Command command, String label, String[] args) {
@@ -990,6 +1008,13 @@ public final class BlockManiaCommand implements TabExecutor {
         }
         if (args.length == 1 && sender.hasPermission("blockmania.reload")) {
             result.add("lanciapalle");
+        }
+        if (sender.hasPermission("blockmania.admin")) {
+            if (args.length == 1) {
+                result.add("discord");
+            } else if (args.length == 2 && args[0].equalsIgnoreCase("discord")) {
+                result.addAll(List.of("test", "status"));
+            }
         }
         String typed = args[args.length - 1].toLowerCase(Locale.ROOT);
         result.removeIf(x -> !x.startsWith(typed));
