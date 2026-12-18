@@ -388,20 +388,10 @@
      "hover": 1.0
     },
     {
-     "do": "grid",
-     "name": "g02_p1",
-     "rows": 6
-    },
-    {
      "do": "slot",
      "n": 50,
      "hover": 0.3,
      "after": 2.2
-    },
-    {
-     "do": "grid",
-     "name": "g02_online",
-     "rows": 6
     },
     {
      "do": "hover",
@@ -424,11 +414,6 @@
      "n": 6,
      "hover": 0.3,
      "after": 1.4
-    },
-    {
-     "do": "grid",
-     "name": "g02_p2",
-     "rows": 6
     },
     {
      "do": "hover",
@@ -455,11 +440,6 @@
      "n": 41,
      "hover": 0.3,
      "after": 2.2
-    },
-    {
-     "do": "grid",
-     "name": "g02_rank",
-     "rows": 6
     },
     {
      "do": "hover",
@@ -533,11 +513,6 @@
      "after": 1.5
     },
     {
-     "do": "grid",
-     "name": "g02b_p3",
-     "rows": 6
-    },
-    {
      "do": "hover",
      "n": 14,
      "hover": 0.9
@@ -562,11 +537,6 @@
      "n": 32,
      "hover": 0.3,
      "after": 2.2
-    },
-    {
-     "do": "grid",
-     "name": "g02b_andamento",
-     "rows": 6
     },
     {
      "do": "hover",
@@ -607,11 +577,6 @@
      "after": 2.4
     },
     {
-     "do": "grid",
-     "name": "g02b_resoconto",
-     "rows": 6
-    },
-    {
      "do": "hover",
      "n": 10,
      "hover": 1.2
@@ -634,11 +599,6 @@
      "after": 2.2
     },
     {
-     "do": "grid",
-     "name": "g02b_lista",
-     "rows": 6
-    },
-    {
      "do": "hover",
      "n": 10,
      "hover": 1.0
@@ -656,11 +616,6 @@
      "after": 2.2
     },
     {
-     "do": "grid",
-     "name": "g02b_archivio",
-     "rows": 6
-    },
-    {
      "do": "hover",
      "n": 10,
      "hover": 1.0
@@ -670,11 +625,6 @@
      "n": 10,
      "hover": 0.3,
      "after": 2.6
-    },
-    {
-     "do": "grid",
-     "name": "g02b_archday",
-     "rows": 6
     },
     {
      "do": "hover",
@@ -758,11 +708,6 @@
      "hover": 0.9
     },
     {
-     "do": "grid",
-     "name": "g03_p1",
-     "rows": 6
-    },
-    {
      "do": "hover",
      "n": 42,
      "hover": 0.9
@@ -783,11 +728,6 @@
      "button": 3,
      "hover": 0.3,
      "after": 2.2
-    },
-    {
-     "do": "grid",
-     "name": "g03_sanchist",
-     "rows": 6
     },
     {
      "do": "hover",
@@ -812,11 +752,6 @@
      "after": 2.0
     },
     {
-     "do": "grid",
-     "name": "g03_cron",
-     "rows": 6
-    },
-    {
      "do": "hover",
      "n": 20,
      "hover": 0.9
@@ -836,11 +771,6 @@
      "n": 20,
      "hover": 0.3,
      "after": 2.0
-    },
-    {
-     "do": "grid",
-     "name": "g03_cron2",
-     "rows": 6
     },
     {
      "do": "hover",
@@ -863,11 +793,6 @@
      "n": 6,
      "hover": 0.3,
      "after": 1.8
-    },
-    {
-     "do": "grid",
-     "name": "g03_p2",
-     "rows": 6
     }
    ],
    "post": [],
@@ -1102,11 +1027,6 @@
      "after": 2.0
     },
     {
-     "do": "grid",
-     "name": "g05_shifts",
-     "rows": 6
-    },
-    {
      "do": "hover",
      "n": 16,
      "hover": 0.9
@@ -1129,11 +1049,6 @@
      "after": 1.6
     },
     {
-     "do": "grid",
-     "name": "g05_tomorrow",
-     "rows": 6
-    },
-    {
      "do": "hover",
      "n": 21,
      "hover": 1.0
@@ -1145,11 +1060,6 @@
      "after": 1.8
     },
     {
-     "do": "grid",
-     "name": "g05_booked",
-     "rows": 6
-    },
-    {
      "do": "hover",
      "n": 44,
      "hover": 1.0
@@ -1159,11 +1069,6 @@
      "n": 44,
      "hover": 0.3,
      "after": 2.4
-    },
-    {
-     "do": "grid",
-     "name": "g05_pause",
-     "rows": 6
     },
     {
      "do": "sleep",
@@ -1181,20 +1086,10 @@
      "after": 2.0
     },
     {
-     "do": "grid",
-     "name": "g05_reason",
-     "rows": 6
-    },
-    {
      "do": "anvil",
      "text": "pausa caffe",
      "delay": 70,
      "after": 2.2
-    },
-    {
-     "do": "grid",
-     "name": "g05_afterpause",
-     "rows": 6
     },
     {
      "do": "slot",
@@ -1209,11 +1104,6 @@
     {
      "do": "sleep",
      "s": 4.5
-    },
-    {
-     "do": "grid",
-     "name": "g05_bossbar",
-     "rows": 6
     }
    ],
    "post": [],
@@ -1251,11 +1141,6 @@
      "s": 1.5
     },
     {
-     "do": "grid",
-     "name": "g05b_p1",
-     "rows": 6
-    },
-    {
      "do": "hover",
      "n": 11,
      "hover": 1.0
@@ -1277,20 +1162,10 @@
      "after": 1.6
     },
     {
-     "do": "grid",
-     "name": "g05b_p2",
-     "rows": 6
-    },
-    {
      "do": "slot",
      "n": 6,
      "hover": 0.3,
      "after": 2.0
-    },
-    {
-     "do": "grid",
-     "name": "g05b_p3",
-     "rows": 6
     },
     {
      "do": "hover",
@@ -1353,11 +1228,6 @@
      "s": 19
     },
     {
-     "do": "grid",
-     "name": "g06_a",
-     "rows": 6
-    },
-    {
      "do": "cmd",
      "text": "/staffboard",
      "wait": 0.5
@@ -1376,11 +1246,6 @@
      "s": 3.0
     },
     {
-     "do": "grid",
-     "name": "g06_board",
-     "rows": 6
-    },
-    {
      "do": "hover",
      "n": 1,
      "hover": 0.8
@@ -1392,11 +1257,6 @@
      "after": 2.0
     },
     {
-     "do": "grid",
-     "name": "g06_confirm",
-     "rows": 6
-    },
-    {
      "do": "hover",
      "n": 29,
      "hover": 0.8
@@ -1405,7 +1265,12 @@
      "do": "slot",
      "n": 29,
      "hover": 0.3,
-     "after": 0.5
+     "after": 0.2
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester run tutorial staff stop",
+     "wait": 0.3
     },
     {
      "do": "cursor",
@@ -1414,11 +1279,6 @@
     {
      "do": "sleep",
      "s": 10
-    },
-    {
-     "do": "grid",
-     "name": "g06_c",
-     "rows": 6
     }
    ],
    "post": [],
@@ -1430,12 +1290,16 @@
    "clip": true,
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      29,
+      1
+     ]
     },
     {
-     "do": "cmd",
-     "text": "/tutorial staff stop",
-     "wait": 1.0
+     "do": "con",
+     "text": "execute as Tester run tutorial staff stop",
+     "wait": 0.3
     },
     {
      "do": "sleep",
@@ -1466,11 +1330,6 @@
      "s": 2.2
     },
     {
-     "do": "grid",
-     "name": "g07_rules",
-     "rows": 6
-    },
-    {
      "do": "hover",
      "n": 10,
      "hover": 1.2
@@ -1496,11 +1355,6 @@
      "s": 2.6
     },
     {
-     "do": "grid",
-     "name": "g07_task",
-     "rows": 6
-    },
-    {
      "do": "hover",
      "n": 10,
      "hover": 1.0
@@ -1519,11 +1373,6 @@
     {
      "do": "sleep",
      "s": 2.4
-    },
-    {
-     "do": "grid",
-     "name": "g07_items",
-     "rows": 6
     },
     {
      "do": "hover",
@@ -1567,11 +1416,6 @@
      "n": 23,
      "hover": 0.3,
      "after": 2.4
-    },
-    {
-     "do": "grid",
-     "name": "g07_staffl",
-     "rows": 6
     },
     {
      "do": "hover",

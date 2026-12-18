@@ -82,6 +82,7 @@ def slot_xy(n, rows=6):
         m = n - rows * 9
         x = 8 + 18 * (m % 9); y = ih - 82 + 18 * (m // 9) if m < 27 else ih - 24
     return (left + x + 9) * SCALE, (top + y + 9) * SCALE
+anv_n = 0
 def anvil_xy(n):   # incudine vanilla: 0 = testo, 1 = foglio, 2 = risultato
     sw = -(-W // SCALE); sh = -(-H // SCALE); left = (sw - 176) // 2; top = (sh - 166) // 2
     return (left + (27, 76, 134)[n] + 8) * SCALE, (top + 47 + 8) * SCALE
@@ -136,6 +137,8 @@ def act(a):
         sh("xdotool", "key", "ctrl+a"); time.sleep(0.2)
         if a.get("text"): sh("xdotool", "type", "--delay", str(a.get("delay", 70)), a["text"])
         time.sleep(a.get("pause", 1.2))
+        global anv_n
+        anv_n += 1; shot("anvil_text%d" % anv_n)
         if a.get("send", True):
             x, y = anvil_xy(2); move(x, y, 0.6); time.sleep(0.6); click(1); time.sleep(a.get("after", 1.5))
     elif d == "anvilcancel":
@@ -150,11 +153,8 @@ def act(a):
                                              "-stroke", "none", "-fill", "yellow", "-pointsize", "12", "-annotate", f"+{x-22}+{y-12}", str(n)]
         sh(*cmd, f"{out}/{a['name']}_grid.png")
     elif d == "reset":   # chiude ogni GUI (popup compresi): Esc ripetuti, ogni 3 tentativi un click sulla X (slot 1) del popup
-        for i in range(a.get("n", 45)):
-            if no_gui(): break
-            if i % 4 == 3: x, y = slot_xy(1); sh("xdotool", "mousemove", str(x), str(y)); time.sleep(0.25); sh("xdotool", "click", "1"); time.sleep(0.6)
-            else: sh("xdotool", "key", "Escape"); time.sleep(0.5)
-        else: print("reset: GUI ancora aperta dopo i tentativi", flush=True)
+        for sl in a.get("slots", [1]):
+            x, y = slot_xy(sl); sh("xdotool", "mousemove", str(x), str(y)); time.sleep(0.25); sh("xdotool", "click", "1"); time.sleep(0.5)
         sh("xdotool", "mousemove", "640", "360"); mouse[:] = [640, 360]; time.sleep(0.4)
     else: print("azione sconosciuta", d, flush=True)
 
