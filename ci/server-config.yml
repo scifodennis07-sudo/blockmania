@@ -3,3 +3,9 @@ tutorial:
   auto-start: false
 tutorial-staff:
   auto-start: false
+# clip promozionali: sanzioni vere (niente avvisi [TEST] in chat) e pausa turni sempre possibile
+sanctions:
+  enforce: true
+turni:
+  pausa:
+    solo-in-turno: false

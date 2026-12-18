@@ -159,7 +159,7 @@ by_day = {}
 for (d, i, sec), names in bookings.items():
     by_day.setdefault(d, {}).setdefault(i, {})[sec] = names
 for d in sorted(by_day):
-    sy.append(f"  {d}:")
+    sy.append(f"  '{d}':")
     for i in sorted(by_day[d]):
         sy.append(f"    f{i}:")
         for sec, names in by_day[d][i].items():

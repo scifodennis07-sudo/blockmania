@@ -58,13 +58,11 @@ def shot(tag):
     new = sorted(set(glob.glob(MC + "/screenshots/*.png")) - before)
     if new: shutil.copy(new[-1], f"{out}/{tag}.png"); return "F2"
     return "nessuno"
-FIFO = None
 def con(line):
-    """Comando alla console del server (in.fifo): silenzioso, non compare nella chat del client."""
-    global FIFO
+    """Comando alla console del server (in.fifo): silenzioso, non compare nella chat del client. Si apre e si CHIUDE il fifo a ogni
+    comando: `tail -f` lo passa a java solo alla chiusura dello scrittore."""
     try:
-        if FIFO is None: FIFO = os.open(SRV + "/in.fifo", os.O_RDWR | os.O_NONBLOCK)
-        os.write(FIFO, (line.lstrip("/") + "\n").encode())
+        with open(SRV + "/in.fifo", "w") as f: f.write(line.lstrip("/") + "\n")
     except OSError as e: print("con fallito:", e, flush=True)
 def say(text):
     sh("xdotool", "key", "slash" if text.startswith("/") else "t"); time.sleep(0.6)
@@ -87,18 +85,21 @@ def slot_xy(n, rows=6):
 def anvil_xy(n):   # incudine vanilla: 0 = testo, 1 = foglio, 2 = risultato
     sw = -(-W // SCALE); sh = -(-H // SCALE); left = (sw - 176) // 2; top = (sh - 166) // 2
     return (left + (27, 76, 134)[n] + 8) * SCALE, (top + 47 + 8) * SCALE
+def mark(ev):
+    if rec and rec_t0: mlog.append([round(time.time() - rec_t0, 3)] + ev)
 def move(x, y, dur=0.6):
     x, y = int(x), int(y); x0, y0 = mouse; n = max(4, int(dur * 40)); args = ["xdotool"]
+    mark(["m0", x0, y0, x, y])
     for i in range(1, n + 1):
         t = i / n; t = t * t * (3 - 2 * t)
         args += ["mousemove", str(int(x0 + (x - x0) * t)), str(int(y0 + (y - y0) * t)), "sleep", "%.3f" % (dur / n)]
     sh(*args); mouse[:] = [x, y]
-    if rec: mlog.append([round(time.time() - rec_t0, 2), x, y])
+    mark(["m1", x, y])
 def click(button=1, shift=False):
     if shift: sh("xdotool", "keydown", "shift"); time.sleep(0.15)
+    mark(["click", mouse[0], mouse[1], button])
     sh("xdotool", "click", str(button))
     if shift: time.sleep(0.1); sh("xdotool", "keyup", "shift")
-    if rec: mlog.append([round(time.time() - rec_t0, 2), mouse[0], mouse[1], "click", button])
 def strip():
     r = sh("import", "-window", "root", "-crop", "296x10+4+703", "+repage", "-scale", "1x1", "-format", "%[fx:mean*255]", "info:", capture_output=True, text=True)
     try: return float(r.stdout.strip())
@@ -139,6 +140,7 @@ def act(a):
             x, y = anvil_xy(2); move(x, y, 0.6); time.sleep(0.6); click(1); time.sleep(a.get("after", 1.5))
     elif d == "anvilcancel":
         x, y = anvil_xy(0); move(x, y, 0.5); time.sleep(0.4); click(1); time.sleep(1.0)
+    elif d == "cursor": mark(["show" if a.get("show", True) else "hide"])
     elif d == "shot": shot(a["name"])
     elif d == "grid":   # screenshot con la griglia degli slot (esplorazione)
         r = shot(a["name"]); rows = a.get("rows", 6)
@@ -156,11 +158,27 @@ def act(a):
         sh("xdotool", "mousemove", "640", "360"); mouse[:] = [640, 360]; time.sleep(0.4)
     else: print("azione sconosciuta", d, flush=True)
 
-def rec_start(name):
+def rec_start(name, cursor0=True):
     global rec, rec_t0
-    mlog.clear(); rec_t0 = time.time()
-    rec = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "x11grab", "-framerate", "25", "-draw_mouse", "1", "-video_size", "1280x720",
-                            "-i", ":99", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", f"{out}/{name}.mp4"], env=env, stdin=subprocess.PIPE)
+    import threading
+    mlog.clear(); rec_t0 = 0
+    rec = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-nostats", "-progress", "pipe:1", "-stats_period", "0.05", "-f", "x11grab", "-framerate", "25",
+                            "-draw_mouse", "0", "-video_size", "1280x720", "-i", ":99", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+                            "-pix_fmt", "yuv420p", f"{out}/{name}.mp4"], env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    def rd():
+        global rec_t0
+        for line in rec.stdout:
+            if line.startswith(b"frame=") and not rec_t0:
+                try:
+                    if int(line.split(b"=")[1]) >= 1: rec_t0 = time.time() - 0.04
+                except ValueError: pass
+    threading.Thread(target=rd, daemon=True).start()
+    for _ in range(100):
+        if rec_t0: break
+        time.sleep(0.05)
+    if not rec_t0: rec_t0 = time.time()
+    mouse[:] = [640, 360]
+    mark(["show" if cursor0 else "hide"]); mark(["m1", 640, 360])
 def rec_stop(name):
     global rec
     if not rec: return
@@ -182,7 +200,7 @@ if ok:
             if st.get("con"): con(st["con"])
             if st.get("key"): sh("xdotool", "key", st["key"])
             for a in st.get("pre", []): act(a)
-            if st.get("rec") == "start" or st.get("clip"): rec_start(st["name"])
+            if st.get("rec") == "start" or st.get("clip"): rec_start(st["name"], st.get("cursor0", True))
             for a in st.get("actions", []): act(a)
             if st.get("rec") == "stop" or st.get("clip"): rec_stop(st["name"] if st.get("clip") else "")
             for a in st.get("post", []): act(a)
