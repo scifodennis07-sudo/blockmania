@@ -1,0 +1,1524 @@
+{
+ "player": "Tester",
+ "steps": [
+  {
+   "name": "setup",
+   "wait": 2,
+   "noshot": true,
+   "actions": [
+    {
+     "do": "con",
+     "text": "gamerule doDaylightCycle false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule doWeatherCycle false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "time set 6000",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "weather clear",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule sendCommandFeedback false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule logAdminCommands false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule announceAdvancements false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamemode creative Tester",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "adminmania economy coin get 2500 DrakoBlu",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "adminmania economy blockcoin get 40 DrakoBlu",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "adminmania economy coin get 900 Zaffiro77",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 12
+    }
+   ]
+  },
+  {
+   "name": "01a_ticket_player",
+   "clip": true,
+   "pre": [
+    {
+     "do": "reset"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "cmd",
+     "text": "/ticket",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 1.5
+    },
+    {
+     "do": "hover",
+     "n": 49,
+     "hover": 1.2
+    },
+    {
+     "do": "hover",
+     "n": 10,
+     "hover": 1.0
+    },
+    {
+     "do": "hover",
+     "n": 13,
+     "hover": 0.9
+    },
+    {
+     "do": "hover",
+     "n": 16,
+     "hover": 0.9
+    },
+    {
+     "do": "grid",
+     "name": "g01a_main",
+     "rows": 6
+    },
+    {
+     "do": "slot",
+     "n": 10,
+     "after": 2.2
+    },
+    {
+     "do": "grid",
+     "name": "g01a_anvil",
+     "rows": 6
+    },
+    {
+     "do": "anvil",
+     "text": "Ciao, come si cambia la skin del lanciapalle?",
+     "after": 3.0
+    },
+    {
+     "do": "grid",
+     "name": "g01a_chat",
+     "rows": 6
+    },
+    {
+     "do": "sleep",
+     "s": 1.5
+    },
+    {
+     "do": "hover",
+     "n": 63,
+     "hover": 1.2
+    },
+    {
+     "do": "slot",
+     "n": 63,
+     "after": 2.0
+    },
+    {
+     "do": "grid",
+     "name": "g01a_confirm",
+     "rows": 6
+    },
+    {
+     "do": "slot",
+     "n": 29,
+     "after": 2.5
+    },
+    {
+     "do": "grid",
+     "name": "g01a_stars",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 68,
+     "hover": 0.6
+    },
+    {
+     "do": "slot",
+     "n": 70,
+     "hover": 0.8,
+     "after": 1.2
+    },
+    {
+     "do": "hover",
+     "n": 71,
+     "hover": 0.8
+    },
+    {
+     "do": "slot",
+     "n": 71,
+     "after": 2.0
+    },
+    {
+     "do": "grid",
+     "name": "g01a_rateconf",
+     "rows": 6
+    },
+    {
+     "do": "slot",
+     "n": 29,
+     "after": 3.0
+    },
+    {
+     "do": "grid",
+     "name": "g01a_done",
+     "rows": 6
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "01b_ticket_staff",
+   "clip": true,
+   "pre": [
+    {
+     "do": "reset"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "cmd",
+     "text": "/adminmania ticket",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 1.5
+    },
+    {
+     "do": "hover",
+     "n": 11,
+     "hover": 1.2
+    },
+    {
+     "do": "hover",
+     "n": 16,
+     "hover": 1.0
+    },
+    {
+     "do": "hover",
+     "n": 37,
+     "hover": 1.0
+    },
+    {
+     "do": "hover",
+     "n": 41,
+     "hover": 1.0
+    },
+    {
+     "do": "grid",
+     "name": "g01b_main",
+     "rows": 6
+    },
+    {
+     "do": "slot",
+     "n": 11,
+     "after": 2.5
+    },
+    {
+     "do": "grid",
+     "name": "g01b_list",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 10,
+     "hover": 1.5
+    },
+    {
+     "do": "hover",
+     "n": 11,
+     "hover": 1.0
+    },
+    {
+     "do": "hover",
+     "n": 12,
+     "hover": 1.0
+    },
+    {
+     "do": "hover",
+     "n": 10,
+     "hover": 0.6
+    },
+    {
+     "do": "slot",
+     "n": 10,
+     "shift": true,
+     "after": 2.2
+    },
+    {
+     "do": "grid",
+     "name": "g01b_takeconf",
+     "rows": 6
+    },
+    {
+     "do": "slot",
+     "n": 29,
+     "after": 2.2
+    },
+    {
+     "do": "grid",
+     "name": "g01b_afterTake",
+     "rows": 6
+    },
+    {
+     "do": "slot",
+     "n": 10,
+     "after": 2.8
+    },
+    {
+     "do": "grid",
+     "name": "g01b_chat",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 66,
+     "hover": 1.2
+    },
+    {
+     "do": "hover",
+     "n": 67,
+     "hover": 1.0
+    },
+    {
+     "do": "slot",
+     "n": 67,
+     "after": 2.5
+    },
+    {
+     "do": "slot",
+     "n": 81,
+     "after": 2.2
+    },
+    {
+     "do": "grid",
+     "name": "g01b_anvil",
+     "rows": 6
+    },
+    {
+     "do": "anvil",
+     "text": "Ti ho rimesso la palla nell'inventario, controlla pure.",
+     "after": 3.0
+    },
+    {
+     "do": "grid",
+     "name": "g01b_chat2",
+     "rows": 6
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "hover",
+     "n": 63,
+     "hover": 1.0
+    },
+    {
+     "do": "slot",
+     "n": 63,
+     "after": 2.2
+    },
+    {
+     "do": "grid",
+     "name": "g01b_closeconf",
+     "rows": 6
+    },
+    {
+     "do": "slot",
+     "n": 29,
+     "after": 3.0
+    },
+    {
+     "do": "grid",
+     "name": "g01b_closed",
+     "rows": 6
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "02_staffboard",
+   "clip": true,
+   "pre": [
+    {
+     "do": "reset"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "cmd",
+     "text": "/staffboard",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 2.0
+    },
+    {
+     "do": "hover",
+     "n": 9,
+     "hover": 1.6
+    },
+    {
+     "do": "hover",
+     "n": 14,
+     "hover": 1.3
+    },
+    {
+     "do": "hover",
+     "n": 23,
+     "hover": 1.3
+    },
+    {
+     "do": "hover",
+     "n": 32,
+     "hover": 1.1
+    },
+    {
+     "do": "hover",
+     "n": 41,
+     "hover": 1.1
+    },
+    {
+     "do": "hover",
+     "n": 50,
+     "hover": 1.3
+    },
+    {
+     "do": "grid",
+     "name": "g02_p1",
+     "rows": 6
+    },
+    {
+     "do": "slot",
+     "n": 50,
+     "after": 2.8
+    },
+    {
+     "do": "grid",
+     "name": "g02_online",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 10,
+     "hover": 1.2
+    },
+    {
+     "do": "hover",
+     "n": 12,
+     "hover": 1.0
+    },
+    {
+     "do": "slot",
+     "n": 1,
+     "after": 1.8
+    },
+    {
+     "do": "slot",
+     "n": 6,
+     "after": 1.8
+    },
+    {
+     "do": "grid",
+     "name": "g02_p2",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 14,
+     "hover": 1.2
+    },
+    {
+     "do": "hover",
+     "n": 23,
+     "hover": 1.3
+    },
+    {
+     "do": "hover",
+     "n": 32,
+     "hover": 1.1
+    },
+    {
+     "do": "hover",
+     "n": 41,
+     "hover": 1.3
+    },
+    {
+     "do": "slot",
+     "n": 41,
+     "after": 3.0
+    },
+    {
+     "do": "grid",
+     "name": "g02_rank",
+     "rows": 6
+    },
+    {
+     "do": "slot",
+     "n": 6,
+     "after": 2.2
+    },
+    {
+     "do": "slot",
+     "n": 6,
+     "after": 2.2
+    },
+    {
+     "do": "slot",
+     "n": 1,
+     "after": 1.5
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "02b_staffboard_admin",
+   "clip": true,
+   "pre": [
+    {
+     "do": "reset"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "cmd",
+     "text": "/staffboard",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 1.5
+    },
+    {
+     "do": "slot",
+     "n": 6,
+     "after": 1.6
+    },
+    {
+     "do": "slot",
+     "n": 6,
+     "after": 2.0
+    },
+    {
+     "do": "grid",
+     "name": "g02b_p3",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 14,
+     "hover": 1.2
+    },
+    {
+     "do": "hover",
+     "n": 23,
+     "hover": 1.2
+    },
+    {
+     "do": "hover",
+     "n": 32,
+     "hover": 1.4
+    },
+    {
+     "do": "hover",
+     "n": 41,
+     "hover": 1.2
+    },
+    {
+     "do": "slot",
+     "n": 32,
+     "after": 3.2
+    },
+    {
+     "do": "grid",
+     "name": "g02b_andamento",
+     "rows": 6
+    },
+    {
+     "do": "slot",
+     "n": 33,
+     "after": 1.8
+    },
+    {
+     "do": "slot",
+     "n": 32,
+     "button": 3,
+     "after": 3.0
+    },
+    {
+     "do": "grid",
+     "name": "g02b_resoconto",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 10,
+     "hover": 1.4
+    },
+    {
+     "do": "slot",
+     "n": 1,
+     "after": 1.8
+    },
+    {
+     "do": "slot",
+     "n": 41,
+     "after": 2.8
+    },
+    {
+     "do": "grid",
+     "name": "g02b_archivio",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 10,
+     "hover": 1.4
+    },
+    {
+     "do": "slot",
+     "n": 10,
+     "after": 3.0
+    },
+    {
+     "do": "grid",
+     "name": "g02b_archday",
+     "rows": 6
+    },
+    {
+     "do": "slot",
+     "n": 1,
+     "after": 2.0
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "03_userprofile",
+   "clip": true,
+   "pre": [
+    {
+     "do": "reset"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "cmd",
+     "text": "/adminmania userprofile DrakoBlu",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 2.2
+    },
+    {
+     "do": "hover",
+     "n": 9,
+     "hover": 1.4
+    },
+    {
+     "do": "hover",
+     "n": 11,
+     "hover": 1.3
+    },
+    {
+     "do": "hover",
+     "n": 15,
+     "hover": 1.2
+    },
+    {
+     "do": "hover",
+     "n": 20,
+     "hover": 1.2
+    },
+    {
+     "do": "hover",
+     "n": 27,
+     "hover": 1.3
+    },
+    {
+     "do": "hover",
+     "n": 36,
+     "hover": 1.2
+    },
+    {
+     "do": "hover",
+     "n": 45,
+     "hover": 1.2
+    },
+    {
+     "do": "grid",
+     "name": "g03_p1",
+     "rows": 6
+    },
+    {
+     "do": "slot",
+     "n": 11,
+     "button": 3,
+     "after": 2.8
+    },
+    {
+     "do": "grid",
+     "name": "g03_sanchist",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 10,
+     "hover": 1.4
+    },
+    {
+     "do": "slot",
+     "n": 1,
+     "after": 1.8
+    },
+    {
+     "do": "slot",
+     "n": 6,
+     "after": 2.2
+    },
+    {
+     "do": "grid",
+     "name": "g03_p2",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 27,
+     "hover": 1.2
+    },
+    {
+     "do": "hover",
+     "n": 36,
+     "hover": 1.2
+    },
+    {
+     "do": "hover",
+     "n": 45,
+     "hover": 1.1
+    },
+    {
+     "do": "hover",
+     "n": 32,
+     "hover": 1.1
+    },
+    {
+     "do": "slot",
+     "n": 36,
+     "after": 2.5
+    },
+    {
+     "do": "grid",
+     "name": "g03_cron",
+     "rows": 6
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "04a_sanzioni_aggiungi",
+   "clip": true,
+   "pre": [
+    {
+     "do": "reset"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "cmd",
+     "text": "/adminmania userprofile Zaffiro77",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 1.8
+    },
+    {
+     "do": "hover",
+     "n": 11,
+     "hover": 1.2
+    },
+    {
+     "do": "slot",
+     "n": 11,
+     "after": 2.2
+    },
+    {
+     "do": "grid",
+     "name": "g04a_menu",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 20,
+     "hover": 1.1
+    },
+    {
+     "do": "hover",
+     "n": 22,
+     "hover": 0.9
+    },
+    {
+     "do": "hover",
+     "n": 24,
+     "hover": 0.9
+    },
+    {
+     "do": "slot",
+     "n": 20,
+     "after": 2.4
+    },
+    {
+     "do": "grid",
+     "name": "g04a_rules",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 10,
+     "hover": 1.6
+    },
+    {
+     "do": "hover",
+     "n": 11,
+     "hover": 1.0
+    },
+    {
+     "do": "slot",
+     "n": 10,
+     "after": 2.2
+    },
+    {
+     "do": "grid",
+     "name": "g04a_ask",
+     "rows": 6
+    },
+    {
+     "do": "slot",
+     "n": 29,
+     "after": 2.2
+    },
+    {
+     "do": "grid",
+     "name": "g04a_anvil",
+     "rows": 6
+    },
+    {
+     "do": "anvil",
+     "text": "Hai disturbato in chat: e' l'ultimo avviso.",
+     "after": 2.4
+    },
+    {
+     "do": "grid",
+     "name": "g04a_final",
+     "rows": 6
+    },
+    {
+     "do": "slot",
+     "n": 29,
+     "after": 3.0
+    },
+    {
+     "do": "grid",
+     "name": "g04a_done",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 11,
+     "hover": 1.6
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "04b_sanzioni_riduci",
+   "clip": true,
+   "pre": [
+    {
+     "do": "reset"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "cmd",
+     "text": "/adminmania userprofile DrakoBlu",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 1.8
+    },
+    {
+     "do": "hover",
+     "n": 11,
+     "hover": 1.4
+    },
+    {
+     "do": "slot",
+     "n": 11,
+     "after": 2.2
+    },
+    {
+     "do": "hover",
+     "n": 24,
+     "hover": 1.2
+    },
+    {
+     "do": "slot",
+     "n": 24,
+     "after": 2.6
+    },
+    {
+     "do": "grid",
+     "name": "g04b_info",
+     "rows": 6
+    },
+    {
+     "do": "slot",
+     "n": 29,
+     "after": 2.4
+    },
+    {
+     "do": "grid",
+     "name": "g04b_anvil",
+     "rows": 6
+    },
+    {
+     "do": "anvil",
+     "text": "30m",
+     "after": 2.6
+    },
+    {
+     "do": "grid",
+     "name": "g04b_done",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 11,
+     "hover": 1.8
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "05a_turni",
+   "clip": true,
+   "pre": [
+    {
+     "do": "reset"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "cmd",
+     "text": "/staffboard",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 1.5
+    },
+    {
+     "do": "slot",
+     "n": 6,
+     "after": 1.8
+    },
+    {
+     "do": "hover",
+     "n": 23,
+     "hover": 1.2
+    },
+    {
+     "do": "slot",
+     "n": 23,
+     "after": 2.8
+    },
+    {
+     "do": "grid",
+     "name": "g05_shifts",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 16,
+     "hover": 1.0
+    },
+    {
+     "do": "slot",
+     "n": 16,
+     "after": 1.8
+    },
+    {
+     "do": "hover",
+     "n": 35,
+     "hover": 1.0
+    },
+    {
+     "do": "slot",
+     "n": 35,
+     "after": 2.0
+    },
+    {
+     "do": "grid",
+     "name": "g05_tomorrow",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 21,
+     "hover": 1.2
+    },
+    {
+     "do": "slot",
+     "n": 21,
+     "after": 2.2
+    },
+    {
+     "do": "grid",
+     "name": "g05_booked",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 44,
+     "hover": 1.2
+    },
+    {
+     "do": "slot",
+     "n": 44,
+     "after": 3.0
+    },
+    {
+     "do": "grid",
+     "name": "g05_pause",
+     "rows": 6
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    },
+    {
+     "do": "hover",
+     "n": 31,
+     "hover": 1.0
+    },
+    {
+     "do": "slot",
+     "n": 31,
+     "after": 2.2
+    },
+    {
+     "do": "grid",
+     "name": "g05_reason",
+     "rows": 6
+    },
+    {
+     "do": "anvil",
+     "text": "pausa caffe",
+     "after": 2.5
+    },
+    {
+     "do": "grid",
+     "name": "g05_afterpause",
+     "rows": 6
+    },
+    {
+     "do": "key",
+     "key": "Escape",
+     "wait": 1.0
+    },
+    {
+     "do": "key",
+     "key": "Escape",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 5.0
+    },
+    {
+     "do": "grid",
+     "name": "g05_bossbar",
+     "rows": 6
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "05b_info_turni",
+   "clip": true,
+   "pre": [
+    {
+     "do": "reset"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "cmd",
+     "text": "/adminmania staffprofile Tester",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 2.0
+    },
+    {
+     "do": "grid",
+     "name": "g05b_p1",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 11,
+     "hover": 1.2
+    },
+    {
+     "do": "hover",
+     "n": 37,
+     "hover": 1.0
+    },
+    {
+     "do": "slot",
+     "n": 6,
+     "after": 2.0
+    },
+    {
+     "do": "grid",
+     "name": "g05b_p2",
+     "rows": 6
+    },
+    {
+     "do": "slot",
+     "n": 6,
+     "after": 2.4
+    },
+    {
+     "do": "grid",
+     "name": "g05b_p3",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 11,
+     "hover": 1.5
+    },
+    {
+     "do": "hover",
+     "n": 14,
+     "hover": 1.3
+    },
+    {
+     "do": "hover",
+     "n": 20,
+     "hover": 1.5
+    },
+    {
+     "do": "hover",
+     "n": 27,
+     "hover": 1.8
+    },
+    {
+     "do": "hover",
+     "n": 33,
+     "hover": 1.5
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "06_tutorial_staff",
+   "clip": true,
+   "pre": [
+    {
+     "do": "reset"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "cmd",
+     "text": "/tutorial staff",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 14
+    },
+    {
+     "do": "grid",
+     "name": "g06_a",
+     "rows": 6
+    },
+    {
+     "do": "sleep",
+     "s": 8
+    },
+    {
+     "do": "grid",
+     "name": "g06_b",
+     "rows": 6
+    },
+    {
+     "do": "cmd",
+     "text": "/staffboard",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 5
+    },
+    {
+     "do": "grid",
+     "name": "g06_board",
+     "rows": 6
+    },
+    {
+     "do": "key",
+     "key": "Escape",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 12
+    },
+    {
+     "do": "grid",
+     "name": "g06_c",
+     "rows": 6
+    }
+   ],
+   "post": [
+    {
+     "do": "cmd",
+     "text": "/tutorial staff stop",
+     "wait": 1.0
+    }
+   ],
+   "wait": 2
+  },
+  {
+   "name": "07_altre_funzioni",
+   "clip": true,
+   "pre": [
+    {
+     "do": "reset"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "cmd",
+     "text": "/adminmania rules",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 2.6
+    },
+    {
+     "do": "grid",
+     "name": "g07_rules",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 10,
+     "hover": 1.3
+    },
+    {
+     "do": "hover",
+     "n": 11,
+     "hover": 1.0
+    },
+    {
+     "do": "slot",
+     "n": 1,
+     "after": 1.6
+    },
+    {
+     "do": "cmd",
+     "text": "/adminmania task",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    },
+    {
+     "do": "grid",
+     "name": "g07_task",
+     "rows": 6
+    },
+    {
+     "do": "slot",
+     "n": 1,
+     "after": 1.5
+    },
+    {
+     "do": "cmd",
+     "text": "/bm items",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 2.8
+    },
+    {
+     "do": "grid",
+     "name": "g07_items",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 20,
+     "hover": 1.2
+    },
+    {
+     "do": "hover",
+     "n": 22,
+     "hover": 1.0
+    },
+    {
+     "do": "slot",
+     "n": 1,
+     "after": 1.0
+    },
+    {
+     "do": "cmd",
+     "text": "/staffboard",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 2.0
+    },
+    {
+     "do": "slot",
+     "n": 6,
+     "after": 1.6
+    },
+    {
+     "do": "slot",
+     "n": 6,
+     "after": 1.8
+    },
+    {
+     "do": "slot",
+     "n": 23,
+     "after": 3.0
+    },
+    {
+     "do": "grid",
+     "name": "g07_staffl",
+     "rows": 6
+    },
+    {
+     "do": "hover",
+     "n": 10,
+     "hover": 1.4
+    },
+    {
+     "do": "slot",
+     "n": 1,
+     "after": 1.2
+    }
+   ],
+   "post": [],
+   "wait": 2
+  }
+ ]
+}

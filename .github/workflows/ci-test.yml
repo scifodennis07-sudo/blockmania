@@ -15,12 +15,24 @@ on:
       render:
         description: "avvia anche il client grafico con screenshot (true/false)"
         default: "true"
+      scenario:
+        description: "scenario del client grafico"
+        default: "ci/scenario.json"
+      logic:
+        description: "esegui anche il job logica (mineflayer)"
+        default: "true"
+      seed:
+        description: "dati di esempio + bot comparsa (clip promozionali)"
+        default: "false"
   workflow_call:
     inputs:
       plugin_ref: { type: string, default: "ci-test" }
       pack_repo: { type: string, default: "scifodennis07-sudo/maniablock5" }
       render: { type: string, default: "true" }
       publish: { type: string, default: "false" }
+      scenario: { type: string, default: "ci/scenario.json" }
+      logic: { type: string, default: "true" }
+      seed: { type: string, default: "false" }
 permissions:
   contents: write
 jobs:
@@ -40,6 +52,7 @@ jobs:
   logic:
     name: Logica (mineflayer, senza grafica)
     needs: build
+    if: ${{ (inputs.logic || 'true') == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -108,6 +121,9 @@ jobs:
         with: { distribution: temurin, java-version: '21' }
       - uses: actions/download-artifact@v4
         with: { name: ci-jar, path: jar }
+      - uses: actions/setup-node@v4
+        if: ${{ (inputs.seed || 'false') == 'true' }}
+        with: { node-version: '22' }
       - name: Pacchetti grafici
         run: |
           sudo apt-get update -qq
@@ -116,12 +132,20 @@ jobs:
       - name: Server
         run: |
           ci/server-setup.sh /tmp/srv "$PWD/jar/BlockMania.jar" Tester
+          if [ "${{ inputs.seed || 'false' }}" = true ]; then python3 ci/seed.py /tmp/srv Tester; fi
           ci/server-start.sh /tmp/srv
+      - name: Bot comparsa (player e staff online)
+        if: ${{ (inputs.seed || 'false') == 'true' }}
+        run: |
+          mkdir -p out
+          cd ci/logic && npm install --no-audit --no-fund --silent
+          nohup node bots.js "$(cat /tmp/srv/cast.json)" > "$GITHUB_WORKSPACE/out/bots.log" 2>&1 &
+          sleep 30; cat "$GITHUB_WORKSPACE/out/bots.log"
       - name: Client + scenario
         run: |
           mkdir -p out
           set +e
-          SRV=/tmp/srv python3 ci/client/run.py ci/scenario.json out "$PWD/pack" 2>&1 | tee out/client-run.log
+          SRV=/tmp/srv python3 ci/client/run.py "${{ inputs.scenario || 'ci/scenario.json' }}" out "$PWD/pack" 2>&1 | tee out/client-run.log
           echo "rc=${PIPESTATUS[0]}" >> "$GITHUB_ENV"
       - name: Raccolta log
         if: always()

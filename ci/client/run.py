@@ -54,12 +54,109 @@ def shot(tag):
     new = sorted(set(glob.glob(MC + "/screenshots/*.png")) - before)
     if new: shutil.copy(new[-1], f"{out}/{tag}.png"); return "F2"
     return "nessuno"
+FIFO = None
+def con(line):
+    """Comando alla console del server (in.fifo): silenzioso, non compare nella chat del client."""
+    global FIFO
+    try:
+        if FIFO is None: FIFO = os.open(SRV + "/in.fifo", os.O_RDWR | os.O_NONBLOCK)
+        os.write(FIFO, (line.lstrip("/") + "\n").encode())
+    except OSError as e: print("con fallito:", e, flush=True)
 def say(text):
     sh("xdotool", "key", "slash" if text.startswith("/") else "t"); time.sleep(0.6)
     sh("xdotool", "type", "--delay", "40", text[1:] if text.startswith("/") else text); time.sleep(0.4)
     sh("xdotool", "key", "Return")
 
-rec = None
+
+# ---------------------------------------------------------------- pilota delle clip
+W, H, SCALE = 1280, 720, int(os.environ.get("GUI_SCALE", "3"))
+mouse = [640, 360]; mlog = []; rec = None; rec_t0 = 0
+def slot_xy(n, rows=6):
+    """Centro (pixel schermo) dello slot rawSlot n di un contenitore a `rows` righe (GUI scale intero, finestra W x H)."""
+    sw = -(-W // SCALE); sh = -(-H // SCALE); ih = 114 + rows * 18
+    left = (sw - 176) // 2; top = (sh - ih) // 2
+    if n < rows * 9: x = 8 + 18 * (n % 9); y = 18 + 18 * (n // 9)
+    else:
+        m = n - rows * 9
+        x = 8 + 18 * (m % 9); y = ih - 82 + 18 * (m // 9) if m < 27 else ih - 24
+    return (left + x + 9) * SCALE, (top + y + 9) * SCALE
+def anvil_xy(n):   # incudine vanilla: 0 = testo, 1 = foglio, 2 = risultato
+    sw = -(-W // SCALE); sh = -(-H // SCALE); left = (sw - 176) // 2; top = (sh - 166) // 2
+    return (left + (27, 76, 134)[n] + 8) * SCALE, (top + 47 + 8) * SCALE
+def move(x, y, dur=0.6):
+    x, y = int(x), int(y); x0, y0 = mouse; n = max(4, int(dur * 40)); args = ["xdotool"]
+    for i in range(1, n + 1):
+        t = i / n; t = t * t * (3 - 2 * t)
+        args += ["mousemove", str(int(x0 + (x - x0) * t)), str(int(y0 + (y - y0) * t)), "sleep", "%.3f" % (dur / n)]
+    sh(*args); mouse[:] = [x, y]
+    if rec: mlog.append([round(time.time() - rec_t0, 2), x, y])
+def click(button=1, shift=False):
+    if shift: sh("xdotool", "keydown", "shift"); time.sleep(0.15)
+    sh("xdotool", "click", str(button))
+    if shift: time.sleep(0.1); sh("xdotool", "keyup", "shift")
+    if rec: mlog.append([round(time.time() - rec_t0, 2), mouse[0], mouse[1], "click", button])
+def gui_open():
+    sh("xdotool", "mousemove", "100", "100"); time.sleep(0.4)
+    r = sh("xdotool", "getmouselocation", capture_output=True, text=True).stdout.split()
+    try: return int(r[0].split(":")[1]) < 300
+    except Exception: return False
+def act(a):
+    d = a["do"]
+    if d == "sleep": time.sleep(a.get("s", 1))
+    elif d == "cmd":
+        if a["text"]: say(a["text"])
+        time.sleep(a.get("wait", 0.5))
+    elif d == "con": con(a["text"]); time.sleep(a.get("wait", 0.5))
+    elif d == "key": sh("xdotool", "key", a["key"]); time.sleep(a.get("wait", 0.3))
+    elif d == "keydown": sh("xdotool", "keydown", a["key"])
+    elif d == "keyup": sh("xdotool", "keyup", a["key"])
+    elif d == "look":
+        for _ in range(a.get("steps", 20)):
+            sh("xdotool", "mousemove_relative", "--", str(a.get("dx", 0)), str(a.get("dy", 0))); time.sleep(a.get("gap", 0.05))
+    elif d == "click":
+        for _ in range(a.get("n", 1)): sh("xdotool", "click", str(a.get("button", 3))); time.sleep(a.get("gap", 0.7))
+    elif d == "move": move(a["x"], a["y"], a.get("dur", 0.6))
+    elif d in ("slot", "hover"):   # muove il mouse sullo slot, aspetta (tooltip), poi clicca (slot) e aspetta l'effetto
+        x, y = slot_xy(a["n"], a.get("rows", 6)); x += a.get("dx", 0); y += a.get("dy", 0)
+        move(x, y, a.get("dur", 0.7)); time.sleep(a.get("hover", 0.8))
+        if d == "slot": click(a.get("button", 1), a.get("shift", False))
+        time.sleep(a.get("after", 1.4))
+    elif d == "anvil":   # scrive nell'incudine e (send) preme il risultato
+        x, y = anvil_xy(0); move(x, y, 0.5); time.sleep(0.3)
+        sh("xdotool", "key", "ctrl+a"); time.sleep(0.2)
+        if a.get("text"): sh("xdotool", "type", "--delay", str(a.get("delay", 70)), a["text"])
+        time.sleep(a.get("pause", 1.2))
+        if a.get("send", True):
+            x, y = anvil_xy(2); move(x, y, 0.6); time.sleep(0.6); click(1); time.sleep(a.get("after", 1.5))
+    elif d == "anvilcancel":
+        x, y = anvil_xy(0); move(x, y, 0.5); time.sleep(0.4); click(1); time.sleep(1.0)
+    elif d == "shot": shot(a["name"])
+    elif d == "grid":   # screenshot con la griglia degli slot (esplorazione)
+        r = shot(a["name"]); rows = a.get("rows", 6)
+        cmd = ["convert", f"{out}/{a['name']}.png"]
+        for n in range(rows * 9 + 36):
+            x, y = slot_xy(n, rows); cmd += ["-fill", "none", "-stroke", "#00ffff" if n < rows * 9 else "#ff00ff", "-draw", f"rectangle {x-26},{y-26} {x+26},{y+26}",
+                                             "-stroke", "none", "-fill", "yellow", "-pointsize", "12", "-annotate", f"+{x-22}+{y-12}", str(n)]
+        sh(*cmd, f"{out}/{a['name']}_grid.png")
+    elif d == "reset":   # chiude ogni GUI (popup compresi) senza aprire il menu di pausa: il mouse e' catturato solo a GUI chiusa
+        for i in range(a.get("n", 40)):
+            if not gui_open(): break
+            if i % 3 == 2: x, y = slot_xy(1); sh("xdotool", "mousemove", str(x), str(y)); time.sleep(0.2); sh("xdotool", "click", "1"); time.sleep(0.6)
+            else: sh("xdotool", "key", "Escape"); time.sleep(0.5)
+        mouse[:] = [640, 360]; time.sleep(0.4)
+    else: print("azione sconosciuta", d, flush=True)
+
+def rec_start(name):
+    global rec, rec_t0
+    mlog.clear(); rec_t0 = time.time()
+    rec = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "x11grab", "-framerate", "25", "-draw_mouse", "1", "-video_size", "1280x720",
+                            "-i", ":99", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", f"{out}/{name}.mp4"], env=env, stdin=subprocess.PIPE)
+def rec_stop(name):
+    global rec
+    if not rec: return
+    time.sleep(0.8); rec.stdin.write(b"q"); rec.stdin.flush(); rec.wait(timeout=30); rec = None
+    json.dump(mlog, open(f"{out}/{name}.mouse.json", "w"))
+
 t0 = time.time(); ok = False
 while time.time() - t0 < 420:
     if cl.poll() is not None: print("client terminato, codice", cl.returncode); break
@@ -70,29 +167,22 @@ rep = {"joined": ok, "steps": []}
 if ok:
     sh("xdotool", "mousemove", "640", "360"); time.sleep(15)   # caricamento chunk su llvmpipe
     for i, st in enumerate(scen["steps"], 1):
-        if st.get("cmd"): say(st["cmd"])
-        if st.get("key"): sh("xdotool", "key", st["key"])
-        if st.get("rec") == "start":
-            rec = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "x11grab", "-framerate", "20", "-video_size", "1280x720",
-                                    "-i", ":99", "-c:v", "libx264", "-preset", "veryfast", "-crf", "30", "-pix_fmt", "yuv420p",
-                                    f"{out}/{st['name']}.mp4"], env=env, stdin=subprocess.PIPE)
-        for a in st.get("actions", []):
-            d = a["do"]
-            if d == "look":   # muove la visuale a piccoli passi (mouse catturato dal gioco)
-                n = a.get("steps", 20)
-                for _ in range(n):
-                    sh("xdotool", "mousemove_relative", "--", str(a.get("dx", 0)), str(a.get("dy", 0))); time.sleep(a.get("gap", 0.05))
-            elif d == "click":
-                for _ in range(a.get("n", 1)):
-                    sh("xdotool", "click", str(a.get("button", 3))); time.sleep(a.get("gap", 0.7))
-            elif d == "keydown": sh("xdotool", "keydown", a["key"])
-            elif d == "keyup": sh("xdotool", "keyup", a["key"])
-            elif d == "key": sh("xdotool", "key", a["key"])
-            elif d == "sleep": time.sleep(a.get("s", 1))
-        if st.get("rec") == "stop" and rec:
-            time.sleep(1); rec.stdin.write(b"q"); rec.stdin.flush(); rec.wait(timeout=30); rec = None
-        time.sleep(st.get("wait", 2) + 2)
-        if st.get("gui"): sh("xdotool", "mousemove", "1270", "715"); time.sleep(0.8)   # via il mouse dagli slot (niente tooltip)
+        try:
+            if st.get("cmd"): say(st["cmd"])
+            if st.get("con"): con(st["con"])
+            if st.get("key"): sh("xdotool", "key", st["key"])
+            for a in st.get("pre", []): act(a)
+            if st.get("rec") == "start" or st.get("clip"): rec_start(st["name"])
+            for a in st.get("actions", []): act(a)
+            if st.get("rec") == "stop" or st.get("clip"): rec_stop(st["name"] if st.get("clip") else "")
+            for a in st.get("post", []): act(a)
+        except Exception as e:
+            print("ERRORE nel passo", st.get("name"), e, flush=True)
+            try: rec_stop(st.get("name", "x"))
+            except Exception: pass
+        time.sleep(st.get("wait", 2))
+        if st.get("gui"): sh("xdotool", "mousemove", "1270", "715"); time.sleep(0.8)
+        if st.get("noshot"): rep["steps"].append({"name": st["name"], "shot": "-"}); print(i, st["name"], flush=True); continue
         how = shot("%02d_%s" % (i, st["name"])); rep["steps"].append({"name": st["name"], "shot": how}); print(i, st["name"], how, flush=True)
 shutil.copy(MC + "/logs/latest.log", out + "/client-latest.log") if os.path.exists(MC + "/logs/latest.log") else None
 json.dump(rep, open(out + "/client-result.json", "w"))
