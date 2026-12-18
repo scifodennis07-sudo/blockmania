@@ -238,7 +238,8 @@ public final class StaffStats {
         } else if (cat != Cat.VOICE) {
             addSanctions(staff, cat, out);
         }
-        // VOICE: funzione non ancora esistente, sempre vuoto
+        // VOICE: le assistenze vocali Discord stanno in DiscordBot.valutazioni(). TODO: collegarle qui quando esistera'
+        // un collegamento nick Discord -> UUID Minecraft (vedi DiscordBot.onAssistenzaVotata). Per ora sempre vuoto.
         if (actOrNull != null) {
             out.removeIf(e -> e.act() != actOrNull);
         }
