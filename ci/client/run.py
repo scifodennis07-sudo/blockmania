@@ -36,6 +36,10 @@ open(out + "/client-cmd.txt", "w").write(" ".join(cmd).replace("0 --uuid", "--uu
 
 xvfb = subprocess.Popen(["Xvfb", ":99", "-screen", "0", "1280x720x24", "+extension", "GLX"], stderr=subprocess.DEVNULL)
 time.sleep(2)
+for th in ("Adwaita", "DMZ-White", "DMZ-Black", "Yaru", "default"):   # cursore a freccia grande e leggibile al posto della "x" di X11
+    f = f"/usr/share/icons/{th}/cursors/left_ptr"
+    if os.path.exists(f) and sh("xsetroot", "-xcf", f, "40").returncode == 0: print("cursore:", f, flush=True); break
+else: sh("xsetroot", "-cursor_name", "left_ptr")
 glx = sh("glxinfo", "-B", capture_output=True, text=True).stdout
 open(out + "/glxinfo.txt", "w").write(glx); print("\n".join(l for l in glx.splitlines() if "renderer" in l or "OpenGL version" in l), flush=True)
 log = open(out + "/client-stdout.log", "w")
@@ -95,11 +99,16 @@ def click(button=1, shift=False):
     sh("xdotool", "click", str(button))
     if shift: time.sleep(0.1); sh("xdotool", "keyup", "shift")
     if rec: mlog.append([round(time.time() - rec_t0, 2), mouse[0], mouse[1], "click", button])
-def gui_open():
-    sh("xdotool", "mousemove", "100", "100"); time.sleep(0.4)
-    r = sh("xdotool", "getmouselocation", capture_output=True, text=True).stdout.split()
-    try: return int(r[0].split(":")[1]) < 300
-    except Exception: return False
+def strip():
+    r = sh("import", "-window", "root", "-crop", "296x10+4+703", "+repage", "-scale", "1x1", "-format", "%[fx:mean*255]", "info:", capture_output=True, text=True)
+    try: return float(r.stdout.strip())
+    except ValueError: return 0.0
+def no_gui():
+    """True se nessuna schermata e' aperta: '/' apre la chat (barra scura in basso) solo senza GUI; poi si richiude con Esc."""
+    b = strip(); sh("xdotool", "key", "slash"); time.sleep(0.7); a = strip()
+    if a < b * 0.8 - 1:
+        sh("xdotool", "key", "Escape"); time.sleep(0.5); return True
+    return False
 def act(a):
     d = a["do"]
     if d == "sleep": time.sleep(a.get("s", 1))
@@ -120,7 +129,7 @@ def act(a):
         x, y = slot_xy(a["n"], a.get("rows", 6)); x += a.get("dx", 0); y += a.get("dy", 0)
         move(x, y, a.get("dur", 0.7)); time.sleep(a.get("hover", 0.8))
         if d == "slot": click(a.get("button", 1), a.get("shift", False))
-        time.sleep(a.get("after", 1.4))
+        time.sleep(a.get("after", 1.4 if d == "slot" else 0))
     elif d == "anvil":   # scrive nell'incudine e (send) preme il risultato
         x, y = anvil_xy(0); move(x, y, 0.5); time.sleep(0.3)
         sh("xdotool", "key", "ctrl+a"); time.sleep(0.2)
@@ -138,12 +147,13 @@ def act(a):
             x, y = slot_xy(n, rows); cmd += ["-fill", "none", "-stroke", "#00ffff" if n < rows * 9 else "#ff00ff", "-draw", f"rectangle {x-26},{y-26} {x+26},{y+26}",
                                              "-stroke", "none", "-fill", "yellow", "-pointsize", "12", "-annotate", f"+{x-22}+{y-12}", str(n)]
         sh(*cmd, f"{out}/{a['name']}_grid.png")
-    elif d == "reset":   # chiude ogni GUI (popup compresi) senza aprire il menu di pausa: il mouse e' catturato solo a GUI chiusa
-        for i in range(a.get("n", 40)):
-            if not gui_open(): break
-            if i % 3 == 2: x, y = slot_xy(1); sh("xdotool", "mousemove", str(x), str(y)); time.sleep(0.2); sh("xdotool", "click", "1"); time.sleep(0.6)
+    elif d == "reset":   # chiude ogni GUI (popup compresi): Esc ripetuti, ogni 3 tentativi un click sulla X (slot 1) del popup
+        for i in range(a.get("n", 45)):
+            if no_gui(): break
+            if i % 4 == 3: x, y = slot_xy(1); sh("xdotool", "mousemove", str(x), str(y)); time.sleep(0.25); sh("xdotool", "click", "1"); time.sleep(0.6)
             else: sh("xdotool", "key", "Escape"); time.sleep(0.5)
-        mouse[:] = [640, 360]; time.sleep(0.4)
+        else: print("reset: GUI ancora aperta dopo i tentativi", flush=True)
+        sh("xdotool", "mousemove", "640", "360"); mouse[:] = [640, 360]; time.sleep(0.4)
     else: print("azione sconosciuta", d, flush=True)
 
 def rec_start(name):
