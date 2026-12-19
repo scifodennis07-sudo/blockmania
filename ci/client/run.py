@@ -101,6 +101,10 @@ def click(button=1, shift=False):
     mark(["click", mouse[0], mouse[1], button])
     sh("xdotool", "click", str(button))
     if shift: time.sleep(0.1); sh("xdotool", "keyup", "shift")
+def reg():
+    r = sh("import", "-window", "root", "-crop", "120x300+0+250", "+repage", "-scale", "1x1", "-format", "%[fx:mean*255]", "info:", capture_output=True, text=True)
+    try: return float(r.stdout.strip())
+    except ValueError: return 0.0
 def strip():
     r = sh("import", "-window", "root", "-crop", "296x10+4+703", "+repage", "-scale", "1x1", "-format", "%[fx:mean*255]", "info:", capture_output=True, text=True)
     try: return float(r.stdout.strip())
@@ -115,7 +119,14 @@ def act(a):
     d = a["do"]
     if d == "sleep": time.sleep(a.get("s", 1))
     elif d == "cmd":
-        if a["text"]: say(a["text"])
+        if a.get("open"):
+            b = reg()
+            for t in range(3):
+                say(a["text"]); time.sleep(a.get("wait", 0.5) + 1.5)
+                if reg() < b * 0.9: break
+                print("riprovo comando", a["text"], flush=True)
+        else:
+            if a["text"]: say(a["text"])
         time.sleep(a.get("wait", 0.5))
     elif d == "con": con(a["text"]); time.sleep(a.get("wait", 0.5))
     elif d == "key": sh("xdotool", "key", a["key"]); time.sleep(a.get("wait", 0.3))
