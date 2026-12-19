@@ -20,8 +20,9 @@ def ANV(text, **k): return dict(do="anvil", text=text, **k)
 
 
 # aspetto del mondo dietro le GUI + reset del client (nessuna GUI aperta, visuale ferma)
+CLR = [CON('tellraw Tester {"text":" "}', 0.04) for _ in range(30)]
 def prep(cmd, wait=3.0):
-    return [dict(do="reset"), CON("execute as Tester at @s run tp @s 0.5 -60 8.5 180 12"), SL(1.0), CMD(cmd, 0.5), SL(wait)]
+    return [dict(do="reset"), CON("execute as Tester at @s run tp @s 0.5 -60 8.5 180 12"), SL(1.0)] + CLR + [CMD(cmd, 0.5), SL(wait)]
 
 
 def clip(name, pre, actions, post=None, wait=2, **kw):
@@ -139,18 +140,18 @@ clip("05b_info_turni", prep("/adminmania staffprofile Tester"), [
 
 # ---------------------------------------------------------------- 06 tutorial staff (parte iniziale: Denny e Andrew, poi la staffboard e la bossbar)
 CUR_("06")
-clip("06_tutorial_staff", [dict(do="reset"), CON("execute as Tester at @s run tp @s 0.5 -60 8.5 180 12"), SL(12)], [
-    CMD("/tutorial staff", 0.5), SL(19), *G("g06_a"),
+clip("06_tutorial_staff", [dict(do="reset"), CON("execute as Tester at @s run tp @s 0.5 -60 8.5 180 12"), SL(11)] + CLR + [SL(1)], [
+    CMD("/tutorial staff", 2.5), CMD("/tutorial staff", 0.5), SL(19), *G("g06_a"),
     CMD("/staffboard", 0.5), SL(2.0), Hv(9, hover=1.2), SL(3.0), *G("g06_board"), Hv(1, hover=0.8), S(1, hover=0.3, after=2.0), *G("g06_confirm"),
-    Hv(29, hover=0.8), S(29, hover=0.3, after=0.2), CON("execute as Tester run tutorial staff stop"), dict(do="cursor", show=False), SL(10), *G("g06_c"),
+    Hv(29, hover=0.8), S(29, hover=0.3, after=0.2), CMD("/tutorial staff stop", 0.5), dict(do="cursor", show=False), SL(10), *G("g06_c"),
 ], cursor0=False)
 
 # ---------------------------------------------------------------- 07 altre funzioni staff
 CUR_("07")
-clip("07_altre_funzioni", [dict(do="reset", slots=[29, 1]), CON("execute as Tester run tutorial staff stop"), SL(1.0)] + prep("/adminmania rules")[1:], [
+clip("07_altre_funzioni", [dict(do="reset", slots=[29, 1]), CMD("/tutorial staff stop", 0.5), SL(1.0)] + prep("/adminmania rules")[1:], [
     SL(2.2), *G("g07_rules"), Hv(10, hover=1.2), Hv(11, hover=0.9), S(1, hover=0.4, after=1.6),
     CMD("/adminmania task", 0.5), SL(2.6), *G("g07_task"), Hv(10, hover=1.0), S(1, hover=0.4, after=1.4),
-    CMD("/bm items", 0.5), SL(2.4), *G("g07_items"), Hv(20, hover=1.0), Hv(22, hover=0.9), S(1, hover=0.4, after=1.2),
+    CMD("/adminmania items list", 0.5), SL(2.4), *G("g07_items"), Hv(20, hover=1.0), Hv(22, hover=0.9), S(1, hover=0.4, after=1.2),
     CMD("/staffboard", 0.5), SL(1.8), S(6, hover=0.3, after=1.4), S(6, hover=0.3, after=1.6), S(23, hover=0.3, after=2.4), *G("g07_staffl"), Hv(10, hover=1.2), S(1, hover=0.4, after=1.2),
 ])
 

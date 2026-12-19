@@ -133,7 +133,7 @@ def act(a):
         if d == "slot": click(a.get("button", 1), a.get("shift", False))
         time.sleep(a.get("after", 1.4 if d == "slot" else 0))
     elif d == "anvil":   # scrive nell'incudine e (send) preme il risultato
-        x, y = anvil_xy(0); move(x, y, 0.5); time.sleep(0.3)
+        move(640, 192, 0.5); time.sleep(0.3); click(1); time.sleep(0.4)
         sh("xdotool", "key", "ctrl+a"); time.sleep(0.2)
         if a.get("text"): sh("xdotool", "type", "--delay", str(a.get("delay", 70)), a["text"])
         time.sleep(a.get("pause", 1.2))
