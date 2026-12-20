@@ -66,7 +66,7 @@ final class Ondata5Glyphs {
     static final boolean USER_P1_STAMINA_ON_TOP = true;
 
     // ---------- M. INCUDINE: PNG vuoto (via la GUI vanilla e le fasce laterali, come la chest). null = resta il glifo vecchio (IMG_ANVIL) ----------
-    static final String ANVIL_IMAGE = "\ue190";
+    static final String ANVIL_IMAGE = null;   // incudine: torna il glifo vecchio (IMG_ANVIL), anvil.png del pack resta vuoto
     static final String ANVIL_FONT = "minecraft:anvil5";   // font del glifo (vuoto = default)
     static final int ANVIL_ADV = 176;             // advance dichiarato (reale 183)
     /** Spostamento x dell'immagine (null = config tickets.anvil-shift, -52). Si cambia se le proporzioni nuove lo chiedono. */
