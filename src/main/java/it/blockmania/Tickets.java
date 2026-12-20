@@ -88,7 +88,7 @@ public final class Tickets implements Listener {
     private static final int L_BAR_MAX = 64;
     /** Barra e numero pagina del popup "cambia sezione" (ticket-4: 18 px sotto la barra di ticket-5 = tiny_y73 / tiny_y147). */
     private static final String CAT_BAR_FONT = "minecraft:tiny_y73";
-    private static final String CAT_NAV_FONT = "minecraft:tiny_y147";
+    private static final String CAT_NAV_FONT = "minecraft:num_y147";
     private static final int SIZE = 54;
 
     private static final String[] CATS = {"assistenza", "bug", "report"};
@@ -2173,7 +2173,7 @@ public final class Tickets implements Listener {
         h.viewer = p;
         GuiTitle g = popupOverChat(p, t, chatScroll.getOrDefault(p.getUniqueId(), 0), IMG_CAT);
         smallTiny(g, "sezione", CAT_BAR_FONT, BAR, BAR_SH, POPUP_CX, BAR_MAX);   // barra descrittiva (interno 64..125)
-        smallTiny(g, "1/1", CAT_NAV_FONT, BAR, BAR_SH, POPUP_CX, 40);            // una sola pagina: sempre 1/1
+        PageNum.draw(plugin, g, "1/1", POPUP_CX, IMG, CAT_NAV_FONT);            // una sola pagina: sempre 1/1
         h.inventory = Bukkit.createInventory(h, SIZE, g.build());
         hideInventory(p);
         put(h, 19, pane("&cindietro", List.of()), "chat");

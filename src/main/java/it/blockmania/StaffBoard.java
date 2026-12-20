@@ -217,7 +217,7 @@ public final class StaffBoard implements Listener {
     private static final String COMPACT_IMAGE = Ondata5Glyphs.ANDAMENTO_IMAGE;
     private static final int COMPACT_ADV = Ondata5Glyphs.ANDAMENTO_ADV;
     /** Font del testo nella barra del popup piccolo: lettere a y54..58. */
-    private static final String COMPACT_BAR_FONT = "minecraft:tiny_y58";
+    private static final String COMPACT_BAR_FONT = "minecraft:tiny_y53";   // v1.91.2: lettere y54..58 al centro della barra y51..62 (prima y58 = sul bordo basso)
 
     private static final ZoneId ROME = ZoneId.of("Europe/Rome");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ROME);
@@ -2165,39 +2165,34 @@ public final class StaffBoard implements Listener {
     }
 
     /**
-     * ONDATA 5 punto F: riquadro INFO TURNI DI OGGI nel popup andamento (testo tiny nel titolo): titolo giallo (tiny_y96) e 2 righe
-     * (tiny_y104 / tiny_y111) con fascia e staffer prenotati: la fascia in corso e la successiva (o le prime non finite).
+     * v1.91.2: al posto del riquadro "TURNI DI OGGI" due ICONE (TURNI INTERNI / TURNI ESTERNI, slot 30 e 32) col tooltip: per ogni
+     * fascia di oggi (orario) i nomi degli staffer prenotati in quella sezione, il conteggio delle prenotazioni e la fascia in corso.
      */
-    private void drawShiftsBox(GuiTitle g) {
+    private ItemStack shiftsIcon(Shifts.Section section) {
         Shifts sh = Shifts.of(plugin);
         LocalDate d = Shifts.today();
         int now = sh.slotNow();
-        int start = 0;
-        if (now >= 0 && now < Shifts.SLOTS) {
-            start = now;
-        } else {
-            while (start < Shifts.SLOTS && sh.isPast(d, start)) {
-                start++;
-            }
-        }
-        String[] fonts = Ondata5Glyphs.ANDAMENTO_BOX_FONTS;
-        int cx = Ondata5Glyphs.ANDAMENTO_BOX_CX;
-        int max = Ondata5Glyphs.ANDAMENTO_BOX_MAX;
-        smallText(g, "TURNI DI OGGI", fonts[0], cx, max, true, "&#ffcd28");
-        int line = 1;
-        for (int r = start; r < Shifts.SLOTS && line <= 2; r++, line++) {
-            Set<UUID> who = new LinkedHashSet<>(sh.staffers(d, r, Shifts.Section.ESTERNO));
-            who.addAll(sh.staffers(d, r, Shifts.Section.INTERNO));
+        boolean interno = section == Shifts.Section.INTERNO;
+        List<String> lore = new ArrayList<>();
+        lore.add("&7" + section.description());
+        lore.add("");
+        int total = 0;
+        Set<UUID> people = new LinkedHashSet<>();
+        for (int r = 0; r < Shifts.SLOTS; r++) {
+            List<UUID> who = sh.staffers(d, r, section);
+            total += who.size();
+            people.addAll(who);
             StringBuilder names = new StringBuilder();
             for (UUID id : who) {
                 String n = Bukkit.getOfflinePlayer(id).getName();
-                names.append(names.length() == 0 ? "" : " ").append(n == null ? "?" : n);
+                names.append(names.length() == 0 ? "" : "&7, &f").append(n == null ? "?" : n);
             }
-            smallText(g, Shifts.slotLabel(r) + " " + (names.length() == 0 ? "-" : names), fonts[line], cx, max, true);
+            lore.add((r == now ? "&a" : "&7") + Shifts.slotLabel(r) + (r == now ? " &8(in corso)" : "") + "&7: &f"
+                    + (names.length() == 0 ? "&8-" : names));
         }
-        if (line == 1) {
-            smallText(g, "NESSUN TURNO", fonts[1], cx, max, true);
-        }
+        lore.add("");
+        lore.add("&7prenotazioni oggi: &f" + total + " &8(" + people.size() + (people.size() == 1 ? " staffer)" : " staffer)"));
+        return icon(interno ? "turni_interni" : "turni_esterni", "&e" + (interno ? "turni interni" : "turni esterni") + " &8- &7oggi", lore);
     }
 
     private Entry trendEntry(String model, String name, int[] v) {
@@ -2384,7 +2379,6 @@ public final class StaffBoard implements Listener {
             if (blueItem != null) {
                 UserProfilePowers.drawLabel(plugin, g, "REGISTRO", Ondata5Glyphs.ANDAMENTO_BLUE_CX, Ondata5Glyphs.ANDAMENTO_LABEL_MAX, Ondata5Glyphs.ANDAMENTO_LABEL_FONT);
             }
-            drawShiftsBox(g);
         } else {
             g.at(-15, "&f" + L_IMAGE, L_FONT, L_ADV);
             smallText(g, bar, L_BAR_FONT, L_BAR_CX, L_BAR_MAX, false);
@@ -2413,6 +2407,8 @@ public final class StaffBoard implements Listener {
             if (blueItem != null) {
                 put(h, Ondata5Glyphs.ANDAMENTO_BLUE_SLOTS, blueItem, blueAction);
             }
+            h.inventory.setItem(Ondata5Glyphs.ANDAMENTO_TURNI_SLOTS[0], shiftsIcon(Shifts.Section.INTERNO));
+            h.inventory.setItem(Ondata5Glyphs.ANDAMENTO_TURNI_SLOTS[1], shiftsIcon(Shifts.Section.ESTERNO));
         } else {
         put(h, L_X, pane("&cindietro", List.of()), onBack);
         if (blueItem != null) {

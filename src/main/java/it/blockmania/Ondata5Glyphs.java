@@ -45,15 +45,13 @@ final class Ondata5Glyphs {
     static final String ANDAMENTO_FONT = "minecraft:popup_andamento5";   // U+E000, adv reale 166
     static final String ANDAMENTO_IMAGE = "\ue000";
     static final int ANDAMENTO_ADV = 159;   // reale 166, dichiarato = reale - 7 (convenzione IMG = -22 dei testi sotto)
-    static final int[] ANDAMENTO_BACK_SLOTS = {46, 47, 48};   // pulsante ROSSO INDIETRO (interno x35..89, y124..136)
-    static final int[] ANDAMENTO_BLUE_SLOTS = {50, 51, 52};   // pulsante BLU (x100..154)
+    static final int[] ANDAMENTO_BACK_SLOTS = {37, 38, 39};   // pulsante ROSSO INDIETRO (interno x35..89, y106..118: v1.91.2 pannello accorciato di una riga)
+    static final int[] ANDAMENTO_BLUE_SLOTS = {41, 42, 43};   // pulsante BLU (x100..154)
+    static final int[] ANDAMENTO_TURNI_SLOTS = {30, 32};   // v1.91.2: icone TURNI INTERNI / ESTERNI (riga slot 28..34, y87..104)
     static final int ANDAMENTO_BACK_CX = 62;
     static final int ANDAMENTO_BLUE_CX = 127;
     static final int ANDAMENTO_LABEL_MAX = 52;                // 51 px visibili (RESOCONTO = 53 non ci sta: si usa REGISTRO)
-    static final String ANDAMENTO_LABEL_FONT = "minecraft:tiny_y132";
-    static final String[] ANDAMENTO_BOX_FONTS = {"minecraft:tiny_y96", "minecraft:tiny_y104", "minecraft:tiny_y111"};   // titolo + 2 righe, centro 94,5
-    static final int ANDAMENTO_BOX_CX = 95;
-    static final int ANDAMENTO_BOX_MAX = 118;
+    static final String ANDAMENTO_LABEL_FONT = "minecraft:tiny_y109";   // v1.91.2: lettere y110..114 al centro del pulsante y106..118 (prima y132 su pulsante y124..136 = bordo basso)
 
     // ---------- H. INFO TURNI: nel PNG pg3 "SEMPRE" -> "TOT" (solo grafica, nessun codice) ----------
 
@@ -66,7 +64,7 @@ final class Ondata5Glyphs {
     static final boolean USER_P1_STAMINA_ON_TOP = true;
 
     // ---------- M. INCUDINE: PNG vuoto (via la GUI vanilla e le fasce laterali, come la chest). null = resta il glifo vecchio (IMG_ANVIL) ----------
-    static final String ANVIL_IMAGE = "\ue190";
+    static final String ANVIL_IMAGE = null;   // incudine: torna il glifo vecchio (IMG_ANVIL), anvil.png del pack resta vuoto
     static final String ANVIL_FONT = "minecraft:anvil5";   // font del glifo (vuoto = default)
     static final int ANVIL_ADV = 176;             // advance dichiarato (reale 183)
     /** Spostamento x dell'immagine (null = config tickets.anvil-shift, -52). Si cambia se le proporzioni nuove lo chiedono. */
@@ -82,9 +80,9 @@ final class Ondata5Glyphs {
     static final int[] PICKER_BLUE = {6, 7};
     static final int PICKER_PREV = 29;
     static final int PICKER_NEXT = 33;
-    /** Barra "REGOLA" nella riga 0 (tiny_y42, centro 95, max 62) e N/M tra le frecce (tiny_y97, la y98 del disegno non esiste nel pack). */
+    /** Barra "REGOLA" nella riga 0 (tiny_y42, centro 95, max 62) e N/M tra le frecce (num_y97 = font normale, la y98 del disegno non esiste nel pack). */
     static final String PICKER_BAR_FONT = "minecraft:tiny_y42";
-    static final String PICKER_NUM_FONT = "minecraft:tiny_y97";
+    static final String PICKER_NUM_FONT = "minecraft:num_y97";
     /** Pittogramma di ogni regola: resoconto5_r1/r2, U+E006 (regola), x = 15 + 18c + 2, adv 13. */
     static final String PICKER_ICON = "\ue006";
 }
