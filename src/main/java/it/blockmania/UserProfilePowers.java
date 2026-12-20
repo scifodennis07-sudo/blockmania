@@ -456,7 +456,7 @@ public final class UserProfilePowers implements Listener {
         }
         g.at(-15, "&f" + Ondata5Glyphs.PICKER_IMAGE, Ondata5Glyphs.PICKER_FONT, Ondata5Glyphs.PICKER_ADV);
         centered(plugin, g, "REGOLA", 95, 62, Ondata5Glyphs.PICKER_BAR_FONT);
-        centered(plugin, g, pg + 1 + "/" + pages, 95, 30, Ondata5Glyphs.PICKER_NUM_FONT);
+        PageNum.draw(plugin, g, pg + 1 + "/" + pages, 95, IMG, Ondata5Glyphs.PICKER_NUM_FONT);
         int first = pg * per;
         int shown = Math.min(per, ids.size() - first);
         for (int i = 0; i < shown; i++) {
