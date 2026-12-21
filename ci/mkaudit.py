@@ -24,6 +24,10 @@ old2 = "S(10, hover=0.4, after=2.2),\n    Hv(66, hover=1.0)"
 assert old2 in src
 src = src.replace(old2, "S(10, hover=0.4, after=2.2),\n    S(64, hover=0.4, after=2.0, snap=1), S(19, hover=0.4, after=1.8),\n    Hv(66, hover=1.0)")
 
+# shot pulito dell'ANDAMENTO: mouse fuori dal popup (niente tooltip)
+assert '*G("g02b_andamento"),' in src
+src = src.replace('*G("g02b_andamento"),', 'dict(do="move", x=1200, y=680, dur=0.3), SL(0.8), *G("g02b_andamento"),')
+
 ns = {"__file__": HERE + "/mkscen.py"}
 exec(compile(src, "mkscen", "exec"), ns)
 steps = ns["steps"]

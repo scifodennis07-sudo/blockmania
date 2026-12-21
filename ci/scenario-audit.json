@@ -1276,6 +1276,16 @@
      "name": "a26_02b_staffboard"
     },
     {
+     "do": "move",
+     "x": 1200,
+     "y": 680,
+     "dur": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 0.8
+    },
+    {
      "do": "shot",
      "name": "g02b_andamento"
     },
