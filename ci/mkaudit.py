@@ -8,6 +8,7 @@ src = open(HERE + "/mkscen.py", encoding="utf8").read()
 old = "Hv(20, hover=1.0), Hv(21, hover=0.9), Hv(22, hover=0.9), Hv(23, hover=0.9), Hv(24, hover=0.9), S(47, hover=0.4, after=1.6),"
 assert old in src
 src = src.replace(old, "Hv(20, hover=1.0, snap=1), Hv(30, hover=1.2, snap=1), Hv(32, hover=1.2, snap=1), S(38, hover=0.4, after=1.6),")
+src = src.replace('[dict(do="reset"), CON(', '[dict(do="reset", slots=[1, 1, 1]), CON(')
 src = src.replace('os.path.join(os.path.dirname(os.path.abspath(__file__)), "scenario-clips.json")', '"/dev/null"')
 ns = {"__file__": HERE + "/mkscen.py"}
 exec(compile(src, "mkscen", "exec"), ns)
