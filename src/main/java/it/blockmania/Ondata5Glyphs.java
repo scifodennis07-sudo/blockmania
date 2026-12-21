@@ -81,8 +81,9 @@ final class Ondata5Glyphs {
     static final int PICKER_PREV = 29;
     static final int PICKER_NEXT = 33;
     /** Barra "REGOLA" nella riga 0 (tiny_y42, centro 95, max 62) e N/M tra le frecce (num_y97 = font normale, la y98 del disegno non esiste nel pack). */
-    static final String PICKER_BAR_FONT = "minecraft:tiny_y42";
-    static final String PICKER_NUM_FONT = "minecraft:num_y97";
+    // v1.91.2: barra interna y34..45 -> lettere tiny y37..41 (tiny_y36, prima y42 = sul bordo basso); N/M barra frecce y91..102 -> cifre normali y93..99 (num_y93, prima tiny_y97)
+    static final String PICKER_BAR_FONT = "minecraft:tiny_y36";
+    static final String PICKER_NUM_FONT = "minecraft:num_y93";
     /** Pittogramma di ogni regola: resoconto5_r1/r2, U+E006 (regola), x = 15 + 18c + 2, adv 13. */
     static final String PICKER_ICON = "\ue006";
 }
