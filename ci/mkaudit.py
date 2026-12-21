@@ -20,6 +20,10 @@ src = re.sub(r'(text="/adminmania (?:task|items list|rules)", wait=0.5), open=Tr
 src = re.sub(r'def G\(name, rows=6\): return .*', 'def G(name, rows=6): return [dict(do="shot", name=name)]', src)
 src = src.replace('dict(do="cmd", text="/staffboard", wait=0.5, open=True)', 'dict(do="cmd", text="/staffboard", wait=0.5, open=True)')
 
+old2 = "S(10, hover=0.4, after=2.2),\n    Hv(66, hover=1.0)"
+assert old2 in src
+src = src.replace(old2, "S(10, hover=0.4, after=2.2),\n    S(64, hover=0.4, after=2.0, snap=1), S(19, hover=0.4, after=1.8),\n    Hv(66, hover=1.0)")
+
 ns = {"__file__": HERE + "/mkscen.py"}
 exec(compile(src, "mkscen", "exec"), ns)
 steps = ns["steps"]
@@ -35,7 +39,8 @@ for st in steps:
             n += 1
             acts.append(dict(do="shot", name="a%02d_%s" % (n, st["name"][:14])))
     st["actions"] = acts
-    out.append(st)
+    if st["name"][:2] not in ("06", "07"):
+        out.append(st)
 # GUI extra
 def prep(cmd, wait=3.0):
     return ns["prep"](cmd, wait)
@@ -43,9 +48,10 @@ SH = lambda n: dict(do="shot", name=n)
 extra = [
     ("08_mines", "/mines", [SH("b01_mines"), ns["S"](6, hover=0.3, after=1.5), SH("b01_mines2")]),
     ("09_ricompense", "/bm ricompense", [SH("b02_ricompense")]),
-    ("10_cat", "/adminmania ticket", [ns["SL"](1.0), ns["Hv"](11, hover=0.9), ns["S"](11, hover=0.4, after=2.0),
-        ns["S"](10, shift=True, hover=0.3, after=1.8), ns["S"](29, hover=0.5, after=1.8), ns["S"](10, hover=0.4, after=2.2), SH("c01_chat"),
-        ns["S"](64, hover=0.4, after=2.0), SH("c02_cat")]),
+    ("11_rules", "/adminmania rules", [SH("d01_rules"), ns["Hv"](10, hover=1.0, snap=1)]),
+    ("12_task", "/adminmania task", [SH("d02_task"), ns["Hv"](10, hover=1.0, snap=1)]),
+    ("13_items", "/adminmania items list", [SH("d03_items")]),
+    ("14_ticketp", "/ticket", [SH("d04_ticket_player")]),
 ]
 for name, cmd, acts in extra:
     pr = prep(cmd)
