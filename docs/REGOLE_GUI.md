@@ -17,7 +17,8 @@ oggetti, varianti, shop, cronologia, liste...). Mai solo nella GUI dello screens
 - Scritte dei pulsanti verde/rosso: font tiny_y91.
 
 ## Navigazione e filtri
-- Numero pagina "N/M" sempre presente (anche 1/1), centrato nella barra frecce.
+- Numero pagina "N/M" sempre presente (anche 1/1), centrato nella barra frecce, scritto col FONT NORMALE di Minecraft (bianco con ombra, cifre ascii.png: set F700 / font num_y<N>, helper PageNum), MAI coi font tiny.
+- Scritte (titoli nelle barre, etichette dei pulsanti, N/M): dritte e centrate nella barra/pulsante in orizzontale e in verticale (si misura sullo screenshot del client vero; tiny_y<N> = lettere alte 5 px a y N+1..N+5, cifre num_y<N> alte 7 px a y N..N+6, stesso centro N+3).
 - Filtri: click sinistro = su (precedente), click destro = giu' (successivo). Azioni extra su Q.
 - Q sul filtro = filtro avanzato (cerca per codice/nick) dove ha senso; sparisce alla chiusura della GUI.
 - Eliminare: con un click normale (non Q, ONDATA 4 punto 16), sempre con conferma.
