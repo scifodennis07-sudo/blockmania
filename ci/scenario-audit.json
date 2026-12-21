@@ -894,6 +894,10 @@
      "hover": 1.0
     },
     {
+     "do": "shot",
+     "name": "g02_p1"
+    },
+    {
      "do": "slot",
      "n": 50,
      "hover": 0.3,
@@ -902,6 +906,10 @@
     {
      "do": "shot",
      "name": "a15_02_staffboard"
+    },
+    {
+     "do": "shot",
+     "name": "g02_online"
     },
     {
      "do": "hover",
@@ -934,6 +942,10 @@
      "name": "a17_02_staffboard"
     },
     {
+     "do": "shot",
+     "name": "g02_p2"
+    },
+    {
      "do": "hover",
      "n": 14,
      "hover": 0.9
@@ -962,6 +974,10 @@
     {
      "do": "shot",
      "name": "a18_02_staffboard"
+    },
+    {
+     "do": "shot",
+     "name": "g02_rank"
     },
     {
      "do": "hover",
@@ -1205,6 +1221,10 @@
      "name": "a23_02b_staffboard"
     },
     {
+     "do": "shot",
+     "name": "g02b_p3"
+    },
+    {
      "do": "hover",
      "n": 14,
      "hover": 0.9
@@ -1233,6 +1253,10 @@
     {
      "do": "shot",
      "name": "a24_02b_staffboard"
+    },
+    {
+     "do": "shot",
+     "name": "g02b_andamento"
     },
     {
      "do": "hover",
@@ -1286,6 +1310,10 @@
      "name": "a29_02b_staffboard"
     },
     {
+     "do": "shot",
+     "name": "g02b_resoconto"
+    },
+    {
      "do": "hover",
      "n": 10,
      "hover": 1.2
@@ -1316,6 +1344,10 @@
      "name": "a31_02b_staffboard"
     },
     {
+     "do": "shot",
+     "name": "g02b_lista"
+    },
+    {
      "do": "hover",
      "n": 10,
      "hover": 1.0
@@ -1341,6 +1373,10 @@
      "name": "a33_02b_staffboard"
     },
     {
+     "do": "shot",
+     "name": "g02b_archivio"
+    },
+    {
      "do": "hover",
      "n": 10,
      "hover": 1.0
@@ -1354,6 +1390,10 @@
     {
      "do": "shot",
      "name": "a34_02b_staffboard"
+    },
+    {
+     "do": "shot",
+     "name": "g02b_archday"
     },
     {
      "do": "hover",
@@ -1591,6 +1631,10 @@
      "hover": 0.9
     },
     {
+     "do": "shot",
+     "name": "g03_p1"
+    },
+    {
      "do": "hover",
      "n": 42,
      "hover": 0.9
@@ -1615,6 +1659,10 @@
     {
      "do": "shot",
      "name": "a36_03_userprofile"
+    },
+    {
+     "do": "shot",
+     "name": "g03_sanchist"
     },
     {
      "do": "hover",
@@ -1647,6 +1695,10 @@
      "name": "a38_03_userprofile"
     },
     {
+     "do": "shot",
+     "name": "g03_cron"
+    },
+    {
      "do": "hover",
      "n": 20,
      "hover": 0.9
@@ -1670,6 +1722,10 @@
     {
      "do": "shot",
      "name": "a39_03_userprofile"
+    },
+    {
+     "do": "shot",
+     "name": "g03_cron2"
     },
     {
      "do": "hover",
@@ -1700,6 +1756,10 @@
     {
      "do": "shot",
      "name": "a41_03_userprofile"
+    },
+    {
+     "do": "shot",
+     "name": "g03_p2"
     }
    ],
    "post": [],
@@ -2424,6 +2484,10 @@
      "name": "a51_05a_turni"
     },
     {
+     "do": "shot",
+     "name": "g05_shifts"
+    },
+    {
      "do": "hover",
      "n": 16,
      "hover": 0.9
@@ -2454,6 +2518,10 @@
      "name": "a53_05a_turni"
     },
     {
+     "do": "shot",
+     "name": "g05_tomorrow"
+    },
+    {
      "do": "hover",
      "n": 21,
      "hover": 1.0
@@ -2469,6 +2537,10 @@
      "name": "a54_05a_turni"
     },
     {
+     "do": "shot",
+     "name": "g05_booked"
+    },
+    {
      "do": "hover",
      "n": 44,
      "hover": 1.0
@@ -2482,6 +2554,10 @@
     {
      "do": "shot",
      "name": "a55_05a_turni"
+    },
+    {
+     "do": "shot",
+     "name": "g05_pause"
     },
     {
      "do": "sleep",
@@ -2503,10 +2579,18 @@
      "name": "a56_05a_turni"
     },
     {
+     "do": "shot",
+     "name": "g05_reason"
+    },
+    {
      "do": "anvil",
      "text": "break caffe",
      "delay": 70,
      "after": 2.2
+    },
+    {
+     "do": "shot",
+     "name": "g05_afterpause"
     },
     {
      "do": "slot",
@@ -2525,6 +2609,10 @@
     {
      "do": "sleep",
      "s": 4.5
+    },
+    {
+     "do": "shot",
+     "name": "g05_bossbar"
     }
    ],
    "post": [],
@@ -2712,6 +2800,10 @@
      "s": 1.5
     },
     {
+     "do": "shot",
+     "name": "g05b_p1"
+    },
+    {
      "do": "hover",
      "n": 11,
      "hover": 1.0
@@ -2737,6 +2829,10 @@
      "name": "a58_05b_info_turni"
     },
     {
+     "do": "shot",
+     "name": "g05b_p2"
+    },
+    {
      "do": "slot",
      "n": 6,
      "hover": 0.3,
@@ -2745,6 +2841,10 @@
     {
      "do": "shot",
      "name": "a59_05b_info_turni"
+    },
+    {
+     "do": "shot",
+     "name": "g05b_p3"
     },
     {
      "do": "hover",
@@ -2965,6 +3065,10 @@
      "s": 19
     },
     {
+     "do": "shot",
+     "name": "g06_a"
+    },
+    {
      "do": "cmd",
      "text": "/staffboard",
      "wait": 0.5,
@@ -2984,6 +3088,10 @@
      "s": 3.0
     },
     {
+     "do": "shot",
+     "name": "g06_board"
+    },
+    {
      "do": "hover",
      "n": 1,
      "hover": 0.8
@@ -2997,6 +3105,10 @@
     {
      "do": "shot",
      "name": "a60_06_tutorial_st"
+    },
+    {
+     "do": "shot",
+     "name": "g06_confirm"
     },
     {
      "do": "hover",
@@ -3025,6 +3137,10 @@
     {
      "do": "sleep",
      "s": 10
+    },
+    {
+     "do": "shot",
+     "name": "g06_c"
     }
    ],
    "post": [],
@@ -3225,6 +3341,10 @@
      "s": 2.2
     },
     {
+     "do": "shot",
+     "name": "g07_rules"
+    },
+    {
      "do": "hover",
      "n": 10,
      "hover": 1.2
@@ -3255,6 +3375,10 @@
      "s": 2.6
     },
     {
+     "do": "shot",
+     "name": "g07_task"
+    },
+    {
      "do": "hover",
      "n": 10,
      "hover": 1.0
@@ -3278,6 +3402,10 @@
     {
      "do": "sleep",
      "s": 2.4
+    },
+    {
+     "do": "shot",
+     "name": "g07_items"
     },
     {
      "do": "hover",
@@ -3338,6 +3466,10 @@
     {
      "do": "shot",
      "name": "a67_07_altre_funzi"
+    },
+    {
+     "do": "shot",
+     "name": "g07_staffl"
     },
     {
      "do": "hover",
@@ -3538,6 +3670,16 @@
     {
      "do": "shot",
      "name": "b01_mines"
+    },
+    {
+     "do": "slot",
+     "n": 6,
+     "hover": 0.3,
+     "after": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "b01_mines2"
     }
    ],
    "post": [],
@@ -3712,7 +3854,7 @@
      "do": "cmd",
      "text": "/bm ricompense",
      "wait": 0.5,
-     "open": true
+     "open": false
     },
     {
      "do": "sleep",
@@ -3723,6 +3865,235 @@
     {
      "do": "shot",
      "name": "b02_ricompense"
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "10_cat",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "cmd",
+     "text": "/adminmania ticket",
+     "wait": 0.5,
+     "open": true
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "hover",
+     "n": 11,
+     "hover": 0.9
+    },
+    {
+     "do": "slot",
+     "n": 11,
+     "hover": 0.4,
+     "after": 2.0
+    },
+    {
+     "do": "slot",
+     "n": 10,
+     "shift": true,
+     "hover": 0.3,
+     "after": 1.8
+    },
+    {
+     "do": "slot",
+     "n": 29,
+     "hover": 0.5,
+     "after": 1.8
+    },
+    {
+     "do": "slot",
+     "n": 10,
+     "hover": 0.4,
+     "after": 2.2
+    },
+    {
+     "do": "shot",
+     "name": "c01_chat"
+    },
+    {
+     "do": "slot",
+     "n": 64,
+     "hover": 0.4,
+     "after": 2.0
+    },
+    {
+     "do": "shot",
+     "name": "c02_cat"
     }
    ],
    "post": [],

@@ -16,6 +16,10 @@ src = src.replace('os.path.join(os.path.dirname(os.path.abspath(__file__)), "sce
 src = src.replace('dict(do="cmd", text=cmd, wait=0.5, open=True)', 'dict(do="cmd", text=cmd, wait=0.5, open=not any(w in cmd for w in ("userprofile", "staffprofile", "rules", "adminmania task", "items list")))')
 src = re.sub(r'(text="/adminmania (?:task|items list|rules)", wait=0.5), open=True', r'\1, open=False', src)
 
+# le G() di mkscen diventano screenshot normali
+src = re.sub(r'def G\(name, rows=6\): return .*', 'def G(name, rows=6): return [dict(do="shot", name=name)]', src)
+src = src.replace('dict(do="cmd", text="/staffboard", wait=0.5, open=True)', 'dict(do="cmd", text="/staffboard", wait=0.5, open=True)')
+
 ns = {"__file__": HERE + "/mkscen.py"}
 exec(compile(src, "mkscen", "exec"), ns)
 steps = ns["steps"]
@@ -35,11 +39,19 @@ for st in steps:
 # GUI extra
 def prep(cmd, wait=3.0):
     return ns["prep"](cmd, wait)
+SH = lambda n: dict(do="shot", name=n)
 extra = [
-    ("08_mines", "/mines", [dict(do="shot", name="b01_mines")]),
-    ("09_ricompense", "/bm ricompense", [dict(do="shot", name="b02_ricompense")]),
+    ("08_mines", "/mines", [SH("b01_mines"), ns["S"](6, hover=0.3, after=1.5), SH("b01_mines2")]),
+    ("09_ricompense", "/bm ricompense", [SH("b02_ricompense")]),
+    ("10_cat", "/adminmania ticket", [ns["SL"](1.0), ns["Hv"](11, hover=0.9), ns["S"](11, hover=0.4, after=2.0),
+        ns["S"](10, shift=True, hover=0.3, after=1.8), ns["S"](29, hover=0.5, after=1.8), ns["S"](10, hover=0.4, after=2.2), SH("c01_chat"),
+        ns["S"](64, hover=0.4, after=2.0), SH("c02_cat")]),
 ]
 for name, cmd, acts in extra:
-    out.append(dict(name=name, pre=prep(cmd), actions=acts, post=[], wait=2))
+    pr = prep(cmd)
+    if "ricompense" in cmd:
+        for a in pr:
+            if a.get("do") == "cmd": a["open"] = False
+    out.append(dict(name=name, pre=pr, actions=acts, post=[], wait=2))
 json.dump({"player": "Tester", "steps": out}, open(HERE + "/scenario-audit.json", "w"), indent=1)
 print("passi:", len(out), "screenshot:", n)
