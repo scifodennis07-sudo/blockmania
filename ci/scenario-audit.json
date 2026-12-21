@@ -80,12 +80,7 @@
    "name": "01a_ticket_player",
    "pre": [
     {
-     "do": "reset",
-     "slots": [
-      1,
-      1,
-      1
-     ]
+     "do": "closeall"
     },
     {
      "do": "con",
@@ -370,12 +365,7 @@
    "name": "01b_ticket_staff",
    "pre": [
     {
-     "do": "reset",
-     "slots": [
-      1,
-      1,
-      1
-     ]
+     "do": "closeall"
     },
     {
      "do": "con",
@@ -696,12 +686,7 @@
    "name": "02_staffboard",
    "pre": [
     {
-     "do": "reset",
-     "slots": [
-      1,
-      1,
-      1
-     ]
+     "do": "closeall"
     },
     {
      "do": "con",
@@ -1022,12 +1007,7 @@
    "name": "02b_staffboard_admin",
    "pre": [
     {
-     "do": "reset",
-     "slots": [
-      1,
-      1,
-      1
-     ]
+     "do": "closeall"
     },
     {
      "do": "con",
@@ -1398,12 +1378,7 @@
    "name": "03_userprofile",
    "pre": [
     {
-     "do": "reset",
-     "slots": [
-      1,
-      1,
-      1
-     ]
+     "do": "closeall"
     },
     {
      "do": "con",
@@ -1734,12 +1709,7 @@
    "name": "04a_sanzioni_aggiungi",
    "pre": [
     {
-     "do": "reset",
-     "slots": [
-      1,
-      1,
-      1
-     ]
+     "do": "closeall"
     },
     {
      "do": "con",
@@ -2015,12 +1985,7 @@
    "name": "04b_sanzioni_riduci",
    "pre": [
     {
-     "do": "reset",
-     "slots": [
-      1,
-      1,
-      1
-     ]
+     "do": "closeall"
     },
     {
      "do": "con",
@@ -2256,12 +2221,7 @@
    "name": "05a_turni",
    "pre": [
     {
-     "do": "reset",
-     "slots": [
-      1,
-      1,
-      1
-     ]
+     "do": "closeall"
     },
     {
      "do": "con",
@@ -2574,12 +2534,7 @@
    "name": "05b_info_turni",
    "pre": [
     {
-     "do": "reset",
-     "slots": [
-      1,
-      1,
-      1
-     ]
+     "do": "closeall"
     },
     {
      "do": "con",
@@ -2828,12 +2783,7 @@
    "name": "06_tutorial_staff",
    "pre": [
     {
-     "do": "reset",
-     "slots": [
-      1,
-      1,
-      1
-     ]
+     "do": "closeall"
     },
     {
      "do": "con",
@@ -3412,12 +3362,7 @@
    "name": "08_mines",
    "pre": [
     {
-     "do": "reset",
-     "slots": [
-      1,
-      1,
-      1
-     ]
+     "do": "closeall"
     },
     {
      "do": "con",
@@ -3602,12 +3547,7 @@
    "name": "09_ricompense",
    "pre": [
     {
-     "do": "reset",
-     "slots": [
-      1,
-      1,
-      1
-     ]
+     "do": "closeall"
     },
     {
      "do": "con",
