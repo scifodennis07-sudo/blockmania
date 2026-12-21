@@ -1543,7 +1543,7 @@
      "do": "cmd",
      "text": "/adminmania userprofile DrakoBlu",
      "wait": 0.5,
-     "open": true
+     "open": false
     },
     {
      "do": "sleep",
@@ -1874,7 +1874,7 @@
      "do": "cmd",
      "text": "/adminmania userprofile Zaffiro77",
      "wait": 0.5,
-     "open": true
+     "open": false
     },
     {
      "do": "sleep",
@@ -2150,7 +2150,7 @@
      "do": "cmd",
      "text": "/adminmania userprofile DrakoBlu",
      "wait": 0.5,
-     "open": true
+     "open": false
     },
     {
      "do": "sleep",
@@ -2699,7 +2699,7 @@
      "do": "cmd",
      "text": "/adminmania staffprofile Tester",
      "wait": 0.5,
-     "open": true
+     "open": false
     },
     {
      "do": "sleep",
@@ -3212,7 +3212,7 @@
      "do": "cmd",
      "text": "/adminmania rules",
      "wait": 0.5,
-     "open": true
+     "open": false
     },
     {
      "do": "sleep",
@@ -3248,7 +3248,7 @@
      "do": "cmd",
      "text": "/adminmania task",
      "wait": 0.5,
-     "open": true
+     "open": false
     },
     {
      "do": "sleep",
@@ -3273,7 +3273,7 @@
      "do": "cmd",
      "text": "/adminmania items list",
      "wait": 0.5,
-     "open": true
+     "open": false
     },
     {
      "do": "sleep",

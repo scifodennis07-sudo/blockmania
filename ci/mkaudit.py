@@ -12,6 +12,10 @@ src = src.replace(old, "Hv(20, hover=1.0, snap=1), Hv(30, hover=1.2, snap=1), Hv
 assert '[dict(do="reset"), CON(' in src
 src = src.replace('[dict(do="reset"), CON(', '[dict(do="closeall"), CON(')
 src = src.replace('os.path.join(os.path.dirname(os.path.abspath(__file__)), "scenario-clips.json")', '"/dev/null"')
+# i comandi che aprono GUI senza scurire la zona di controllo non vanno ritentati (il retry scriverebbe dentro la GUI aperta)
+src = src.replace('dict(do="cmd", text=cmd, wait=0.5, open=True)', 'dict(do="cmd", text=cmd, wait=0.5, open=not any(w in cmd for w in ("userprofile", "staffprofile", "rules", "adminmania task", "items list")))')
+src = re.sub(r'(text="/adminmania (?:task|items list|rules)", wait=0.5), open=True', r'\1, open=False', src)
+
 ns = {"__file__": HERE + "/mkscen.py"}
 exec(compile(src, "mkscen", "exec"), ns)
 steps = ns["steps"]
