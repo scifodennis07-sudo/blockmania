@@ -1549,13 +1549,13 @@ public final class Rewards implements Listener {
             }
             // il tasto "informazioni" diventa RESET
             String[] r = repl(target, holder.kind.equals("levels") ? holder.type : "broken");
-            // azzerare = eliminare: solo con Q e con conferma (lo gestisce UserProfileRewards)
+            // azzerare: click normale, poi la conferma INDIETRO/CONFERMA (lo gestisce UserProfileRewards)
             String resetName = "&creset";
             List<String> resetLore = holder.kind.equals("levels")
-                    ? List.of("&7azzera: &fi livelli di questo tipo", "", "&cQ per azzerare")
+                    ? List.of("&7azzera: &fi livelli di questo tipo", "", "&eclicca per azzerare (poi conferma)")
                     : holder.kind.equals("daily")
-                    ? List.of("&7azzera: &fgiorni e ritiro di oggi", "", "&cQ per azzerare")
-                    : List.of("&7azzera: &ftutte le ricompense", "", "&cQ per azzerare");
+                    ? List.of("&7azzera: &fgiorni e ritiro di oggi", "", "&eclicca per azzerare (poi conferma)")
+                    : List.of("&7azzera: &ftutte le ricompense", "", "&eclicca per azzerare (poi conferma)");
             List<Integer> resetSlots = holder.kind.equals("levels") || holder.kind.equals("daily") ? slots("info-sub", 15, 16) : slots("info", 7, 8);
             for (int slot : resetSlots) {
                 put(inv, holder, slot, pane(invisibleCmd(), resetName, resetLore, r, false), "reset");
@@ -1723,6 +1723,46 @@ public final class Rewards implements Listener {
         saveClaims(target, type, bits);
     }
 
+    /**
+     * INFINITO per una tipologia a livelli (popup comandi, 1.97.2): il contatore va al massimo tecnico (Integer.MAX_VALUE), cosi' tutti i livelli
+     * restano raggiunti per sempre (non scendono piu' e nuovi progressi non cambiano niente). I livelli gia' ritirati restano ritirati.
+     * La tipologia "platinum" (conta le miniere finite) non ha un contatore unico: li' vale il massimo (tutte le miniere).
+     */
+    void setInfinite(UUID target, String type) {
+        int v = Integer.MAX_VALUE;
+        switch (type) {
+            case "broken" -> setCnt(target, "rw_broken", v);
+            case "hits" -> setCnt(target, "rw_hits", v);
+            case "bc_earned" -> setCnt(target, "rw_bcin", v);
+            case "bc_spent" -> setCnt(target, "rw_bcout", v);
+            case "coin_earned" -> setCnt(target, "rw_coinin", v);
+            case "coin_spent" -> setCnt(target, "rw_spent", v);
+            case "play" -> setCnt(target, "rw_play", v);
+            case "pass" -> setCnt(target, "rw_exp", v);
+            default -> setReached(target, type, levelsOf(type));
+        }
+    }
+
+    /** Giorni ritirati nella settimana in corso (0..7, anche offline). */
+    public int weekDone(UUID target) {
+        return Integer.bitCount(weekMask(target) & 0x7F);
+    }
+
+    /** Maschera dei giorni ritirati questa settimana (bit 0 = lunedi'). */
+    public int weekMaskOf(UUID target) {
+        return weekMask(target) & 0x7F;
+    }
+
+    /** Imposta i giorni ritirati della settimana in corso (maschera 7 bit): non da' coin, cambia solo lo stato (offline: in coda fino al login). */
+    public void setWeekMask(UUID target, int mask) {
+        int m = mask & 0x7F;
+        setCnt(target, "rw_wkstart", monday());
+        setCnt(target, "rw_wkmask", m);
+        if ((m & (1 << dow())) == 0) {
+            setCnt(target, "rw_dayclaim", 0);   // il vecchio contatore del giorno farebbe risultare ritirato oggi
+        }
+    }
+
     /** Azzera tutto: contatori, livelli ritirati, giornaliera, pass e miniere completate. */
     public void resetAll(Player target) {
         resetAll(target.getUniqueId());
@@ -1764,7 +1804,7 @@ public final class Rewards implements Listener {
 
     /** Azzera la giornaliera: giorni, ritiro di oggi e minuti di oggi (offline: in coda fino al login). */
     public void resetDaily(UUID target) {
-        for (String k : new String[] {"rw_days", "rw_dayclaim", "rw_daydate", "rw_daymin"}) {
+        for (String k : new String[] {"rw_days", "rw_dayclaim", "rw_daydate", "rw_daymin", "rw_wkmask", "rw_wkstart"}) {
             setCnt(target, k, 0);
         }
     }

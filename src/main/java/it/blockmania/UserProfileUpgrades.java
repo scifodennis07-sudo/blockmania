@@ -24,7 +24,7 @@ import java.util.UUID;
  * target e con il tasto reset al posto dell'info. Click su un potenziamento = popup con aggiungi 1 livello,
  * rimuovi 1 livello, setta, maxa, azzera. La GUI e' live (si aggiorna da sola).
  * Funziona anche col player OFFLINE (R-OFF): livelli letti dai dati salvati e modifiche in coda fino al login
- * (UpgradeManager per UUID, OfflinePdc). Il reset (blu) si fa solo con Q, con conferma.
+ * (UpgradeManager per UUID, OfflinePdc). Il reset (blu) si fa con un click, con conferma.
  * Sfondo staff: glifo U+E116 del font minecraft:userprofile (STAFF_GUIS.md di Sara).
  */
 public final class UserProfileUpgrades implements Listener {
@@ -353,9 +353,8 @@ public final class UserProfileUpgrades implements Listener {
         if (action == null) {
             return;
         }
-        boolean q = event.getClick() == ClickType.DROP || event.getClick() == ClickType.CONTROL_DROP;
-        if (q != action.equals("reset")) {
-            return;   // Q solo sul reset; il reset solo con Q
+        if (event.getClick() == ClickType.DROP || event.getClick() == ClickType.CONTROL_DROP) {
+            return;   // Q non fa niente: il reset e' un click normale e poi c'e' la conferma
         }
         final UUID target = h.target;   // anche offline
         plugin.guiClick(staff);

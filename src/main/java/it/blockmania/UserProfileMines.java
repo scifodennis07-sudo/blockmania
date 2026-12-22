@@ -270,7 +270,7 @@ public final class UserProfileMines implements Listener {
             resetLore.add("&7modifica: &fal prossimo accesso");
         }
         resetLore.add("");
-        resetLore.add("&cQ per azzerare");
+        resetLore.add("&eclicca per azzerare (poi conferma)");
         for (int slot : slotList(GUI + "slots.info")) {
             put(inv, holder, slot, invisible("&creset miniere", resetLore, general), "reset");
         }
@@ -496,8 +496,8 @@ public final class UserProfileMines implements Listener {
         final UUID target = holder.target;   // anche offline
         int pages = pageCount();
         boolean drop = event.getClick() == ClickType.DROP || event.getClick() == ClickType.CONTROL_DROP;
-        if (action.equals("reset") && !drop) {
-            return;   // azzerare = eliminare: solo con Q
+        if (action.equals("reset") && drop) {
+            return;   // Q non fa niente sul reset: e' un click normale e poi c'e' la conferma
         }
         switch (action) {
             case "close" -> {
@@ -563,7 +563,7 @@ public final class UserProfileMines implements Listener {
                 return;
             }
             if (mine <= 1) {
-                msg(staff, "&cLa miniera 1 non si elimina: usa Q sul tasto reset.");
+                msg(staff, "&cLa miniera 1 non si elimina: usa il tasto reset.");
                 plugin.playConfiguredSound(staff.getLocation(), "mines-gui.sounds.error");
                 return;
             }

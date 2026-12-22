@@ -396,7 +396,12 @@ public final class CmdPopups implements Listener {
                 st.amount = Math.min(max, st.amount + 10);
                 redraw.run();
             });
-            bind(h, pop, "num", "&f" + st.amount + " " + unitName(st.unit).toLowerCase(Locale.ROOT), List.of("&7da 1 a " + max), null);
+            // il numero e' cliccabile: si scrive col tastierino (popup scrivi), poi si torna qui
+            bind(h, pop, "num", "&f" + st.amount + " " + unitName(st.unit).toLowerCase(Locale.ROOT), List.of("&7da 1 a " + max, "", "&eclicca per scrivere il numero"),
+                    () -> drawWrite(p, v.bg, 1, max, String.valueOf(st.amount), val -> {
+                        st.amount = val;
+                        redraw.run();
+                    }, redraw));
         }
         if (warn) {
             for (int i = 0; i < 4; i++) {

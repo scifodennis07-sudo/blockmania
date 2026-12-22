@@ -26,7 +26,7 @@ import java.util.UUID;
 
 /**
  * Cronologia sanzioni (userprofile-8 con pulsante reset): popup a griglia 7x3 con frecce pagina circolari, X chiudi/torna, titolo nella barra e RESET (con conferma) in alto a destra.
- * Una voce di SanctionManager.Entry per item; tasto Q = elimina la voce (dopo conferma).
+ * Una voce di SanctionManager.Entry per item; click = elimina la voce (dopo conferma).
  * Live: si ridisegna da sola a ogni sm.onChange.
  *
  * Grafica: costanti sotto, sovrascrivibili da config (userprofile.history.*) finche' il pack di Sara non le fissa.
@@ -334,8 +334,8 @@ public final class UserProfileHistory implements Listener {
         s.bySlot.clear();
         inv.setItem(SLOT_X, pane(s.onBack != null ? "&cindietro" : "&cchiudi", List.of()));
         inv.setItem(SLOT_X2, pane(s.onBack != null ? "&cindietro" : "&cchiudi", List.of()));
-        // azzerare = eliminare: solo con Q e con conferma
-        List<String> resetLore = List.of("&7azzera: &f" + kindName(s.kind), "", "&cQ per azzerare");
+        // azzerare: click normale, poi la conferma
+        List<String> resetLore = List.of("&7azzera: &f" + kindName(s.kind), "", "&eclicca per azzerare (poi conferma)");
         inv.setItem(SLOT_RESET, pane("&breset " + kindName(s.kind), resetLore));
         inv.setItem(SLOT_RESET2, pane("&breset " + kindName(s.kind), resetLore));
         inv.setItem(SLOT_PREV, pane("&7pagina precedente", List.of()));
@@ -388,7 +388,7 @@ public final class UserProfileHistory implements Listener {
             lore.add(plugin.text("&7nota: &f" + e.note().replace('&', ' ')));
         }
         lore.add(plugin.text(" "));
-        lore.add(plugin.text("&cQ per eliminare"));
+        lore.add(plugin.text("&eclicca per eliminare (poi conferma)"));
         meta.lore(lore);
         LoreWrap.fix(meta);   // lore a capo, nome non troppo lungo
         stack.setItemMeta(meta);
@@ -471,8 +471,8 @@ public final class UserProfileHistory implements Listener {
         }
         if (slot == SLOT_RESET || slot == SLOT_RESET2) {
             ClickType rc = event.getClick();
-            if (rc != ClickType.DROP && rc != ClickType.CONTROL_DROP) {
-                return;   // azzerare = eliminare: solo con Q
+            if (rc == ClickType.DROP || rc == ClickType.CONTROL_DROP) {
+                return;   // Q non fa niente: il reset e' un click normale e poi c'e' la conferma
             }
             plugin.guiClick(p);
             final UUID target = s.target;
@@ -515,8 +515,8 @@ public final class UserProfileHistory implements Listener {
             return;
         }
         ClickType ct = event.getClick();
-        if (ct != ClickType.DROP && ct != ClickType.CONTROL_DROP) {
-            return;
+        if (!ct.isLeftClick() && !ct.isRightClick()) {
+            return;   // click normale (non Q): togliere la voce ha comunque la conferma
         }
         plugin.guiClick(p);
         final long entryId = id;
