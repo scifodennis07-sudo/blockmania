@@ -1,5 +1,5 @@
 name: BlockMania
-version: 1.93.1
+version: 1.96.0
 main: it.blockmania.BlockMania
 api-version: '1.21'
 softdepend: [Vault, LuckPerms]
@@ -27,7 +27,32 @@ commands:
     description: Apre la GUI delle miniere
     usage: /<command>
     aliases: [miniere]
+  deposito:
+    description: Apre il tuo deposito (vault)
+    usage: /<command> [numero]
+    aliases: [deposit, vault]
 permissions:
+  blockmania.vault:
+    description: Permette di aprire il deposito (/deposito)
+    default: true
+  blockmania.vault.vip:
+    description: Grado VIP del deposito (1 vault, config deposito.ranks)
+    default: false
+  blockmania.vault.mvp:
+    description: Grado MVP del deposito (2 vault)
+    default: false
+  blockmania.vault.deluxe:
+    description: Grado Deluxe del deposito (3 vault)
+    default: false
+  blockmania.vault.elite:
+    description: Grado Elite del deposito (4 vault)
+    default: false
+  blockmania.vault.royal:
+    description: Grado Royal del deposito (5 vault)
+    default: false
+  blockmania.vault.staff:
+    description: Permette allo staff di aprire e modificare il deposito di un player (dal profilo o con /deposito <nick>)
+    default: op
   blockmania.admin:
     description: Permette i comandi di test del bot Discord (/bm discord test)
     default: op
