@@ -400,7 +400,7 @@ public final class VaultGui implements Listener, CommandExecutor {
                 h.back = null;
                 back.run();
             } else {
-                Bukkit.getScheduler().runTask(plugin, p::closeInventory);
+                Bukkit.getScheduler().runTask(plugin, () -> p.closeInventory());
             }
         } else if (raw == PREV || raw == NEXT) {
             GuiSound.click(plugin, p);
