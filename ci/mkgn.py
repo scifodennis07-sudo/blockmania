@@ -17,7 +17,7 @@ G = {}
 G["g0"] = [("g0_guitest", prep("/bm guitest"), [SH("g0_guitest")])]
 G["mines"] = [("mines", [CON("bm mine get 8 Tester")] + prep("/mines"), [SH("m1_pag1"), S(6), SH("m1_pag2"), S(6), S(6), SH("m1_pag4")])]
 G["rules"] = [("rules", prep("/adminmania rules"), [SH("r1_regole"), S(6, hover=0.4), SH("r1_regole_p2")])]
-G["items"] = [("items", prep("/bm items"), [SH("i1_notebloc"), S(6), SH("i1_notebloc_p2"), S(47), SH("i2_stick"), S(49), SH("i3_piuma"), S(51), SH("i4_pannello"), S(53), SH("i5_palla")])]
+G["items"] = [("items", prep("/adminmania items list"), [SH("i1_notebloc"), S(6), SH("i1_notebloc_p2"), S(47), SH("i2_stick"), S(49), SH("i3_piuma"), S(51), SH("i4_pannello"), S(53), SH("i5_palla")])]
 G["rw"] = [("rw", prep("/bm ricompense"), [SH("w0_main")]),
   ("rw_lv", prep("/bm ricompense"), [S(9, after=2.0), SH("w1_livelli")]),
   ("rw_pass", prep("/bm ricompense"), [S(50, after=2.0), SH("w2_pass")]),
