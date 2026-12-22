@@ -1,0 +1,15 @@
+# override per il test (il resto resta come nel config del plugin): niente tutorial automatici che coprono lo schermo
+tutorial:
+  auto-start: false
+tutorial-staff:
+  auto-start: false
+# clip promozionali: sanzioni vere (niente avvisi [TEST] in chat) e pausa turni sempre possibile
+sanctions:
+  enforce: true
+turni:
+  pausa:
+    solo-in-turno: false
+# DEPOSITO (test): il player di prova ha 2 vault sbloccati (pagine 3-5 bloccate)
+deposito:
+  ranks:
+    player: 2

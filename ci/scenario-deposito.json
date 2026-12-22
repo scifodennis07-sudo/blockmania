@@ -1,0 +1,310 @@
+{
+ "player": "Tester",
+ "steps": [
+  {
+   "name": "setup",
+   "wait": 2,
+   "noshot": true,
+   "actions": [
+    {
+     "do": "con",
+     "text": "gamerule doDaylightCycle false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule doWeatherCycle false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "time set 6000",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "weather clear",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule sendCommandFeedback false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule logAdminCommands false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamemode creative Tester",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "give Tester diamond_sword 1",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "give Tester diamond 64",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "give Tester emerald 32",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "give Tester golden_apple 16",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "give Tester netherite_ingot 12",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "give Tester bow 1",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "give Tester name_tag 3",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 3
+    }
+   ]
+  },
+  {
+   "name": "apri_pagina1_vuota",
+   "cmd": "/deposito",
+   "wait": 3,
+   "gui": true
+  },
+  {
+   "name": "deposita_shift_click",
+   "wait": 1,
+   "gui": true,
+   "actions": [
+    {
+     "do": "slot",
+     "n": 81,
+     "shift": true,
+     "hover": 0.3,
+     "after": 0.6
+    },
+    {
+     "do": "slot",
+     "n": 82,
+     "shift": true,
+     "hover": 0.3,
+     "after": 0.6
+    },
+    {
+     "do": "slot",
+     "n": 83,
+     "shift": true,
+     "hover": 0.3,
+     "after": 0.6
+    },
+    {
+     "do": "slot",
+     "n": 84,
+     "shift": true,
+     "hover": 0.3,
+     "after": 0.6
+    },
+    {
+     "do": "slot",
+     "n": 85,
+     "shift": true,
+     "hover": 0.3,
+     "after": 0.6
+    },
+    {
+     "do": "slot",
+     "n": 86,
+     "shift": true,
+     "hover": 0.3,
+     "after": 0.6
+    },
+    {
+     "do": "slot",
+     "n": 87,
+     "shift": true,
+     "hover": 0.3,
+     "after": 0.6
+    }
+   ]
+  },
+  {
+   "name": "pagina2_sbloccata_vuota",
+   "wait": 1,
+   "gui": true,
+   "actions": [
+    {
+     "do": "slot",
+     "n": 51,
+     "hover": 0.4,
+     "after": 1.2
+    }
+   ]
+  },
+  {
+   "name": "pagina3_bloccata",
+   "wait": 1,
+   "gui": true,
+   "actions": [
+    {
+     "do": "slot",
+     "n": 51,
+     "hover": 0.3,
+     "after": 1.2
+    }
+   ]
+  },
+  {
+   "name": "pagina5_bloccata",
+   "wait": 1,
+   "gui": true,
+   "actions": [
+    {
+     "do": "slot",
+     "n": 51,
+     "hover": 0.3,
+     "after": 1.0
+    },
+    {
+     "do": "slot",
+     "n": 51,
+     "hover": 0.3,
+     "after": 1.2
+    }
+   ]
+  },
+  {
+   "name": "giro_torna_pagina1",
+   "wait": 1,
+   "gui": true,
+   "actions": [
+    {
+     "do": "slot",
+     "n": 51,
+     "hover": 0.3,
+     "after": 1.2
+    }
+   ]
+  },
+  {
+   "name": "tooltip_freccia_destra",
+   "wait": 1,
+   "actions": [
+    {
+     "do": "hover",
+     "n": 51,
+     "hover": 1.2
+    }
+   ]
+  },
+  {
+   "name": "indietro_pagina5",
+   "wait": 1,
+   "gui": true,
+   "actions": [
+    {
+     "do": "slot",
+     "n": 47,
+     "hover": 0.3,
+     "after": 1.2
+    }
+   ]
+  },
+  {
+   "name": "riapri_pagina1_persistenza",
+   "wait": 3,
+   "gui": true,
+   "key": "Escape",
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 1.5
+    },
+    {
+     "do": "cmd",
+     "text": "/deposito 1",
+     "wait": 2.5
+    }
+   ]
+  },
+  {
+   "name": "profilo_pagina2_deposito",
+   "wait": 2,
+   "gui": true,
+   "key": "Escape",
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 1.5
+    },
+    {
+     "do": "cmd",
+     "text": "/adminmania userprofile Tester",
+     "wait": 3
+    },
+    {
+     "do": "slot",
+     "n": 6,
+     "hover": 0.4,
+     "after": 1.5
+    }
+   ]
+  },
+  {
+   "name": "profilo_deposito_staff",
+   "wait": 1,
+   "gui": true,
+   "actions": [
+    {
+     "do": "slot",
+     "n": 47,
+     "hover": 0.8,
+     "after": 2.0
+    }
+   ]
+  },
+  {
+   "name": "profilo_tooltip_deposito",
+   "wait": 1,
+   "key": "Escape",
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 1.5
+    },
+    {
+     "do": "cmd",
+     "text": "/adminmania userprofile Tester",
+     "wait": 3
+    },
+    {
+     "do": "slot",
+     "n": 6,
+     "hover": 0.4,
+     "after": 1.5
+    },
+    {
+     "do": "hover",
+     "n": 47,
+     "hover": 1.2
+    }
+   ]
+  }
+ ]
+}
