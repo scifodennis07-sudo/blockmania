@@ -1,7 +1,7 @@
 # DEPOSITO (vault) - 1.96.0
 
 Comando `/deposito` (alias `/deposit`, `/vault`), permesso `blockmania.vault` (default per tutti). `/deposito <1-9>` apre quel vault;
-lo staff con `blockmania.vault.staff` puo' fare `/deposito <nick>` (o il pulsante DEPOSITO, slot 47 della pagina 2 del profilo player).
+lo staff con `blockmania.vault.staff` puo' fare `/deposito <nick>` e `/deposito aggiungi <nick> <materiale> [quantita]` (anche da console: usa `deposit()`, serve a provare l'API) (o il pulsante DEPOSITO, slot 47 della pagina 2 del profilo player).
 
 ## Gradi (config.yml, sezione `deposito`)
 `pages: 5` vault mostrati a tutti. `ranks`: player 0, vip 1, mvp 2, deluxe 3, elite 4, royal 5 (vale il massimo tra i gradi che si hanno).
