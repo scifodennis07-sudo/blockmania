@@ -1,0 +1,171 @@
+{
+ "player": "Tester",
+ "steps": [
+  {
+   "name": "setup",
+   "wait": 2,
+   "noshot": true,
+   "actions": [
+    {
+     "do": "con",
+     "text": "gamerule doDaylightCycle false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "time set 6000",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "weather clear",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule sendCommandFeedback false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamemode creative Tester",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 2
+    }
+   ]
+  },
+  {
+   "name": "spawn",
+   "wait": 3
+  },
+  {
+   "name": "dai_lanciapalle",
+   "cmd": "/adminmania items get lanciapalle",
+   "wait": 2
+  },
+  {
+   "name": "mano_lanciapalle",
+   "key": "1",
+   "wait": 2
+  },
+  {
+   "name": "munizioni",
+   "cmd": "/adminmania profile ball get all 20",
+   "wait": 2
+  },
+  {
+   "name": "lp_upgrade_gui",
+   "wait": 2,
+   "gui": true,
+   "actions": [
+    {
+     "do": "click",
+     "n": 1,
+     "button": 3,
+     "gap": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 2.0
+    },
+    {
+     "do": "grid",
+     "name": "lp1_upgrade_gui",
+     "rows": 6
+    },
+    {
+     "do": "slot",
+     "n": 51,
+     "hover": 0.4,
+     "after": 1.6
+    },
+    {
+     "do": "shot",
+     "name": "lp2_upgrade_pag2"
+    },
+    {
+     "do": "slot",
+     "n": 47,
+     "hover": 0.4,
+     "after": 1.6
+    },
+    {
+     "do": "shot",
+     "name": "lp3_upgrade_pag1"
+    },
+    {
+     "do": "key",
+     "key": "Escape",
+     "wait": 1.0
+    }
+   ]
+  },
+  {
+   "name": "mani_base",
+   "wait": 1.5
+  },
+  {
+   "name": "mani_azioni",
+   "wait": 0,
+   "actions": [
+    {
+     "do": "keydown",
+     "key": "shift"
+    },
+    {
+     "do": "sleep",
+     "s": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "mani_mira"
+    },
+    {
+     "do": "click",
+     "n": 1,
+     "gap": 0.0
+    },
+    {
+     "do": "shot",
+     "name": "mani_mira_sparo"
+    },
+    {
+     "do": "sleep",
+     "s": 1
+    },
+    {
+     "do": "keyup",
+     "key": "shift"
+    },
+    {
+     "do": "sleep",
+     "s": 1
+    },
+    {
+     "do": "shot",
+     "name": "mani_base2"
+    },
+    {
+     "do": "click",
+     "n": 1,
+     "gap": 0.0
+    },
+    {
+     "do": "shot",
+     "name": "mani_base_sparo"
+    },
+    {
+     "do": "sleep",
+     "s": 1.2
+    }
+   ]
+  },
+  {
+   "name": "mani_fine",
+   "wait": 1
+  }
+ ]
+}
