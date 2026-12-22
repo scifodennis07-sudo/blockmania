@@ -718,6 +718,140 @@ public final class UpgradeManager implements Listener {
         return out;
     }
 
+    // ------------------------------------------------------------------
+    //  GUI NUOVA (G4, docs/proposte/lanciapalle_gui): stesso scheletro della pagina Ricompense.
+    //  8 potenziamenti = 8 righe (5 a sinistra, 3 a destra): icona + barra a 7 tacche + cella LVL.
+    //  Ogni potenziamento e' una cella di 4 slot nella riga 1 + i % 5 (colonne 0-3 a sinistra, 5-8 a destra); le righe
+    //  senza potenziamento (divieto velato nello sfondo) hanno slot invisibili senza azione.
+    // ------------------------------------------------------------------
+
+    private static final int GUI_PER_PAGE = 10;
+    /** Tacche e numeri del livello: stessi glifi della pagina Ricompense (font default, E900 tacche, E500 cifre). */
+    private static final char TICK_BASE = '\ue900';
+    private static final int[] TICK_X = {35, 125};
+    private static final int[] LVL_CX = {76, 166};
+    private static final int NEW_RED = 0xFF5555;
+    private static final int NEW_GREEN = 0x55FF55;
+
+    int guiPages() {
+        return Math.max(1, (orderedUpgrades().size() + GUI_PER_PAGE - 1) / GUI_PER_PAGE);
+    }
+
+    /** Slot della cella i-esima (4 slot): riga 1 + i%5, colonne 0-3 (i < 5) oppure 5-8. */
+    static int[] cellSlots(int i) {
+        int row = 1 + i % 5;
+        int c0 = i < 5 ? 0 : 5;
+        return new int[]{row * 9 + c0, row * 9 + c0 + 1, row * 9 + c0 + 2, row * 9 + c0 + 3};
+    }
+
+    /** Tacche accese: ceil(livello * 7 / massimo), 0 se livello 0. */
+    static int tickCount(int level, int max) {
+        if (max <= 0 || level <= 0) {
+            return 0;
+        }
+        return Math.min(7, (level * 7 + max - 1) / max);
+    }
+
+    private Component guiTitle(Player player, int page, int pages) {
+        var c = plugin.getConfig();
+        GuiTitle t = new GuiTitle(plugin);
+        GnUi.glyph(t, "potenz.bg");
+        List<String> upgrades = orderedUpgrades();
+        for (int i = 0; i < GUI_PER_PAGE; i++) {
+            int index = page * GUI_PER_PAGE + i;
+            if (index >= upgrades.size()) {
+                break;
+            }
+            String id = upgrades.get(index);
+            int level = getLevel(player, id);
+            int max = maxLevel(id);
+            int row = 1 + i % 5;
+            int side = i < 5 ? 0 : 1;
+            int n = tickCount(level, max);
+            if (n > 0) {
+                int color = n <= 2 ? 0 : n <= 5 ? 1 : 2;
+                StringBuilder sb = new StringBuilder("&f");
+                for (int k = 0; k < n; k++) {
+                    sb.append((char) (TICK_BASE + 0x10 * color + (row - 1)));
+                }
+                t.at(TICK_X[side] + GnUi.IMG, sb.toString(), "", 4 * n);
+            }
+            State st = stateOf(player, id);
+            int rgb = st == State.MAX ? NEW_GREEN : st == State.LOCKED ? NEW_RED : 0xFFFFFF;
+            String set = "lvl" + row;
+            String text = String.valueOf(level);
+            int start = LVL_CX[side] + GnUi.IMG - GuiTitle.widthOf(plugin, set, text) / 2;
+            String shadow = String.format("&#%02X%02X%02X", ((rgb >> 16) & 255) / 4, ((rgb >> 8) & 255) / 4, (rgb & 255) / 4);
+            t.at(start + 1, shadow + GuiTitle.glyphs(plugin, set + "-shadow", text), "");
+            t.at(start, String.format("&#%06X", rgb) + GuiTitle.glyphs(plugin, set, text), "");
+        }
+        // titolo e numero pagina con la convenzione del titolo normale (cursore 7 px indietro)
+        t.atComponent(t.cursor(), Component.empty(), -7);
+        barTitle(plugin, t, "POTENZIAMENTI");
+        String plain = (page + 1) + "/" + Math.max(1, pages);
+        String set = c.getString(GUI + "title.page.set", "main");
+        String shadowSet = c.getString(GUI + "title.page.shadow-set", "main-shadow");
+        int center = c.getInt(GUI + "title.page.center", 73);
+        int start = center - GuiTitle.widthOf(plugin, set, plain) / 2;
+        t.number(start, set, shadowSet, c.getBoolean(GUI + "title.page.shadow", true), plain,
+                c.getString(GUI + "title.page.font", ""));
+        return t.build();
+    }
+
+    private void fillNew(Inventory inv, Holder holder, Player player, LauncherItem li) {
+        var c = plugin.getConfig();
+        List<String> upgrades = orderedUpgrades();
+        int pages = guiPages();
+        holder.page = Math.max(0, Math.min(holder.page, pages - 1));
+        String[] general = general(player, holder.page, pages);
+        holder.actions.clear();
+        inv.clear();
+        for (int slot : slotList(GUI + "slots.close")) {
+            put(inv, holder, slot, invisible(c.getString(GUI + "close.name", "&cchiudi"),
+                    c.getStringList(GUI + "close.lore"), general, false), "close");
+        }
+        for (int slot : slotList(GUI + "slots.previous")) {
+            put(inv, holder, slot, invisible(c.getString(GUI + "previous.name", "&7pagina precedente"),
+                    c.getStringList(GUI + "previous.lore"), general, false), "prev");
+        }
+        for (int slot : slotList(GUI + "slots.next")) {
+            put(inv, holder, slot, invisible(c.getString(GUI + "next.name", "&7pagina successiva"),
+                    c.getStringList(GUI + "next.lore"), general, false), "next");
+        }
+        for (int slot : slotList(GUI + "slots.info")) {
+            put(inv, holder, slot, invisible(c.getString(GUI + "info.name", "&6informazioni"),
+                    c.getStringList(GUI + "info.lore"), general, false), null);
+        }
+        for (int i = 0; i < GUI_PER_PAGE; i++) {
+            int index = holder.page * GUI_PER_PAGE + i;
+            if (index >= upgrades.size()) {
+                continue;   // riga senza potenziamento: slot invisibili e senza azione (il divieto e' nello sfondo)
+            }
+            String id = upgrades.get(index);
+            String[] r = upgradeValues(player, id, li, general);
+            State state = stateOf(player, id);
+            String key = switch (state) {
+                case AVAILABLE -> "available";
+                case LOCKED -> "locked";
+                case MAX -> "maxed";
+                default -> "none";
+            };
+            String bp = GUI + "buttons." + key;
+            List<String> lore = new ArrayList<>();
+            String desc = c.getString(GUI + "icons." + id + ".description", "");
+            if (desc != null && !desc.isBlank()) {
+                lore.add("&7%description%");
+                lore.add("");
+            }
+            lore.addAll(c.getStringList(bp + ".lore"));
+            String name = c.getString(GUI + "icons." + id + ".name", id);
+            String action = state == State.NONE ? null : "buy:" + id;
+            for (int slot : cellSlots(i)) {
+                put(inv, holder, slot, invisible(name + " &8| " + c.getString(bp + ".name", "livello %level%"), lore, r, false), action);
+            }
+        }
+    }
+
     // ---------- aprire e usare la GUI ----------
 
     public void open(Player player, LauncherItem li) {
@@ -725,14 +859,20 @@ public final class UpgradeManager implements Listener {
     }
 
     private void open(Player player, LauncherItem li, int page) {
+        open(player, li, page, true);
+    }
+
+    private void open(Player player, LauncherItem li, int page, boolean sound) {
         Holder holder = new Holder(li.id(), page);
-        int pages = pageCount();
+        int pages = guiPages();
         holder.page = Math.max(0, Math.min(page, pages - 1));
-        Inventory inv = Bukkit.createInventory(holder, SIZE, title(holder.page, pages));
+        Inventory inv = Bukkit.createInventory(holder, SIZE, guiTitle(player, holder.page, pages));
         holder.inventory = inv;
-        fill(inv, holder, player, li);
+        fillNew(inv, holder, player, li);
         player.openInventory(inv);
-        plugin.playConfiguredSound(player.getLocation(), "upgrades.gui.sounds.open");
+        if (sound) {
+            plugin.playConfiguredSound(player.getLocation(), "upgrades.gui.sounds.open");
+        }
     }
 
     @EventHandler
@@ -760,7 +900,7 @@ public final class UpgradeManager implements Listener {
             return;
         }
         GuiSound.click(plugin, player);
-        int pages = pageCount();
+        int pages = guiPages();
         switch (action) {
             case "close" -> player.closeInventory();
             case "prev" -> {
@@ -828,7 +968,7 @@ public final class UpgradeManager implements Listener {
                 "%cost%", String.valueOf(price), "%currency%", plugin.tiny(currency()));
         plugin.playConfiguredSound(player.getLocation(), "upgrades.gui.sounds.success");
 
-        fill(holder.inventory, holder, player, li);
+        open(player, li, holder.page, false);   // il titolo (tacche e livello) cambia: si riapre
         refreshLaunchers(player);
     }
 

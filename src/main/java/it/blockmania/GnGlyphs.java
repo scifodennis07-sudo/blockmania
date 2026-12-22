@@ -52,5 +52,6 @@ final class GnGlyphs {
         r("ovl.deposito_riga1", "minecraft:gn_ovl_profilo", 0xE400, 92);
         r("ovl.deposito_riga2", "minecraft:gn_ovl_profilo", 0xE401, 92);
         r("ovl.deposito_riga3", "minecraft:gn_ovl_profilo", 0xE402, 125);
+        r("potenz.bg", "minecraft:gn_potenz", 0xE400, 186);
     }
 }
