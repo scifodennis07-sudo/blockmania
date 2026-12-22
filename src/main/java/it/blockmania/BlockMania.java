@@ -60,6 +60,8 @@ public final class BlockMania extends JavaPlugin {
     private UserProfileRewards profileRewards;
     private UserProfileGui userProfile;
     private GnTest gnTest;
+    private ChiaviBuoni chiaviBuoni;
+    private ChiaviPopups chiaviPopups;
     private CmdPopups cmdPopups;
     private VaultManager vault;
     private VaultGui vaultGui;
@@ -258,6 +260,18 @@ public final class BlockMania extends JavaPlugin {
         getServer().getPluginManager().registerEvents(gnTest, this);
         cmdPopups = new CmdPopups(this);
         getServer().getPluginManager().registerEvents(cmdPopups, this);
+        // CHIAVI / BUONI / ASSEGNI (profilo pagina 2): conto, item usabili col destro, popup, /chiavi /buoni /assegni
+        chiaviBuoni = new ChiaviBuoni(this);
+        chiaviBuoni.start();
+        getServer().getPluginManager().registerEvents(chiaviBuoni, this);
+        chiaviPopups = new ChiaviPopups(this);
+        for (String cn : new String[]{"chiavi"}) {
+            PluginCommand cc = getCommand(cn);
+            if (cc != null) {
+                cc.setExecutor(chiaviBuoni);
+                cc.setTabCompleter(chiaviBuoni);
+            }
+        }
         // DEPOSITO (/deposito, /deposit, /vault): dati + GUI + comando
         vault = new VaultManager(this);
         vaultGui = new VaultGui(this, vault);
@@ -589,6 +603,9 @@ public final class BlockMania extends JavaPlugin {
         if (vault != null) {
             vault.stop();   // deposito: salva anche i vault aperti
         }
+        if (chiaviBuoni != null) {
+            chiaviBuoni.stop();
+        }
         OfflinePdc.get(this).saveNow();   // coda offline: niente modifiche perse allo spegnimento
         if (mineTemplates != null) {
             mineTemplates.stop();
@@ -886,6 +903,14 @@ public final class BlockMania extends JavaPlugin {
 
     public VaultGui getVaultGui() {
         return vaultGui;
+    }
+
+    public ChiaviBuoni getChiaviBuoni() {
+        return chiaviBuoni;
+    }
+
+    public ChiaviPopups getChiaviPopups() {
+        return chiaviPopups;
     }
 
     public GnTest getGnTest() {

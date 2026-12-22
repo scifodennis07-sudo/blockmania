@@ -260,7 +260,7 @@ public final class UserProfilePowers implements Listener {
         final Map<Integer, Runnable> actions = new HashMap<>();
         /** Slot che non portano via (informazioni): cliccarli non vale come scelta. */
         final Set<Integer> stay = new HashSet<>();
-        /** Slot che rispondono solo a Q (azzera = eliminazione, REGOLE_GUI: solo Q e con conferma). */
+        /** Non piu' usato (1.97.2): il reset e' un click normale, poi la conferma INDIETRO/CONFERMA. */
         final Set<Integer> qOnly = new HashSet<>();
         /** Azione alternativa sul tasto Q (slot con click normale E azione Q diversa: pannelli-icona di Davide). */
         final Map<Integer, Runnable> qActions = new HashMap<>();
@@ -1058,7 +1058,7 @@ public final class UserProfilePowers implements Listener {
         int[][] slots = {CH3_MID, CH3_YES};
         for (int i = 0; i < 2; i++) {
             Choice c = choices.get(i);
-            String hint = c.qOnly() ? "&eQ per " + c.label().toLowerCase(java.util.Locale.ROOT) : "&eclicca per scegliere";
+            String hint = c.qOnly() ? "&eclicca per " + c.label().toLowerCase(java.util.Locale.ROOT) : "&eclicca per scegliere";
             List<String> lore = new ArrayList<>();
             if (c.lore() != null && !c.lore().isBlank()) {
                 lore.add("&7" + c.lore());
@@ -1075,9 +1075,6 @@ public final class UserProfilePowers implements Listener {
             };
             for (int s : slots[i]) {
                 put(h, s, pane((i == 0 ? "&f" : "&a") + c.label().toLowerCase(java.util.Locale.ROOT), lore), pick);
-                if (c.qOnly()) {
-                    h.qOnly.add(s);
-                }
             }
         }
         open(staff, h);
@@ -1129,7 +1126,7 @@ public final class UserProfilePowers implements Listener {
                 }
                 lore.add("");
             }
-            lore.add(qMode ? "&eQ per " + c.label().toLowerCase(java.util.Locale.ROOT) : "&eclicca per scegliere");
+            lore.add(qMode ? "&eclicca per " + c.label().toLowerCase(java.util.Locale.ROOT) : "&eclicca per scegliere");
             if (onQ != null && !c.qOnly()) {
                 lore.add("&eQ per l'azione alternativa");
             }
@@ -1151,14 +1148,11 @@ public final class UserProfilePowers implements Listener {
                 laterSafe(staff, h, () -> onQ.accept(c.id()));
             };
             if (qMode) {
-                h.actions.put(slot, pickQ);
-                h.qOnly.add(slot);
+                h.actions.put(slot, pickQ);   // l'azione "da Q" ora e' un click normale (poi c'e' la conferma)
             } else {
                 h.actions.put(slot, pick);
                 if (onQ != null) {
                     h.qActions.put(slot, pickQ);
-                } else if (c.qOnly()) {
-                    h.qOnly.add(slot);
                 }
             }
         }
@@ -1218,7 +1212,7 @@ public final class UserProfilePowers implements Listener {
                     return new String[]{"&dinfinita", "non finisce mai", "&eclicca per renderla infinita"};
                 }
                 case "reset" -> {
-                    return new String[]{"&4svuota", "svuota", "&eQ per svuotare"};   // azzera: solo Q
+                    return new String[]{"&4svuota", "svuota", "&eclicca per svuotare"};   // azzera: click, poi la conferma
                 }
                 default -> { }
             }
@@ -1270,7 +1264,7 @@ public final class UserProfilePowers implements Listener {
         }
         String[] base = actionInfo(cmd);
         // azzera conta come eliminazione: solo Q (poi la conferma)
-        return new String[]{base[0], base[1], cmd.startsWith("reset") ? "&eQ per azzerare" : cmd.endsWith("_remove") ? "&eQ per togliere" : "&eclicca per scegliere"};
+        return new String[]{base[0], base[1], cmd.startsWith("reset") ? "&eclicca per azzerare" : cmd.endsWith("_remove") ? "&eclicca per togliere" : "&eclicca per scegliere"};
     }
 
     private static Material fallbackMaterial(String cmd) {
@@ -1386,9 +1380,6 @@ public final class UserProfilePowers implements Listener {
             List<String> lore = List.of("&7" + info[1], "", info[2]);
             ItemStack st = drawn ? pane(info[0], lore) : item(infoMap != null ? Material.PAPER : fallbackMaterial(cmd), info[0], lore);
             put(h, SLOTS_ICON[i], st, () -> later(() -> onPick.accept(cmd)));
-            if (infoMap == null && (cmd.startsWith("reset") || cmd.endsWith("_remove"))) {
-                h.qOnly.add(SLOTS_ICON[i]);   // azzera = eliminazione: solo Q, poi la conferma
-            }
         }
         open(p, h);
     }

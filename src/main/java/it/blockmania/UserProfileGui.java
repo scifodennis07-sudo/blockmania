@@ -715,12 +715,24 @@ public final class UserProfileGui implements Listener {
         expLore.add("");
         expLore.add("&eclicca per i comandi");
         setAll(h, S_RW_B, pane("&5pass / exp", expLore), "exp");
-        List<String> soon = List.of("&7stato: &8in arrivo", "", "&eclicca per vedere");
         setAll(h, S_DEP, pane("&6deposito", List.of("&7vault sbloccati: &f" + plugin.getVault().allowed(target) + "&8/&f" + plugin.getVault().pages(), "",
                 "&eclicca per aprire")), "vault");
-        setAll(h, S_KEY, pane("&6chiavi", soon), "soon:chiavi");
-        setAll(h, S_CHK, pane("&6assegni", soon), "soon:assegni");
-        setAll(h, S_VOU, pane("&6buoni", soon), "soon:buoni");
+        ChiaviBuoni cbi = plugin.getChiaviBuoni();
+        setAll(h, S_KEY, pane("&6chiavi", itemsLore(cbi, target, ChiaviBuoni.CHIAVI, online)), "cb:chiavi");
+        setAll(h, S_CHK, pane("&6assegni", itemsLore(cbi, target, ChiaviBuoni.ASSEGNI, online)), "cb:assegni");
+        setAll(h, S_VOU, pane("&6buoni", itemsLore(cbi, target, ChiaviBuoni.BUONI, online)), "cb:buoni");
+    }
+
+    /** Lore dei tasti CHIAVI / ASSEGNI / BUONI: totale posseduto (conto) e istruzione. */
+    private static List<String> itemsLore(ChiaviBuoni cb, UUID target, String cat, boolean online) {
+        List<String> lore = new ArrayList<>();
+        lore.add("&7posseduti: &f" + cb.total(target, cat));
+        if (!online) {
+            lore.add(OFF_EDIT);
+        }
+        lore.add("");
+        lore.add("&eclicca per aprire");
+        return lore;
     }
 
     /** Riga per il player offline: l'azione funziona lo stesso, si applica al suo prossimo accesso (R-OFF). */
@@ -1232,9 +1244,9 @@ public final class UserProfileGui implements Listener {
             if (!right) {
                 plugin.getVaultGui().openForStaff(p, target, () -> back(p, target));
             }
-        } else if (action.startsWith("soon:")) {
+        } else if (action.startsWith("cb:")) {
             if (!right) {
-                plugin.getGnTest().openSoon(p, target, action.substring(5), page, () -> back(p, target));
+                plugin.getChiaviPopups().open(p, target, action.substring(3), popupBg(target, page), () -> back(p, target));
             }
         } else if (action.equals("mines") || action.equals("upg") || action.equals("rw") || action.equals("exp")) {
             if (right) {

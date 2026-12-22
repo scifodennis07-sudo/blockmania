@@ -29,7 +29,7 @@ import java.util.UUID;
  * (tasto info arancione -> RESET blu, glifi U+E117/E120..E123 del font minecraft:userprofile).
  * <p>
  * Click: tipologia -> popup comandi [give=+1, remove=-1, set, full=maxa, reset=azzera];
- * giornaliera -> popup sui giorni; RESET (blu) -> solo con Q, conferma e azzera (tutto / la tipologia / la giornaliera).
+ * giornaliera -> popup sui giorni; RESET (blu) -> click, conferma e azzera (tutto / la tipologia / la giornaliera).
  * Exp del pass: {@link #expLore(UUID)} per la lore dell'icona e {@link #openExp} per il popup give/remove/set/reset.
  * Funziona anche col player OFFLINE (R-OFF): si leggono i dati salvati e le modifiche restano in coda fino al login
  * (Rewards per UUID su OfflinePdc).
@@ -244,9 +244,8 @@ public final class UserProfileRewards implements Listener {
         if (act == null || act.equals("deny")) {
             return;
         }
-        boolean q = event.getClick() == ClickType.DROP || event.getClick() == ClickType.CONTROL_DROP;
-        if (q != act.equals("reset")) {
-            return;   // Q solo sul reset; il reset solo con Q
+        if (event.getClick() == ClickType.DROP || event.getClick() == ClickType.CONTROL_DROP) {
+            return;   // Q non fa niente: il reset e' un click normale e poi c'e' la conferma
         }
         plugin.guiClick(p);
         if (act.equals("yes")) {
@@ -293,10 +292,8 @@ public final class UserProfileRewards implements Listener {
         } else if (act.equals("daily")) {
             later(() -> dailyMenu(p, s));
         } else if (act.equals("reset")) {
-            // azzerare = eliminare: solo con Q (poi conferma)
-            if (event.getClick() == ClickType.DROP || event.getClick() == ClickType.CONTROL_DROP) {
-                later(() -> resetMenu(p, s));
-            }
+            // azzerare: click normale, poi la conferma INDIETRO/CONFERMA (resetMenu)
+            later(() -> resetMenu(p, s));
         }
     }
 
@@ -373,7 +370,7 @@ public final class UserProfileRewards implements Listener {
         final String type = s.type;
         UUID t = s.target;
         ui.openPowerCommands(staff, typeLabel(type), "ORA " + rewards().reached(t, type) + "/" + rewards().staffMaxLevel(type),
-                List.of("give", "remove", "set", "full", "reset"),
+                List.of("give", "remove", "set", "full", "infinite", "reset"),
                 cmd -> later(() -> runLevel(staff, s, type, cmd)),
                 () -> later(() -> show(staff, s)), rewardsBg(t, s));
     }
@@ -398,6 +395,8 @@ public final class UserProfileRewards implements Listener {
                     () -> later(() -> show(staff, s)));
             case "full" -> ui.confirm(staff, "Portare al massimo " + Rewards.italianType(type) + " di " + nameOf(t) + "?",
                     rewardsBg(t, s), () -> applyLevel(staff, s, type, max), () -> later(() -> show(staff, s)));
+            case "infinite" -> ui.confirm(staff, "Rendere infinito " + Rewards.italianType(type) + " di " + nameOf(t) + "?",
+                    rewardsBg(t, s), () -> applyLevel(staff, s, type, max, true), () -> later(() -> show(staff, s)));
             // dal popup comandi: sfondo = ricompense + popup comandi scuriti (confirm li prende dal popup aperto)
             case "reset" -> ui.confirm(staff, "Azzerare " + Rewards.italianType(type) + " di " + nameOf(t) + "?",
                     rewardsBg(t, s), () -> applyLevel(staff, s, type, 0), () -> later(() -> show(staff, s)));
@@ -410,17 +409,26 @@ public final class UserProfileRewards implements Listener {
     }
 
     private void applyLevel(Player staff, Session s, String type, int level) {
+        applyLevel(staff, s, type, level, false);
+    }
+
+    /** infinite = INFINITO: tutti i livelli per sempre (contatore al massimo tecnico, vedi Rewards.setInfinite). */
+    private void applyLevel(Player staff, Session s, String type, int level, boolean infinite) {
         UUID t = s.target;
         StaffTasks st = plugin.getStaffTasks();
         if (st != null && !st.allowsLevel(staff, t, "ricompense", type, rewards().reached(t, type), level)) {
             show(staff, s);
             return;
         }
-        rewards().setReached(t, type, level);
+        if (infinite) {
+            rewards().setInfinite(t, type);
+        } else {
+            rewards().setReached(t, type, level);
+        }
         if (st != null) {
             st.doneLevel(staff, t);
         }
-        GuiMsg.send(plugin, staff, "&a" + nameOf(t) + ": " + Rewards.italianType(type) + " ora al livello &f"
+        GuiMsg.send(plugin, staff, "&a" + nameOf(t) + ": " + Rewards.italianType(type) + (infinite ? " reso &finfinito&a, ora al livello &f" : " ora al livello &f")
                 + rewards().reached(t, type) + "&a/&f" + rewards().staffMaxLevel(type) + "&a." + when(t));
         show(staff, s);
     }
@@ -429,9 +437,10 @@ public final class UserProfileRewards implements Listener {
     //  Giornaliera (giorni riscattati)
     // ------------------------------------------------------------------
 
+    /** Giornaliera: i comandi agiscono sui 7 giorni della settimana in corso (quelli che il player vede: ritirato / da ritirare), senza dare coin. */
     private void dailyMenu(Player staff, Session s) {
         UUID t = s.target;
-        ui.openPowerCommands(staff, "GIORNALIERA", "ORA " + rewards().days(t) + " GIORNI", List.of("give", "remove", "set", "reset"),
+        ui.openPowerCommands(staff, "GIORNALIERA", "RITIRATI " + rewards().weekDone(t) + "/7 GIORNI", List.of("give", "remove", "set", "full", "reset"),
                 cmd -> later(() -> runDaily(staff, s, cmd)),
                 () -> later(() -> show(staff, s)), rewardsBg(t, s));
     }
@@ -442,29 +451,60 @@ public final class UserProfileRewards implements Listener {
             later(() -> show(staff, s));
             return;
         }
-        final int now = rewards().days(t);
+        final int now = rewards().weekDone(t);
+        final Runnable back = () -> later(() -> show(staff, s));
         switch (cmd) {
-            case "give" -> ui.askNumber(staff, "aggiungi giorni", "AGGIUNGI GIORNI " + now, 1, 100000,
-                    v -> later(() -> setDays(staff, s, (int) Math.min(100000, (long) rewards().days(t) + v))), () -> later(() -> show(staff, s)));
-            case "remove" -> ui.askNumber(staff, "rimuovi giorni", "RIMUOVI GIORNI " + now, 1, Math.max(1, now),
-                    v -> later(() -> setDays(staff, s, (int) Math.max(0, (long) rewards().days(t) - v))), () -> later(() -> show(staff, s)));
-            case "set" -> ui.askNumber(staff, "setta giorni", "SETTA GIORNI " + now, 0, 100000,
-                    v -> later(() -> setDays(staff, s, (int) v)), () -> later(() -> show(staff, s)));
+            // AGGIUNGI n: segna come ritirati i prossimi n giorni non ritirati (da lunedi')
+            case "give" -> ui.askNumber(staff, "aggiungi giorni", "AGGIUNGI GIORNI " + now + "/7", 1, Math.max(1, 7 - now),
+                    v -> later(() -> setWeek(staff, s, addDays(rewards().weekMaskOf(t), (int) v))), back);
+            // RIMUOVI n: toglie gli ultimi n giorni ritirati
+            case "remove" -> ui.askNumber(staff, "rimuovi giorni", "RIMUOVI GIORNI " + now + "/7", 1, Math.max(1, now),
+                    v -> later(() -> setWeek(staff, s, removeDays(rewards().weekMaskOf(t), (int) v))), back);
+            // IMPOSTA n: ritirati i primi n giorni, gli altri da ritirare
+            case "set" -> ui.askNumber(staff, "setta giorni", "SETTA GIORNI " + now + "/7", 0, 7,
+                    v -> later(() -> setWeek(staff, s, (1 << (int) v) - 1)), back);
+            case "full" -> ui.confirm(staff, "Segnare tutti i 7 giorni ritirati a " + nameOf(t) + "?",
+                    rewardsBg(t, s), () -> setWeek(staff, s, 0x7F), back);
             // dal popup comandi: sfondo = ricompense + popup comandi scuriti (confirm li prende dal popup aperto)
             case "reset" -> ui.confirm(staff, "Azzerare la giornaliera di " + nameOf(t) + "?",
-                    rewardsBg(t, s), () -> resetDaily(staff, s), () -> later(() -> show(staff, s)));
+                    rewardsBg(t, s), () -> resetDaily(staff, s), back);
             default -> later(() -> show(staff, s));
         }
     }
 
-    private void setDays(Player staff, Session s, int days) {
+    /** Aggiunge n giorni ritirati: i primi n giorni liberi della settimana. */
+    static int addDays(int mask, int n) {
+        int m = mask & 0x7F;
+        for (int k = 0; k < 7 && n > 0; k++) {
+            if ((m & (1 << k)) == 0) {
+                m |= 1 << k;
+                n--;
+            }
+        }
+        return m;
+    }
+
+    /** Toglie n giorni ritirati: gli ultimi n della settimana. */
+    static int removeDays(int mask, int n) {
+        int m = mask & 0x7F;
+        for (int k = 6; k >= 0 && n > 0; k--) {
+            if ((m & (1 << k)) != 0) {
+                m &= ~(1 << k);
+                n--;
+            }
+        }
+        return m;
+    }
+
+    private void setWeek(Player staff, Session s, int mask) {
         UUID t = s.target;
-        if (plugin.getStaffTasks() != null && !plugin.getStaffTasks().allows(staff, "set", "ricompense_daily", null, t, days)) {
+        int done = Integer.bitCount(mask & 0x7F);
+        if (plugin.getStaffTasks() != null && !plugin.getStaffTasks().allows(staff, "set", "ricompense_daily", null, t, done)) {
             show(staff, s);
             return;
         }
-        rewards().setDays(t, Math.max(0, days));
-        GuiMsg.send(plugin, staff, "&a" + nameOf(t) + ": giorni di giornaliera ora &f" + Math.max(0, days) + "&a." + when(t));
+        rewards().setWeekMask(t, mask);
+        GuiMsg.send(plugin, staff, "&a" + nameOf(t) + ": giornaliera, giorni ritirati ora &f" + done + "&a/&f7&a." + when(t));
         show(staff, s);
     }
 

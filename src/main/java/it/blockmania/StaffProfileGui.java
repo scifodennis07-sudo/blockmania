@@ -1808,7 +1808,7 @@ public final class StaffProfileGui implements Listener {
                 }
             }
             lore.add("");
-            lore.add("&cQ per eliminare");
+            lore.add("&eclicca per eliminare (poi conferma)");
             ItemStack it = new ItemStack(Material.GLASS_PANE);   // invisibile: l'icona e' nel titolo
             ItemMeta meta = it.getItemMeta();
         meta.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));
@@ -1830,7 +1830,7 @@ public final class StaffProfileGui implements Listener {
         s.rows = rows;
         s.reset = true;
         s.buttonName = "&breset " + kindPlural(kind);
-        s.buttonLore = List.of("&7azzera: &f" + kindPlural(kind), "", "&eQ per resettare");   // reset = eliminazione: solo Q
+        s.buttonLore = List.of("&7azzera: &f" + kindPlural(kind), "", "&eclicca per resettare (poi conferma)");   // click normale, poi la conferma
         s.background = bg2(target);
         s.onBack = () -> {
             back2(p, target);
@@ -1839,7 +1839,7 @@ public final class StaffProfileGui implements Listener {
             resetDiscipline(p, target, kind);
         };
         s.onRow = (key, click, pg) -> {
-            if (click == ClickType.DROP || click == ClickType.CONTROL_DROP) {
+            if (click == ClickType.LEFT || click == ClickType.RIGHT) {
                 deleteDiscipline(p, target, kind, key, pg);
             }
         };
@@ -2346,8 +2346,8 @@ public final class StaffProfileGui implements Listener {
         if (in(P_BTN, slot)) {
             ClickType bc = event.getClick();
             boolean drop = bc == ClickType.DROP || bc == ClickType.CONTROL_DROP;
-            // pulsante reset (azzera = eliminazione): solo Q, poi la conferma; gli altri pulsanti non rispondono a Q
-            if (s.reset != drop) {
+            // pulsante reset: click normale, poi la conferma; Q non fa niente
+            if (drop) {
                 return;
             }
             if (s.onButton != null) {

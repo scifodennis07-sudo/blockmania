@@ -506,6 +506,7 @@ cheques:
     label: "coin"
     min: 20
     max: 80
+    valore: 100                # assegni coin presi dal conto (popup / /assegni ritira): valore fisso; 0 = a sorte tra min e max
     lore: ["", "&7tasto destro: ricevi un po' di &fcoin"]
   blockcoin:
     cmd: 8
@@ -513,6 +514,7 @@ cheques:
     label: "blockcoin"
     min: 10
     max: 50
+    valore: 50                 # come sopra, in blockcoin
     lore: ["", "&7tasto destro: ricevi un po' di &fblockcoin"]
   power:
     cmd: 9
@@ -531,6 +533,104 @@ cheques:
       sound: "entity.player.levelup"
       volume: 0.9
       pitch: 1.3
+
+
+# ----------------------------------------------------------------------
+#  CHIAVI e BUONI (profilo pagina 2, 1.98.3). Il conto di ognuno sta in plugins/BlockMania/chiavi.yml.
+#  Lo staff li aggiunge al conto:  /adminmania items conto <chiave|buono|assegno> <tipo> [n] [nick]   (n negativo = toglie)
+#  Il player li ritira come OGGETTI col popup del profilo (DAI) o con /chiavi, /buoni, /assegni  ritira <tipo> [n]; si usano col tasto destro.
+#  Premio = coin, blockcoin, vip-giorni (VIP a tempo, si somma al VIP attivo) e comandi della console (%player% = nick).
+# ----------------------------------------------------------------------
+chiavi:
+  effetto:                      # effetto comune a tutte le chiavi (suono + particelle; ognuna puo' avere il suo in chiavi.<tipo>.effetto)
+    sound: "block.vault.open_shutter"
+    volume: 1.0
+    pitch: 1.2
+    particella: "HAPPY_VILLAGER"
+    quantita: 25
+  comune:                       # PLACEHOLDER: il premio / forziere vero si decide dopo (basta cambiare "premio")
+    cmd: 6100                   # custom_model_data (pack: item/new_item/chiave_comune)
+    label: "COMUNE"
+    name: "&7&lchiave comune"
+    lore: ["", "&7una chiave comune", "", "&7tasto destro: aprila"]
+    premio:
+      coin: 25
+      blockcoin: 0
+      comandi: []
+      messaggio: "&7hai aperto una &fchiave comune&7: &6%valore%"
+  rara:
+    cmd: 6101
+    label: "RARA"
+    name: "&9&lchiave rara"
+    lore: ["", "&7una chiave rara", "", "&7tasto destro: aprila"]
+    premio:
+      coin: 75
+      blockcoin: 0
+      comandi: []
+      messaggio: "&7hai aperto una &9chiave rara&7: &6%valore%"
+  epica:
+    cmd: 6102
+    label: "EPICA"
+    name: "&5&lchiave epica"
+    lore: ["", "&7una chiave epica", "", "&7tasto destro: aprila"]
+    premio:
+      coin: 200
+      blockcoin: 10
+      comandi: []
+      messaggio: "&7hai aperto una &5chiave epica&7: &6%valore%"
+  mitica:
+    cmd: 6103
+    label: "MITICA"
+    name: "&6&lchiave mitica"
+    lore: ["", "&7una chiave mitica", "", "&7tasto destro: aprila"]
+    effetto:
+      particella: "TOTEM_OF_UNDYING"
+      quantita: 40
+    premio:
+      coin: 500
+      blockcoin: 50
+      comandi: []
+      messaggio: "&7hai aperto una &6chiave mitica&7: &6%valore%"
+
+buoni:
+  effetto:
+    sound: "entity.player.levelup"
+    volume: 0.9
+    pitch: 1.3
+    particella: "HAPPY_VILLAGER"
+    quantita: 20
+  messaggio: "&7hai incassato un buono: &6%valore%"
+  tipi:                         # al massimo i primi 5 (le celle del popup sono 5); ogni buono ha un ID unico e si incassa UNA volta
+    coin100:
+      cmd: 6110                 # item/new_item/buono_coin
+      label: "100 COIN"
+      name: "&e&lbuono 100 coin"
+      lore: ["", "&7tasto destro: incassa"]
+      premio: {coin: 100}
+    coin500:
+      cmd: 6110
+      label: "500 COIN"
+      name: "&6&lbuono 500 coin"
+      lore: ["", "&7tasto destro: incassa"]
+      premio: {coin: 500}
+    vip7:
+      cmd: 6111                 # item/new_item/buono_vip
+      label: "VIP 7 GIORNI"
+      name: "&d&lbuono VIP 7 giorni"
+      lore: ["", "&7tasto destro: incassa"]
+      premio: {vip-giorni: 7}
+    vip14:
+      cmd: 6111
+      label: "VIP 14 GIORNI"
+      name: "&d&lbuono VIP 14 giorni"
+      lore: ["", "&7tasto destro: incassa"]
+      premio: {vip-giorni: 14}
+    vip30:
+      cmd: 6111
+      label: "VIP 30 GIORNI"
+      name: "&d&lbuono VIP 30 giorni"
+      lore: ["", "&7tasto destro: incassa"]
+      premio: {vip-giorni: 30}
 
 # ----------------------------------------------------------------------
 #  MESSAGGI
@@ -1986,6 +2086,10 @@ mines-gui:
 #  Segnaposto: %page% %pages% %category% %count% (nelle categorie anche %material% %cmd% negli oggetti)
 # ----------------------------------------------------------------------
 items-gui:
+  # popup quantita' (tasto destro): nessun tetto alla quantita'. PRENDI consegna a pile intere, a blocchi per tick (niente lag):
+  give:
+    stacks-per-tick: 36     # pile consegnate per tick
+    drops-per-tick: 8       # pile lasciate cadere per tick se inventario e deposito sono pieni
   invisible:
     material: GLASS_PANE
     cmd: 999

@@ -68,6 +68,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         map("items", "get", "get");
         map("items", "block", "getblock");
         map("items", "cheque", "cheque");
+        map("items", "conto", "conto");
         map("items", "list", "items");
         map("build", "block", "block");
         map("build", "mines", "mines");
@@ -345,7 +346,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
                 return "resetall";
             case "get", "getblock":
                 return "get";
-            case "cheque", "assegno":
+            case "cheque", "assegno", "conto":
                 return "cheque";
             case "items":
                 return "list";
