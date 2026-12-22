@@ -20,7 +20,9 @@ G["p1"] = [
     ("pc_mute", prep("/bm guitest mute"), [SH("pc1_mute"), S(31), SH("pc1_mute_riduci")]),
     ("pc_warn", prep("/bm guitest warn"), [SH("pc1_warn"), S(24), SH("pc1_warn_rimuovi"), S(30), SH("pc1_warn_tacca"), S(20), SH("pc1_warn_aggiungi")]),
     ("pc_regole", prep("/bm guitest regole"), [SH("pc1_regole"), Hv(22), SH("pc1_regole_tooltip"), S(51), SH("pc1_regole_p2")]),
-    ("pc_real", prep("/adminmania userprofile DrakoBlu"), [SH("pc1_real_profilo"), S(20), SH("pc1_real_ban"), S(20), S(42), SH("pc1_real_regole")]),
+]
+G["p1r"] = [
+    ("pc_real", prep("/adminmania userprofile Tester"), [SH("pc4_real_profilo"), S(20), SH("pc4_real_ban"), S(20), SH("pc4_real_regole_o_sub"), S(42), SH("pc4_real_dopo")]),
 ]
 G["p2"] = [
     ("pc_comandi", prep("/bm guitest comandi"), [SH("pc2_comandi"), Hv(34), SH("pc2_comandi_tooltip"), S(19), SH("pc2_comandi_give"), S(34), SH("pc2_comandi_maxa"),
