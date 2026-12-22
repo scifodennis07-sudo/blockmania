@@ -12,7 +12,7 @@ Le pagine oltre il grado si vedono con il lucchetto BLOCCATO; gli oggetti gia' d
 
 ## GUI
 Una pagina = un vault da 36 slot veri (slot 9..44). Frecce SOTTO (slot 47 / 51, cicliche, sempre cliccabili anche sulle pagine bloccate), N/M nella barra.
-Barra in alto: conteggio usati/36. Shift-click dall'inventario nel vault. Un solo deposito aperto per proprietario alla volta.
+Barra in alto: "SBLOCCATI n/5" (statico). Il tooltip della barra mostra gli slot usati al momento dell'apertura della pagina. Shift-click dall'inventario nel vault. Un solo deposito aperto per proprietario alla volta.
 
 ## Dati
 `plugins/BlockMania/vaults.yml`: `players.<uuid>.{granted,pending,vaults.<n>.<slot>}`, ogni oggetto = `ItemStack#serializeAsBytes` in base64

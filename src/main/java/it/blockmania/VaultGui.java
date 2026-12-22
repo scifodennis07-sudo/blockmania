@@ -29,8 +29,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * GUI del DEPOSITO: una pagina = un vault da 36 slot veri (righe 1..4 del container, slot 9..44). Fila alta: X (0-1), barra col
- * conteggio (2-6), info (7-8). Fila 5: frecce di pagina SOTTO (47 = precedente, 51 = successiva, cicliche, sempre cliccabili) con N/M
+ * GUI del DEPOSITO: una pagina = un vault da 36 slot veri (righe 1..4 del container, slot 9..44). Fila alta: X (0-1), barra con
+ * "SBLOCCATI n/5" (2-6), info (7-8). Fila 5: frecce di pagina SOTTO (47 = precedente, 51 = successiva, cicliche, sempre cliccabili) con N/M
  * nella barra. Le pagine non possedute mostrano il fondo BLOCCATO (lucchetto) e nessuno slot e' utilizzabile.
  * Un solo deposito aperto per proprietario alla volta (staff e player non si pestano i piedi).
  */
@@ -202,9 +202,9 @@ public final class VaultGui implements Listener, CommandExecutor {
         char ch = h.locked ? VaultGlyphs.LOCKED : VaultGlyphs.BASE;
         int adv = h.locked ? VaultGlyphs.LOCKED_ADV : VaultGlyphs.BASE_ADV;
         t.at(GnUi.IMG, "&f" + ch, VaultGlyphs.FONT, adv);
-        int used = h.locked ? 0 : vaults.used(h.owner, h.page);
-        GnUi.digitsCentered(plugin, t, used + "/" + VaultManager.SLOTS, 94, "minecraft:num_y33");
         GnUi.digitsCentered(plugin, t, (h.page + 1) + "/" + pages, 94, "minecraft:num_y129");
+        // barra in alto: testo STATICO (il titolo non si puo' aggiornare mentre si spostano oggetti, quindi niente conteggio)
+        GnUi.tinyC2(plugin, t, "SBLOCCATI " + allowed + "/" + pages, 189, 33, 84, "&f", true);
         t.atComponent(t.cursor(), Component.empty(), -7);   // come ItemsGui: da qui la convenzione del titolo nella linguetta (IMG -22)
         String n = String.valueOf(h.page + 1);
         if (self) {
