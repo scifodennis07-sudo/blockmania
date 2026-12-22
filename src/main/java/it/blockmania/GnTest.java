@@ -41,7 +41,7 @@ public final class GnTest implements Listener {
     public void open(Player p) {
         GuiTitle g = new GuiTitle(plugin);
         UserProfileGui up = plugin.getUserProfile();
-        up.veiledBackground(g, p.getUniqueId(), 1);
+        up.veiledBackground(g, p.getUniqueId(), UserProfileGui.PAGE_MAIN);
         GnUi.glyph(g, "popup.deposito");
         GnUi.glyph(g, "ovl.deposito_riga1");
         GnUi.glyph(g, "ovl.deposito_riga2", 66);
@@ -49,6 +49,31 @@ public final class GnTest implements Listener {
         Holder h = new Holder();
         Component title = g.build();
         h.inv = Bukkit.createInventory(h, 54, title);
+        p.openInventory(h.inv);
+    }
+
+    /** G1: popup "in arrivo" del profilo (deposito, chiavi, assegni, buoni): solo grafica, nessuna logica; un clic qualsiasi torna al profilo. */
+    public void openSoon(Player p, UUID target, String kind, int page, Runnable back) {
+        GuiTitle g = new GuiTitle(plugin);
+        plugin.getUserProfile().veiledBackground(g, target, UserProfileGui.PAGE_MAIN);
+        GnUi.glyph(g, "popup." + kind);
+        if (kind.equals("deposito")) {
+            GnUi.glyph(g, "ovl.deposito_riga1");
+            GnUi.glyph(g, "ovl.deposito_riga2", 66);
+        }
+        plugin.getUserProfile().finishVeiled(g, target);
+        Holder h = new Holder();
+        h.back = back;
+        h.inv = Bukkit.createInventory(h, 54, g.build());
+        ItemStack it = new ItemStack(Material.GLASS_PANE);
+        ItemMeta meta = it.getItemMeta();
+        meta.setCustomModelData(plugin.getConfig().getInt("items-gui.invisible.cmd", 999));
+        meta.displayName(plugin.text("&7" + kind + ": &8in arrivo"));
+        meta.lore(List.of(plugin.text("&7clicca per tornare al profilo")));
+        it.setItemMeta(meta);
+        for (int i = 0; i < 54; i++) {
+            h.inv.setItem(i, it);
+        }
         p.openInventory(h.inv);
     }
 

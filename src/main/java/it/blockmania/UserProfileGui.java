@@ -51,9 +51,9 @@ public final class UserProfileGui implements Listener {
     /** Pagina 1 unificata (identica allo staffprofile pag1, ONDATA 3 punto 6): attiva quando i glifi di Davide sono collegati. */
     private static final boolean UNIFIED = UserPage1Glyphs.READY;
     private static final int PAGES = UNIFIED ? 2 : 3;
-    /** Pagine: 0 = grado VIP e rank speciali (nuova), 1 = principale (la vecchia pagina 1), 2 = i sei bottoni. */
-    private static final int PAGE_RANKS = 0;
-    private static final int PAGE_MAIN = 1;
+    /** Pagine, INVERTITE in 1.98.1: 0 = principale (palle, oggetti, stamina: si apre su questa), 1 = grado VIP, rank speciali e sei bottoni, 2 = (solo senza UNIFIED) i sei bottoni. */
+    static final int PAGE_MAIN = 0;
+    static final int PAGE_RANKS = 1;
     private static final int PAGE_BTN = 2;
     /** Pagina 0 (userprofile-p1, U+E1C0): riquadro GRADO 27-30/36-39/45-48, 3 caselle rank (31-34, 40-43, 49-52), frecce 35 / 44 / 53. */
     private static final int[] S_VIP = {27, 28, 29, 30, 36, 37, 38, 39, 45, 46, 47, 48};
@@ -64,8 +64,8 @@ public final class UserProfileGui implements Listener {
     /** Pagina 1 unificata: stessi slot dello staffprofile pag1: barra grado 27-32, pezzetti rank 36-41, pannello 3x2 (33,34,35 / 42,43,44). */
     // ONDATA 5 punto I: la STAMINA sta nella STESSA posizione della pagina 2 (riga 3, y91, fissa); tutto il resto scende di una riga.
     private static final boolean P1_V5 = Ondata5Glyphs.USER_P1_STAMINA_ON_TOP;
-    private static final int[] S_U_GRADE = P1_V5 ? new int[]{36, 37, 38, 39, 40, 41} : new int[]{27, 28, 29, 30, 31, 32};
-    private static final int[] S_U_RANKS = P1_V5 ? new int[]{45, 46, 47, 48, 49, 50} : new int[]{36, 37, 38, 39, 40, 41};
+    private static final int[] S_U_GRADE = P1_V5 ? new int[]{36, 37, 38, 39, 40} : new int[]{27, 28, 29, 30, 31};
+    private static final int[] S_U_RANKS = P1_V5 ? new int[]{45, 46, 47, 48, 49} : new int[]{36, 37, 38, 39, 40};
     private static final int[] S_U_RESET = P1_V5 ? new int[]{42} : new int[]{33};
     private static final int[] S_U_HIST = P1_V5 ? new int[]{43} : new int[]{34};
     private static final int[] S_U_PEXA = P1_V5 ? new int[]{44} : new int[]{35};
@@ -140,10 +140,10 @@ public final class UserProfileGui implements Listener {
     private static final int S_POWER = 44;
 
     // barra stamina: fascia libera tra le barre sanzioni (finiscono a y=85) e i box oggetti (iniziano a y=101), pixel dell'immagine
-    private static final int STA_X = 18;       // bordo sinistro (contorno)
-    private static final int STA_W = 148;      // larghezza totale col contorno -> x 18..165
-    private static final int STA_Y = 91;       // bordo alto (contorno)
-    private static final int STA_H = 5;        // altezza totale col contorno -> y 91..95 (contorno 1 px + riempimento 3 px)
+    private static final int STA_X = 22;       // bordo sinistro (contorno)
+    private static final int STA_W = 148;      // larghezza totale col contorno -> x 22..169 (centro 95,5 = centro del contenuto 14..177)
+    private static final int STA_Y = 92;       // bordo alto (contorno)
+    private static final int STA_H = 5;        // altezza totale col contorno -> y 92..96 (contorno 1 px + riempimento 3 px)
     private static final int C_STA_FILL = 0xFFD83A;
     private static final int C_STA_EDGE = 0x2B2B2B;
     private static final int C_STA_EMPTY = 0x555555;
@@ -253,7 +253,7 @@ public final class UserProfileGui implements Listener {
     /** "Indietro" della X per staffer (vedi open con back). */
     private final Map<UUID, Runnable> backTo = new HashMap<>();
 
-    /** Apre la pagina indicata (0 = principale, 1 = pagina 2, 2 = pagina 3). */
+    /** Apre la pagina indicata (PAGE_MAIN = pagina 1, PAGE_RANKS = pagina 2). */
     public void open(Player staff, UUID target, int page) {
         if (!authorize(staff, target, "profile", "see", 0)) {
             return;

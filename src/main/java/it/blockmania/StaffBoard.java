@@ -597,7 +597,7 @@ public final class StaffBoard implements Listener {
         List<String> hl = List.of("&eclicca per aprire il profilo");
         Runnable myProfile = () -> {
             markSeen(p, seenDisc);
-            plugin.getStaffProfile().open(p, me, 1, backTo(p, pg));
+            plugin.getStaffProfile().open(p, me, StaffProfileGui.PG_STATS, backTo(p, pg));
         };
         h.inventory.setItem(S_HEAD, Heads.head2d(me, true, plugin.text("&f" + p.getName()), lore(hl)));
         h.actions.put(S_HEAD, myProfile);
@@ -1456,14 +1456,14 @@ public final class StaffBoard implements Listener {
                 : staffish ? "&esinistro profilo &8| &edestro staffprofile" : "&esinistro profilo");
         ItemStack item = Heads.head2d(id, false, plugin.text((online ? "&a" : "&7") + name), lore(l));
         Runnable left = staffFirst ? () -> {
-            plugin.getStaffProfile().open(p, id, 1, self);
+            plugin.getStaffProfile().open(p, id, StaffProfileGui.PG_STATS, self);
         } : () -> {
             plugin.getUserProfile().open(p, id, self);
         };
         Runnable right = staffFirst ? () -> {
-            plugin.getStaffProfile().open(p, id, 0, self);
+            plugin.getStaffProfile().open(p, id, StaffProfileGui.PG_ROLE, self);
         } : staffish ? () -> {
-            plugin.getStaffProfile().open(p, id, 0, self);
+            plugin.getStaffProfile().open(p, id, StaffProfileGui.PG_ROLE, self);
         } : null;
         return new Entry(item, left, right, sanc != null, id);
     }
@@ -1930,9 +1930,9 @@ public final class StaffBoard implements Listener {
         l.add("&esinistro staffprofile &8| &edestro grado e disciplina");
         ItemStack item = Heads.head2d(id, false, plugin.text((online ? "&a" : "&7") + UserProfilePowers.nameOf(id)), lore(l));
         return new Entry(item, () -> {
-            plugin.getStaffProfile().open(p, id, 1, self);
+            plugin.getStaffProfile().open(p, id, StaffProfileGui.PG_STATS, self);
         }, () -> {
-            plugin.getStaffProfile().open(p, id, 0, self);
+            plugin.getStaffProfile().open(p, id, StaffProfileGui.PG_ROLE, self);
         }, id);
     }
 
