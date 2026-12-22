@@ -1,0 +1,4327 @@
+{
+ "player": "Tester",
+ "steps": [
+  {
+   "name": "setup",
+   "wait": 2,
+   "noshot": true,
+   "actions": [
+    {
+     "do": "con",
+     "text": "gamerule doDaylightCycle false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule doWeatherCycle false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "time set 6000",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "weather clear",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule sendCommandFeedback false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule logAdminCommands false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule announceAdvancements false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamemode creative Tester",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "clear Tester",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 14
+    }
+   ]
+  },
+  {
+   "name": "qtyvar",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "cmd",
+     "text": "/adminmania items list",
+     "wait": 0.5,
+     "open": false
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "grid",
+     "name": "a0_items",
+     "rows": 6
+    },
+    {
+     "do": "slot",
+     "n": 9,
+     "hover": 0.5,
+     "after": 2.0,
+     "button": 3
+    },
+    {
+     "do": "shotrects",
+     "name": "a1_qtyvar_inizio_valore1",
+     "rects": [
+      [
+       32,
+       32,
+       18,
+       18,
+       [
+        1
+       ]
+      ],
+      [
+       140,
+       32,
+       18,
+       18,
+       [
+        7
+       ]
+      ],
+      [
+       86,
+       68,
+       18,
+       18,
+       [
+        22
+       ]
+      ],
+      [
+       68,
+       68,
+       18,
+       18,
+       [
+        21
+       ]
+      ],
+      [
+       104,
+       68,
+       18,
+       18,
+       [
+        23
+       ]
+      ],
+      [
+       32,
+       104,
+       18,
+       18,
+       [
+        37
+       ]
+      ],
+      [
+       50,
+       104,
+       18,
+       18,
+       [
+        38
+       ]
+      ],
+      [
+       68,
+       104,
+       54,
+       18,
+       [
+        39,
+        40,
+        41
+       ]
+      ],
+      [
+       122,
+       104,
+       18,
+       18,
+       [
+        42
+       ]
+      ],
+      [
+       140,
+       104,
+       18,
+       18,
+       [
+        43
+       ]
+      ],
+      [
+       32,
+       122,
+       54,
+       18,
+       [
+        46,
+        47,
+        48
+       ]
+      ],
+      [
+       104,
+       122,
+       54,
+       18,
+       [
+        50,
+        51,
+        52
+       ]
+      ]
+     ]
+    },
+    {
+     "do": "pxclick",
+     "x": 137,
+     "y": 113,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shotrects",
+     "name": "a2_p1_bordo_destro_da1a2",
+     "rects": [
+      [
+       32,
+       32,
+       18,
+       18,
+       [
+        1
+       ]
+      ],
+      [
+       140,
+       32,
+       18,
+       18,
+       [
+        7
+       ]
+      ],
+      [
+       86,
+       68,
+       18,
+       18,
+       [
+        22
+       ]
+      ],
+      [
+       68,
+       68,
+       18,
+       18,
+       [
+        21
+       ]
+      ],
+      [
+       104,
+       68,
+       18,
+       18,
+       [
+        23
+       ]
+      ],
+      [
+       32,
+       104,
+       18,
+       18,
+       [
+        37
+       ]
+      ],
+      [
+       50,
+       104,
+       18,
+       18,
+       [
+        38
+       ]
+      ],
+      [
+       68,
+       104,
+       54,
+       18,
+       [
+        39,
+        40,
+        41
+       ]
+      ],
+      [
+       122,
+       104,
+       18,
+       18,
+       [
+        42
+       ]
+      ],
+      [
+       140,
+       104,
+       18,
+       18,
+       [
+        43
+       ]
+      ],
+      [
+       32,
+       122,
+       54,
+       18,
+       [
+        46,
+        47,
+        48
+       ]
+      ],
+      [
+       104,
+       122,
+       54,
+       18,
+       [
+        50,
+        51,
+        52
+       ]
+      ]
+     ]
+    },
+    {
+     "do": "pxclick",
+     "x": 125,
+     "y": 113,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "a3_p1_bordo_sinistro_3"
+    },
+    {
+     "do": "pxclick",
+     "x": 149,
+     "y": 113,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "a4_p10_13"
+    },
+    {
+     "do": "pxclick",
+     "x": 59,
+     "y": 113,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "a5_m1_12"
+    },
+    {
+     "do": "pxclick",
+     "x": 41,
+     "y": 113,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "a6_m10_2"
+    },
+    {
+     "do": "pxclick",
+     "x": 113,
+     "y": 77,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "a7_freccia_variante_2di10"
+    },
+    {
+     "do": "pxclick",
+     "x": 95,
+     "y": 113,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shotrects",
+     "name": "a8_scrivi_numero",
+     "rects": [
+      [
+       32,
+       32,
+       18,
+       18,
+       [
+        1
+       ]
+      ],
+      [
+       140,
+       32,
+       18,
+       18,
+       [
+        7
+       ]
+      ],
+      [
+       32,
+       50,
+       126,
+       18,
+       [
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+       ]
+      ],
+      [
+       32,
+       68,
+       18,
+       18,
+       [
+        19
+       ]
+      ],
+      [
+       50,
+       68,
+       18,
+       18,
+       [
+        20
+       ]
+      ],
+      [
+       68,
+       68,
+       18,
+       18,
+       [
+        21
+       ]
+      ],
+      [
+       86,
+       68,
+       18,
+       18,
+       [
+        22
+       ]
+      ],
+      [
+       104,
+       68,
+       18,
+       18,
+       [
+        23
+       ]
+      ],
+      [
+       32,
+       86,
+       18,
+       18,
+       [
+        28
+       ]
+      ],
+      [
+       50,
+       86,
+       18,
+       18,
+       [
+        29
+       ]
+      ],
+      [
+       68,
+       86,
+       18,
+       18,
+       [
+        30
+       ]
+      ],
+      [
+       86,
+       86,
+       18,
+       18,
+       [
+        31
+       ]
+      ],
+      [
+       104,
+       86,
+       18,
+       18,
+       [
+        32
+       ]
+      ],
+      [
+       122,
+       68,
+       36,
+       18,
+       [
+        24,
+        25
+       ]
+      ],
+      [
+       122,
+       86,
+       36,
+       18,
+       [
+        33,
+        34
+       ]
+      ],
+      [
+       32,
+       122,
+       54,
+       18,
+       [
+        46,
+        47,
+        48
+       ]
+      ],
+      [
+       104,
+       122,
+       54,
+       18,
+       [
+        50,
+        51,
+        52
+       ]
+      ]
+     ]
+    },
+    {
+     "do": "pxclick",
+     "x": 113,
+     "y": 77,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "a9_scrivi_25"
+    },
+    {
+     "do": "pxclick",
+     "x": 131,
+     "y": 131,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "b0_ritorno_valore_25"
+    },
+    {
+     "do": "pxclick",
+     "x": 143,
+     "y": 113,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "b1_p10_35"
+    },
+    {
+     "do": "pxclick",
+     "x": 131,
+     "y": 131,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "b2_prendi_consegna_35"
+    },
+    {
+     "do": "con",
+     "text": "data get entity Tester Inventory",
+     "wait": 1.0
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "qty",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "cmd",
+     "text": "/adminmania items list",
+     "wait": 0.5,
+     "open": false
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "slot",
+     "n": 47,
+     "hover": 0.4,
+     "after": 1.8
+    },
+    {
+     "do": "slot",
+     "n": 9,
+     "hover": 0.5,
+     "after": 2.0,
+     "button": 3
+    },
+    {
+     "do": "shotrects",
+     "name": "c0_qty_inizio",
+     "rects": [
+      [
+       32,
+       32,
+       18,
+       18,
+       [
+        1
+       ]
+      ],
+      [
+       140,
+       32,
+       18,
+       18,
+       [
+        7
+       ]
+      ],
+      [
+       86,
+       68,
+       18,
+       18,
+       [
+        22
+       ]
+      ],
+      [
+       32,
+       104,
+       18,
+       18,
+       [
+        37
+       ]
+      ],
+      [
+       50,
+       104,
+       18,
+       18,
+       [
+        38
+       ]
+      ],
+      [
+       68,
+       104,
+       54,
+       18,
+       [
+        39,
+        40,
+        41
+       ]
+      ],
+      [
+       122,
+       104,
+       18,
+       18,
+       [
+        42
+       ]
+      ],
+      [
+       140,
+       104,
+       18,
+       18,
+       [
+        43
+       ]
+      ],
+      [
+       32,
+       122,
+       54,
+       18,
+       [
+        46,
+        47,
+        48
+       ]
+      ],
+      [
+       104,
+       122,
+       54,
+       18,
+       [
+        50,
+        51,
+        52
+       ]
+      ]
+     ]
+    },
+    {
+     "do": "pxclick",
+     "x": 149,
+     "y": 113,
+     "hover": 0.5,
+     "after": 0.9
+    },
+    {
+     "do": "pxclick",
+     "x": 149,
+     "y": 113,
+     "hover": 0.5,
+     "after": 0.9
+    },
+    {
+     "do": "pxclick",
+     "x": 149,
+     "y": 113,
+     "hover": 0.5,
+     "after": 0.9
+    },
+    {
+     "do": "pxclick",
+     "x": 149,
+     "y": 113,
+     "hover": 0.5,
+     "after": 0.9
+    },
+    {
+     "do": "pxclick",
+     "x": 149,
+     "y": 113,
+     "hover": 0.5,
+     "after": 0.9
+    },
+    {
+     "do": "pxclick",
+     "x": 149,
+     "y": 113,
+     "hover": 0.5,
+     "after": 0.9
+    },
+    {
+     "do": "pxclick",
+     "x": 149,
+     "y": 113,
+     "hover": 0.5,
+     "after": 0.9
+    },
+    {
+     "do": "shotrects",
+     "name": "c1_qty_71_oltre_64",
+     "rects": [
+      [
+       32,
+       32,
+       18,
+       18,
+       [
+        1
+       ]
+      ],
+      [
+       140,
+       32,
+       18,
+       18,
+       [
+        7
+       ]
+      ],
+      [
+       86,
+       68,
+       18,
+       18,
+       [
+        22
+       ]
+      ],
+      [
+       32,
+       104,
+       18,
+       18,
+       [
+        37
+       ]
+      ],
+      [
+       50,
+       104,
+       18,
+       18,
+       [
+        38
+       ]
+      ],
+      [
+       68,
+       104,
+       54,
+       18,
+       [
+        39,
+        40,
+        41
+       ]
+      ],
+      [
+       122,
+       104,
+       18,
+       18,
+       [
+        42
+       ]
+      ],
+      [
+       140,
+       104,
+       18,
+       18,
+       [
+        43
+       ]
+      ],
+      [
+       32,
+       122,
+       54,
+       18,
+       [
+        46,
+        47,
+        48
+       ]
+      ],
+      [
+       104,
+       122,
+       54,
+       18,
+       [
+        50,
+        51,
+        52
+       ]
+      ]
+     ]
+    },
+    {
+     "do": "pxclick",
+     "x": 137,
+     "y": 113,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "c2_qty_72"
+    },
+    {
+     "do": "pxclick",
+     "x": 131,
+     "y": 131,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "c3_prendi_72"
+    },
+    {
+     "do": "con",
+     "text": "data get entity Tester Inventory",
+     "wait": 1.0
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "ban",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "cmd",
+     "text": "/bm guitest ban",
+     "wait": 0.5,
+     "open": false
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "shotrects",
+     "name": "d0_ban",
+     "rects": [
+      [
+       32,
+       32,
+       18,
+       18,
+       [
+        1
+       ]
+      ],
+      [
+       140,
+       32,
+       18,
+       18,
+       [
+        7
+       ]
+      ],
+      [
+       32,
+       68,
+       54,
+       18,
+       [
+        19,
+        20,
+        21
+       ]
+      ],
+      [
+       104,
+       68,
+       54,
+       18,
+       [
+        23,
+        24,
+        25
+       ]
+      ],
+      [
+       32,
+       86,
+       126,
+       18,
+       [
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34
+       ]
+      ],
+      [
+       32,
+       122,
+       54,
+       18,
+       [
+        46,
+        47,
+        48
+       ]
+      ],
+      [
+       104,
+       122,
+       54,
+       18,
+       [
+        50,
+        51,
+        52
+       ]
+      ]
+     ]
+    },
+    {
+     "do": "pxclick",
+     "x": 59,
+     "y": 77,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "d1_ban_aggiungi_selezionato"
+    },
+    {
+     "do": "pxclick",
+     "x": 95,
+     "y": 95,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shotrects",
+     "name": "d2_ban_riduci_esteso",
+     "rects": [
+      [
+       32,
+       32,
+       18,
+       18,
+       [
+        1
+       ]
+      ],
+      [
+       140,
+       32,
+       18,
+       18,
+       [
+        7
+       ]
+      ],
+      [
+       32,
+       50,
+       54,
+       18,
+       [
+        10,
+        11,
+        12
+       ]
+      ],
+      [
+       104,
+       50,
+       54,
+       18,
+       [
+        14,
+        15,
+        16
+       ]
+      ],
+      [
+       32,
+       68,
+       126,
+       18,
+       [
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+       ]
+      ],
+      [
+       32,
+       86,
+       36,
+       18,
+       [
+        28,
+        29
+       ]
+      ],
+      [
+       68,
+       86,
+       54,
+       18,
+       [
+        30,
+        31,
+        32
+       ]
+      ],
+      [
+       122,
+       86,
+       36,
+       18,
+       [
+        33,
+        34
+       ]
+      ],
+      [
+       32,
+       104,
+       18,
+       18,
+       [
+        37
+       ]
+      ],
+      [
+       50,
+       104,
+       18,
+       18,
+       [
+        38
+       ]
+      ],
+      [
+       68,
+       104,
+       54,
+       18,
+       [
+        39,
+        40,
+        41
+       ]
+      ],
+      [
+       122,
+       104,
+       18,
+       18,
+       [
+        42
+       ]
+      ],
+      [
+       140,
+       104,
+       18,
+       18,
+       [
+        43
+       ]
+      ],
+      [
+       32,
+       122,
+       54,
+       18,
+       [
+        46,
+        47,
+        48
+       ]
+      ],
+      [
+       104,
+       122,
+       54,
+       18,
+       [
+        50,
+        51,
+        52
+       ]
+      ]
+     ]
+    },
+    {
+     "do": "pxclick",
+     "x": 137,
+     "y": 113,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "d3_riduci_p1_2"
+    },
+    {
+     "do": "pxclick",
+     "x": 140,
+     "y": 95,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "d4_riduci_giorni"
+    },
+    {
+     "do": "pxclick",
+     "x": 95,
+     "y": 113,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shotrects",
+     "name": "d5_riduci_numero_scrivi",
+     "rects": [
+      [
+       32,
+       32,
+       18,
+       18,
+       [
+        1
+       ]
+      ],
+      [
+       140,
+       32,
+       18,
+       18,
+       [
+        7
+       ]
+      ],
+      [
+       32,
+       50,
+       126,
+       18,
+       [
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+       ]
+      ],
+      [
+       32,
+       68,
+       18,
+       18,
+       [
+        19
+       ]
+      ],
+      [
+       50,
+       68,
+       18,
+       18,
+       [
+        20
+       ]
+      ],
+      [
+       68,
+       68,
+       18,
+       18,
+       [
+        21
+       ]
+      ],
+      [
+       86,
+       68,
+       18,
+       18,
+       [
+        22
+       ]
+      ],
+      [
+       104,
+       68,
+       18,
+       18,
+       [
+        23
+       ]
+      ],
+      [
+       32,
+       86,
+       18,
+       18,
+       [
+        28
+       ]
+      ],
+      [
+       50,
+       86,
+       18,
+       18,
+       [
+        29
+       ]
+      ],
+      [
+       68,
+       86,
+       18,
+       18,
+       [
+        30
+       ]
+      ],
+      [
+       86,
+       86,
+       18,
+       18,
+       [
+        31
+       ]
+      ],
+      [
+       104,
+       86,
+       18,
+       18,
+       [
+        32
+       ]
+      ],
+      [
+       122,
+       68,
+       36,
+       18,
+       [
+        24,
+        25
+       ]
+      ],
+      [
+       122,
+       86,
+       36,
+       18,
+       [
+        33,
+        34
+       ]
+      ],
+      [
+       32,
+       122,
+       54,
+       18,
+       [
+        46,
+        47,
+        48
+       ]
+      ],
+      [
+       104,
+       122,
+       54,
+       18,
+       [
+        50,
+        51,
+        52
+       ]
+      ]
+     ]
+    },
+    {
+     "do": "pxclick",
+     "x": 59,
+     "y": 95,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "pxclick",
+     "x": 131,
+     "y": 131,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "d6_riduci_numero_7"
+    },
+    {
+     "do": "pxclick",
+     "x": 35,
+     "y": 131,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shotrects",
+     "name": "d7_indietro_torna_ai_comandi",
+     "rects": [
+      [
+       32,
+       32,
+       18,
+       18,
+       [
+        1
+       ]
+      ],
+      [
+       140,
+       32,
+       18,
+       18,
+       [
+        7
+       ]
+      ],
+      [
+       32,
+       68,
+       54,
+       18,
+       [
+        19,
+        20,
+        21
+       ]
+      ],
+      [
+       104,
+       68,
+       54,
+       18,
+       [
+        23,
+        24,
+        25
+       ]
+      ],
+      [
+       32,
+       86,
+       126,
+       18,
+       [
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34
+       ]
+      ],
+      [
+       32,
+       122,
+       54,
+       18,
+       [
+        46,
+        47,
+        48
+       ]
+      ],
+      [
+       104,
+       122,
+       54,
+       18,
+       [
+        50,
+        51,
+        52
+       ]
+      ]
+     ]
+    },
+    {
+     "do": "pxclick",
+     "x": 155,
+     "y": 95,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shotrects",
+     "name": "d8_riduci_di_nuovo",
+     "rects": [
+      [
+       32,
+       32,
+       18,
+       18,
+       [
+        1
+       ]
+      ],
+      [
+       140,
+       32,
+       18,
+       18,
+       [
+        7
+       ]
+      ],
+      [
+       32,
+       50,
+       54,
+       18,
+       [
+        10,
+        11,
+        12
+       ]
+      ],
+      [
+       104,
+       50,
+       54,
+       18,
+       [
+        14,
+        15,
+        16
+       ]
+      ],
+      [
+       32,
+       68,
+       126,
+       18,
+       [
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+       ]
+      ],
+      [
+       32,
+       86,
+       36,
+       18,
+       [
+        28,
+        29
+       ]
+      ],
+      [
+       68,
+       86,
+       54,
+       18,
+       [
+        30,
+        31,
+        32
+       ]
+      ],
+      [
+       122,
+       86,
+       36,
+       18,
+       [
+        33,
+        34
+       ]
+      ],
+      [
+       32,
+       104,
+       18,
+       18,
+       [
+        37
+       ]
+      ],
+      [
+       50,
+       104,
+       18,
+       18,
+       [
+        38
+       ]
+      ],
+      [
+       68,
+       104,
+       54,
+       18,
+       [
+        39,
+        40,
+        41
+       ]
+      ],
+      [
+       122,
+       104,
+       18,
+       18,
+       [
+        42
+       ]
+      ],
+      [
+       140,
+       104,
+       18,
+       18,
+       [
+        43
+       ]
+      ],
+      [
+       32,
+       122,
+       54,
+       18,
+       [
+        46,
+        47,
+        48
+       ]
+      ],
+      [
+       104,
+       122,
+       54,
+       18,
+       [
+        50,
+        51,
+        52
+       ]
+      ]
+     ]
+    },
+    {
+     "do": "pxclick",
+     "x": 47,
+     "y": 41,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "d9_x_torna_al_profilo"
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "warn",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "cmd",
+     "text": "/bm guitest warn",
+     "wait": 0.5,
+     "open": false
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "shotrects",
+     "name": "e0_warn",
+     "rects": [
+      [
+       32,
+       32,
+       18,
+       18,
+       [
+        1
+       ]
+      ],
+      [
+       140,
+       32,
+       18,
+       18,
+       [
+        7
+       ]
+      ],
+      [
+       32,
+       68,
+       54,
+       18,
+       [
+        19,
+        20,
+        21
+       ]
+      ],
+      [
+       104,
+       68,
+       54,
+       18,
+       [
+        23,
+        24,
+        25
+       ]
+      ],
+      [
+       32,
+       86,
+       18,
+       18,
+       [
+        28
+       ]
+      ],
+      [
+       68,
+       86,
+       18,
+       18,
+       [
+        30
+       ]
+      ],
+      [
+       104,
+       86,
+       18,
+       18,
+       [
+        32
+       ]
+      ],
+      [
+       140,
+       86,
+       18,
+       18,
+       [
+        34
+       ]
+      ],
+      [
+       32,
+       122,
+       54,
+       18,
+       [
+        46,
+        47,
+        48
+       ]
+      ],
+      [
+       104,
+       122,
+       54,
+       18,
+       [
+        50,
+        51,
+        52
+       ]
+      ]
+     ]
+    },
+    {
+     "do": "pxclick",
+     "x": 155,
+     "y": 77,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "pxclick",
+     "x": 77,
+     "y": 95,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shotrects",
+     "name": "e1_warn_rimuovi_tacca2",
+     "rects": [
+      [
+       32,
+       32,
+       18,
+       18,
+       [
+        1
+       ]
+      ],
+      [
+       140,
+       32,
+       18,
+       18,
+       [
+        7
+       ]
+      ],
+      [
+       32,
+       68,
+       54,
+       18,
+       [
+        19,
+        20,
+        21
+       ]
+      ],
+      [
+       104,
+       68,
+       54,
+       18,
+       [
+        23,
+        24,
+        25
+       ]
+      ],
+      [
+       32,
+       86,
+       18,
+       18,
+       [
+        28
+       ]
+      ],
+      [
+       68,
+       86,
+       18,
+       18,
+       [
+        30
+       ]
+      ],
+      [
+       104,
+       86,
+       18,
+       18,
+       [
+        32
+       ]
+      ],
+      [
+       140,
+       86,
+       18,
+       18,
+       [
+        34
+       ]
+      ],
+      [
+       32,
+       122,
+       54,
+       18,
+       [
+        46,
+        47,
+        48
+       ]
+      ],
+      [
+       104,
+       122,
+       54,
+       18,
+       [
+        50,
+        51,
+        52
+       ]
+      ]
+     ]
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "comandi",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "cmd",
+     "text": "/bm guitest comandi",
+     "wait": 0.5,
+     "open": false
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "shotrects",
+     "name": "f0_comandi",
+     "rects": [
+      [
+       32,
+       32,
+       18,
+       18,
+       [
+        1
+       ]
+      ],
+      [
+       140,
+       32,
+       18,
+       18,
+       [
+        7
+       ]
+      ],
+      [
+       32,
+       68,
+       54,
+       18,
+       [
+        19,
+        20,
+        21
+       ]
+      ],
+      [
+       104,
+       68,
+       54,
+       18,
+       [
+        23,
+        24,
+        25
+       ]
+      ],
+      [
+       32,
+       86,
+       54,
+       18,
+       [
+        28,
+        29,
+        30
+       ]
+      ],
+      [
+       104,
+       86,
+       54,
+       18,
+       [
+        32,
+        33,
+        34
+       ]
+      ],
+      [
+       32,
+       104,
+       54,
+       18,
+       [
+        37,
+        38,
+        39
+       ]
+      ],
+      [
+       104,
+       104,
+       54,
+       18,
+       [
+        41,
+        42,
+        43
+       ]
+      ],
+      [
+       32,
+       122,
+       54,
+       18,
+       [
+        46,
+        47,
+        48
+       ]
+      ],
+      [
+       104,
+       122,
+       54,
+       18,
+       [
+        50,
+        51,
+        52
+       ]
+      ]
+     ]
+    },
+    {
+     "do": "pxclick",
+     "x": 155,
+     "y": 95,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "f1_comandi_maxa_selezionato"
+    },
+    {
+     "do": "pxclick",
+     "x": 35,
+     "y": 77,
+     "hover": 0.5,
+     "after": 2.2
+    },
+    {
+     "do": "shotrects",
+     "name": "f2_aggiungi_esteso_sul_posto",
+     "rects": [
+      [
+       32,
+       32,
+       18,
+       18,
+       [
+        1
+       ]
+      ],
+      [
+       140,
+       32,
+       18,
+       18,
+       [
+        7
+       ]
+      ],
+      [
+       32,
+       50,
+       54,
+       18,
+       [
+        10,
+        11,
+        12
+       ]
+      ],
+      [
+       104,
+       50,
+       54,
+       18,
+       [
+        14,
+        15,
+        16
+       ]
+      ],
+      [
+       32,
+       68,
+       54,
+       18,
+       [
+        19,
+        20,
+        21
+       ]
+      ],
+      [
+       32,
+       86,
+       18,
+       18,
+       [
+        28
+       ]
+      ],
+      [
+       50,
+       86,
+       18,
+       18,
+       [
+        29
+       ]
+      ],
+      [
+       68,
+       86,
+       54,
+       18,
+       [
+        30,
+        31,
+        32
+       ]
+      ],
+      [
+       122,
+       86,
+       18,
+       18,
+       [
+        33
+       ]
+      ],
+      [
+       140,
+       86,
+       18,
+       18,
+       [
+        34
+       ]
+      ],
+      [
+       32,
+       122,
+       54,
+       18,
+       [
+        46,
+        47,
+        48
+       ]
+      ],
+      [
+       104,
+       122,
+       54,
+       18,
+       [
+        50,
+        51,
+        52
+       ]
+      ]
+     ]
+    },
+    {
+     "do": "pxclick",
+     "x": 155,
+     "y": 95,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "f3_p10"
+    },
+    {
+     "do": "pxclick",
+     "x": 125,
+     "y": 95,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "f4_p1"
+    },
+    {
+     "do": "pxclick",
+     "x": 65,
+     "y": 95,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "f5_m1"
+    },
+    {
+     "do": "pxclick",
+     "x": 95,
+     "y": 95,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shotrects",
+     "name": "f6_scrivi_numero",
+     "rects": [
+      [
+       32,
+       32,
+       18,
+       18,
+       [
+        1
+       ]
+      ],
+      [
+       140,
+       32,
+       18,
+       18,
+       [
+        7
+       ]
+      ],
+      [
+       32,
+       50,
+       126,
+       18,
+       [
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+       ]
+      ],
+      [
+       32,
+       68,
+       18,
+       18,
+       [
+        19
+       ]
+      ],
+      [
+       50,
+       68,
+       18,
+       18,
+       [
+        20
+       ]
+      ],
+      [
+       68,
+       68,
+       18,
+       18,
+       [
+        21
+       ]
+      ],
+      [
+       86,
+       68,
+       18,
+       18,
+       [
+        22
+       ]
+      ],
+      [
+       104,
+       68,
+       18,
+       18,
+       [
+        23
+       ]
+      ],
+      [
+       32,
+       86,
+       18,
+       18,
+       [
+        28
+       ]
+      ],
+      [
+       50,
+       86,
+       18,
+       18,
+       [
+        29
+       ]
+      ],
+      [
+       68,
+       86,
+       18,
+       18,
+       [
+        30
+       ]
+      ],
+      [
+       86,
+       86,
+       18,
+       18,
+       [
+        31
+       ]
+      ],
+      [
+       104,
+       86,
+       18,
+       18,
+       [
+        32
+       ]
+      ],
+      [
+       122,
+       68,
+       36,
+       18,
+       [
+        24,
+        25
+       ]
+      ],
+      [
+       122,
+       86,
+       36,
+       18,
+       [
+        33,
+        34
+       ]
+      ],
+      [
+       32,
+       122,
+       54,
+       18,
+       [
+        46,
+        47,
+        48
+       ]
+      ],
+      [
+       104,
+       122,
+       54,
+       18,
+       [
+        50,
+        51,
+        52
+       ]
+      ]
+     ]
+    },
+    {
+     "do": "pxclick",
+     "x": 41,
+     "y": 77,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "pxclick",
+     "x": 113,
+     "y": 77,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "pxclick",
+     "x": 131,
+     "y": 131,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "f7_numero_scritto_ritorno"
+    },
+    {
+     "do": "pxclick",
+     "x": 83,
+     "y": 77,
+     "hover": 0.5,
+     "after": 2.2
+    },
+    {
+     "do": "shot",
+     "name": "f8_imposta_cambio_comando"
+    },
+    {
+     "do": "pxclick",
+     "x": 35,
+     "y": 131,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shotrects",
+     "name": "f9_indietro_ai_comandi",
+     "rects": [
+      [
+       32,
+       32,
+       18,
+       18,
+       [
+        1
+       ]
+      ],
+      [
+       140,
+       32,
+       18,
+       18,
+       [
+        7
+       ]
+      ],
+      [
+       32,
+       68,
+       54,
+       18,
+       [
+        19,
+        20,
+        21
+       ]
+      ],
+      [
+       104,
+       68,
+       54,
+       18,
+       [
+        23,
+        24,
+        25
+       ]
+      ],
+      [
+       32,
+       86,
+       54,
+       18,
+       [
+        28,
+        29,
+        30
+       ]
+      ],
+      [
+       104,
+       86,
+       54,
+       18,
+       [
+        32,
+        33,
+        34
+       ]
+      ],
+      [
+       32,
+       104,
+       54,
+       18,
+       [
+        37,
+        38,
+        39
+       ]
+      ],
+      [
+       104,
+       104,
+       54,
+       18,
+       [
+        41,
+        42,
+        43
+       ]
+      ],
+      [
+       32,
+       122,
+       54,
+       18,
+       [
+        46,
+        47,
+        48
+       ]
+      ],
+      [
+       104,
+       122,
+       54,
+       18,
+       [
+        50,
+        51,
+        52
+       ]
+      ]
+     ]
+    },
+    {
+     "do": "pxclick",
+     "x": 155,
+     "y": 77,
+     "hover": 0.5,
+     "after": 2.2
+    },
+    {
+     "do": "shotrects",
+     "name": "g0_rimuovi_esteso",
+     "rects": [
+      [
+       32,
+       32,
+       18,
+       18,
+       [
+        1
+       ]
+      ],
+      [
+       140,
+       32,
+       18,
+       18,
+       [
+        7
+       ]
+      ],
+      [
+       32,
+       50,
+       54,
+       18,
+       [
+        10,
+        11,
+        12
+       ]
+      ],
+      [
+       104,
+       50,
+       54,
+       18,
+       [
+        14,
+        15,
+        16
+       ]
+      ],
+      [
+       32,
+       68,
+       54,
+       18,
+       [
+        19,
+        20,
+        21
+       ]
+      ],
+      [
+       32,
+       86,
+       18,
+       18,
+       [
+        28
+       ]
+      ],
+      [
+       50,
+       86,
+       18,
+       18,
+       [
+        29
+       ]
+      ],
+      [
+       68,
+       86,
+       54,
+       18,
+       [
+        30,
+        31,
+        32
+       ]
+      ],
+      [
+       122,
+       86,
+       18,
+       18,
+       [
+        33
+       ]
+      ],
+      [
+       140,
+       86,
+       18,
+       18,
+       [
+        34
+       ]
+      ],
+      [
+       32,
+       122,
+       54,
+       18,
+       [
+        46,
+        47,
+        48
+       ]
+      ],
+      [
+       104,
+       122,
+       54,
+       18,
+       [
+        50,
+        51,
+        52
+       ]
+      ]
+     ]
+    },
+    {
+     "do": "pxclick",
+     "x": 131,
+     "y": 131,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "g1_conferma_rimuovi"
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "comandi2",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "cmd",
+     "text": "/bm guitest comandi",
+     "wait": 0.5,
+     "open": false
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "pxclick",
+     "x": 59,
+     "y": 113,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "pxclick",
+     "x": 131,
+     "y": 131,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shotrects",
+     "name": "g2_conferma_infinito",
+     "rects": [
+      [
+       32,
+       50,
+       18,
+       18,
+       [
+        10
+       ]
+      ],
+      [
+       140,
+       50,
+       18,
+       18,
+       [
+        16
+       ]
+      ],
+      [
+       32,
+       104,
+       54,
+       18,
+       [
+        37,
+        38,
+        39
+       ]
+      ],
+      [
+       104,
+       104,
+       54,
+       18,
+       [
+        41,
+        42,
+        43
+       ]
+      ]
+     ]
+    },
+    {
+     "do": "pxclick",
+     "x": 35,
+     "y": 113,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shotrects",
+     "name": "g3_conferma_indietro",
+     "rects": [
+      [
+       32,
+       32,
+       18,
+       18,
+       [
+        1
+       ]
+      ],
+      [
+       140,
+       32,
+       18,
+       18,
+       [
+        7
+       ]
+      ],
+      [
+       32,
+       68,
+       54,
+       18,
+       [
+        19,
+        20,
+        21
+       ]
+      ],
+      [
+       104,
+       68,
+       54,
+       18,
+       [
+        23,
+        24,
+        25
+       ]
+      ],
+      [
+       32,
+       86,
+       54,
+       18,
+       [
+        28,
+        29,
+        30
+       ]
+      ],
+      [
+       104,
+       86,
+       54,
+       18,
+       [
+        32,
+        33,
+        34
+       ]
+      ],
+      [
+       32,
+       104,
+       54,
+       18,
+       [
+        37,
+        38,
+        39
+       ]
+      ],
+      [
+       104,
+       104,
+       54,
+       18,
+       [
+        41,
+        42,
+        43
+       ]
+      ],
+      [
+       32,
+       122,
+       54,
+       18,
+       [
+        46,
+        47,
+        48
+       ]
+      ],
+      [
+       104,
+       122,
+       54,
+       18,
+       [
+        50,
+        51,
+        52
+       ]
+      ]
+     ]
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "regole",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "cmd",
+     "text": "/bm guitest regole",
+     "wait": 0.5,
+     "open": false
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "shotrects",
+     "name": "h0_lista_regole",
+     "rects": [
+      [
+       32,
+       32,
+       18,
+       18,
+       [
+        1
+       ]
+      ],
+      [
+       140,
+       32,
+       18,
+       18,
+       [
+        7
+       ]
+      ],
+      [
+       50,
+       50,
+       18,
+       18,
+       [
+        11
+       ]
+      ],
+      [
+       68,
+       50,
+       18,
+       18,
+       [
+        12
+       ]
+      ],
+      [
+       86,
+       50,
+       18,
+       18,
+       [
+        13
+       ]
+      ],
+      [
+       104,
+       50,
+       18,
+       18,
+       [
+        14
+       ]
+      ],
+      [
+       122,
+       50,
+       18,
+       18,
+       [
+        15
+       ]
+      ],
+      [
+       50,
+       68,
+       18,
+       18,
+       [
+        20
+       ]
+      ],
+      [
+       68,
+       68,
+       18,
+       18,
+       [
+        21
+       ]
+      ],
+      [
+       86,
+       68,
+       18,
+       18,
+       [
+        22
+       ]
+      ],
+      [
+       104,
+       68,
+       18,
+       18,
+       [
+        23
+       ]
+      ],
+      [
+       122,
+       68,
+       18,
+       18,
+       [
+        24
+       ]
+      ],
+      [
+       50,
+       86,
+       18,
+       18,
+       [
+        29
+       ]
+      ],
+      [
+       68,
+       86,
+       18,
+       18,
+       [
+        30
+       ]
+      ],
+      [
+       86,
+       86,
+       18,
+       18,
+       [
+        31
+       ]
+      ],
+      [
+       104,
+       86,
+       18,
+       18,
+       [
+        32
+       ]
+      ],
+      [
+       122,
+       86,
+       18,
+       18,
+       [
+        33
+       ]
+      ],
+      [
+       50,
+       104,
+       18,
+       18,
+       [
+        38
+       ]
+      ],
+      [
+       68,
+       104,
+       18,
+       18,
+       [
+        39
+       ]
+      ],
+      [
+       86,
+       104,
+       18,
+       18,
+       [
+        40
+       ]
+      ],
+      [
+       104,
+       104,
+       18,
+       18,
+       [
+        41
+       ]
+      ],
+      [
+       122,
+       104,
+       18,
+       18,
+       [
+        42
+       ]
+      ],
+      [
+       50,
+       122,
+       18,
+       18,
+       [
+        47
+       ]
+      ],
+      [
+       122,
+       122,
+       18,
+       18,
+       [
+        51
+       ]
+      ]
+     ]
+    },
+    {
+     "do": "pxclick",
+     "x": 113,
+     "y": 77,
+     "hover": 0.5,
+     "after": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "h1_regola_scelta"
+    },
+    {
+     "do": "con",
+     "text": "data get entity Tester Inventory",
+     "wait": 1.0
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "fine",
+   "wait": 1,
+   "noshot": true,
+   "pre": [
+    {
+     "do": "closeall"
+    }
+   ],
+   "actions": []
+  }
+ ]
+}
