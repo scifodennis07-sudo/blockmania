@@ -62,13 +62,18 @@ steps.append(step("ban", prep("/bm guitest ban"), [
 # 4) warn
 steps.append(step("warn", prep("/bm guitest warn"), [
     SR("e0_warn", "warn"), P("warn", "remove", "r"), P("warn", "t1"), SR("e1_warn_rimuovi_tacca2", "warn")]))
-# 5) popup comandi (AGGIUNGI/RIMUOVI/IMPOSTA/MAXA/INFINITO/AZZERA) -> numero -> CONFERMA
+# 5) popup comandi che SI ESTENDE sul posto (1.97.4): AGGIUNGI -> numero dentro (+10, +1, scrivi), cambio comando, INDIETRO, CONFERMA; MAXA -> conferma
 steps.append(step("comandi", prep("/bm guitest comandi"), [
-    SR("f0_comandi", "completo"), P("completo", "full", "r"), SH("f1_comandi_maxa_selezionato"), P("completo", "give", "l"), SH("f2_comandi_aggiungi"),
-    P("completo", "ok", "r"), SR("f3_numero", "numero"), P("numero", "p10", "r"), SH("f4_numero_p10"), P("numero", "p1", "l"), SH("f5_numero_p1"),
-    P("numero", "ok"), SH("f6_conferma")]))
+    SR("f0_comandi", "completo"), P("completo", "full", "r"), SH("f1_comandi_maxa_selezionato"),
+    P("completo", "give", "l", after=2.2), SR("f2_aggiungi_esteso_sul_posto", "cmdnum"),
+    P("cmdnum", "p10", "r"), SH("f3_p10"), P("cmdnum", "p1", "l"), SH("f4_p1"), P("cmdnum", "m1", "r"), SH("f5_m1"),
+    P("cmdnum", "num"), SR("f6_scrivi_numero", "scrivi"), P("scrivi", "k1"), P("scrivi", "k5"), P("scrivi", "ok"), SH("f7_numero_scritto_ritorno"),
+    P("cmdnum", "set", "r", after=2.2), SH("f8_imposta_cambio_comando"),
+    P("cmdnum", "back", "l"), SR("f9_indietro_ai_comandi", "completo"),
+    P("completo", "remove", "r", after=2.2), SR("g0_rimuovi_esteso", "cmdnum"), P("cmdnum", "ok"), SH("g1_conferma_rimuovi"),
+    P("completo", "infinite"), P("completo", "ok"), SR("g2_conferma_infinito", "conferma"), P("conferma", "back", "l"), SH("g3_conferma_indietro")]))
 # 6) scelta regola (griglia 5x4)
-steps.append(step("regole", prep("/bm guitest regole"), [SR("g0_lista_regole", "lista"), P("lista", "c1_3"), SH("g1_regola_scelta"), INV]))
+steps.append(step("regole", prep("/bm guitest regole"), [SR("h0_lista_regole", "lista"), P("lista", "c1_3"), SH("h1_regola_scelta"), INV]))
 steps.append(dict(name="fine", wait=1, noshot=True, pre=[dict(do="closeall")], actions=[]))
 json.dump({"player": "Tester", "steps": steps}, open(HERE + "/scenario-slot.json", "w"), indent=1)
 print("passi", len(steps))
