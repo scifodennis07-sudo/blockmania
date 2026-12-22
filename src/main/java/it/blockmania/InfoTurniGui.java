@@ -648,7 +648,7 @@ public final class InfoTurniGui implements Listener {
     private static final String L_IMAGE = "";
     private static final String L_FONT = "minecraft:userprofile3";
     private static final int L_ADV = 162;
-    private static final int L_NAV_CX = 96;
+    private static final int L_NAV_CX = 95;   // v1.91.3: era 96 (N/M 1,5 px a destra del centro del riquadro)
     private static final char L_NAV = '';
     private static final char L_NAV_SH = '';
     private static final String L_BAR_FONT = "minecraft:tiny3";

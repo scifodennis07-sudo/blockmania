@@ -42,7 +42,7 @@ public final class PauseGui implements Listener {
     private static final int POPUP_REAL = 166;
     private static final int[] S_END = {29, 30, 31, 32, 33};
     private static final String PHRASE_FONT = "minecraft:tiny_y50";   // ONDATA 5 (C): alzata di 4 px (era y54, attaccata al riquadro)
-    private static final String TIMER_FONT = "minecraft:tiny_y71";
+    private static final String TIMER_FONT = "minecraft:tiny_y66";   // v1.91.3: lettere y67..71 al centro del riquadro y64..75 (prima y71 = sul bordo basso)
     private static final int CX = 94;
     /** Dopo quanto un'incudine / una chat per il motivo senza risposta non ferma piu' il popup. */
     private static final long ASK_MS = 5L * 60_000L;
