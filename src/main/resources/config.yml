@@ -2831,3 +2831,8 @@ lanciapalle-fpv:
     enabled: true            # zoom del campo visivo mentre tieni shift
     amount: 0.5              # 0 = nessuno, 0.5 = circa 1.3x, 0.7 = circa 1.8x
     keep-sneak-speed: true   # compensa il rallentamento: in mira cammini come con shift normale
+
+# Lanciapalle con le DUE MANI (posa base/mira/rinculo). true = sempre attive (ignora lanciapalle-fpv.enabled e le pose personali).
+# Per tornare al modello originale metti false.
+lanciapalle-mani:
+  enabled: true
