@@ -32,7 +32,7 @@ commands:
     usage: "/<command> [numero] (staff: /<command> <nick>, /<command> aggiungi <nick> <materiale> [quantita])"
     aliases: [deposit, vault]
   chiavi:
-    description: Le tue chiavi (/buoni e /assegni lo stesso): vedi quante ne hai e ritirale come oggetti
+    description: "Le tue chiavi (/buoni e /assegni lo stesso): vedi quante ne hai e ritirale come oggetti"
     usage: "/<command> [ritira <tipo> [quantita]]"
     aliases: [buoni, assegni]
 permissions:
