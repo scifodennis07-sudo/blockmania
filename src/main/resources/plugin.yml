@@ -29,7 +29,7 @@ commands:
     aliases: [miniere]
   deposito:
     description: Apre il tuo deposito (vault)
-    usage: /<command> [numero]
+    usage: "/<command> [numero] (staff: /<command> <nick>, /<command> aggiungi <nick> <materiale> [quantita])"
     aliases: [deposit, vault]
 permissions:
   blockmania.vault:

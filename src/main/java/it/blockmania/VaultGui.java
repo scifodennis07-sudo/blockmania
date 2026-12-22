@@ -78,6 +78,13 @@ public final class VaultGui implements Listener, CommandExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
+        if (args.length >= 3 && (args[0].equalsIgnoreCase("aggiungi") || args[0].equalsIgnoreCase("give"))) {
+            if (sender instanceof Player sp && !isStaff(sp)) {
+                sender.sendMessage(plugin.text(msg("no-permission", "&cNon puoi usare il deposito")));
+                return true;
+            }
+            return addCommand(sender, args);
+        }
         if (!(sender instanceof Player p)) {
             sender.sendMessage("solo i giocatori possono aprire il deposito");
             return true;
@@ -105,6 +112,31 @@ public final class VaultGui implements Listener, CommandExecutor {
             }
         }
         open(p, target, page, null);
+        return true;
+    }
+
+    /** /deposito aggiungi <nick> <materiale> [quantita]: mette un oggetto nel deposito di un player (staff e console), come farebbe una ricompensa. */
+    private boolean addCommand(CommandSender sender, String[] args) {
+        OfflinePlayer op = Bukkit.getPlayerExact(args[1]);
+        if (op == null) {
+            op = Bukkit.getOfflinePlayerIfCached(args[1]);
+        }
+        Material m = Material.matchMaterial(args[2]);
+        if (op == null || m == null || !m.isItem() || m.isAir()) {
+            sender.sendMessage(plugin.text("&cUso: /deposito aggiungi <nick> <materiale> [quantita]"));
+            return true;
+        }
+        int n = 1;
+        if (args.length > 3) {
+            try {
+                n = Math.max(1, Math.min(2304, Integer.parseInt(args[3])));
+            } catch (NumberFormatException ex) {
+                n = 1;
+            }
+        }
+        boolean ok = vaults.deposit(op.getUniqueId(), new ItemStack(m, n));
+        sender.sendMessage(plugin.text(ok ? "&aMesso nel deposito di &f" + args[1] + "&a: &f" + n + " " + m.name().toLowerCase(java.util.Locale.ROOT)
+                : "&cNessuno spazio nei vault sbloccati di &f" + args[1]));
         return true;
     }
 
