@@ -354,7 +354,15 @@ public final class CmdPopups implements Listener {
         String kindLow = v.kind.toLowerCase(Locale.ROOT);
         Runnable redraw = () -> drawSanctions(p, v, st);
         bind(h, pop, "x", "&cindietro", "&eclicca per tornare al profilo", () -> leave(h, v.back));
-        bind(h, pop, "back", "&cindietro", "&eclicca per tornare al profilo", () -> leave(h, v.back));
+        // RIDUCI e' il popup esteso: INDIETRO richiude l'estensione (torna alla scelta dei comandi), la X torna al profilo
+        if (rid) {
+            bind(h, pop, "back", "&cindietro", "&eclicca per tornare alla scelta del comando", () -> {
+                st.sel = null;
+                redraw.run();
+            });
+        } else {
+            bind(h, pop, "back", "&cindietro", "&eclicca per tornare al profilo", () -> leave(h, v.back));
+        }
         bind(h, pop, "info", "&bcronologia", "&eclicca per vedere la cronologia " + kindLow, v.history == null ? null : () -> leave(h, v.history));
         bind(h, pop, "add", "&aaggiungi " + kindLow, "&eclicca per scegliere", () -> {
             st.sel = "add";
