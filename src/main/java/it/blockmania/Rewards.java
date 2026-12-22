@@ -1344,7 +1344,7 @@ public final class Rewards implements Listener {
             int w = tagWidth(k + 1);
             GnUi.tinyLeft(t, String.valueOf(k + 1), 33 + 18 * k + 8 - w / 2 + 3, 77, "&f", GuiTitle.shadowCode(plugin));
         }
-        popupHeader(t, "GIORNO " + (today + 1) + " DI 7");
+        popupHeader(t, "GIORNO " + (today + 1) + "/7");
         String line;
         if (key.equals("ready")) {
             line = "ORA PUOI RITIRARE";
