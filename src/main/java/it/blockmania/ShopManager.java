@@ -141,6 +141,27 @@ public final class ShopManager implements Listener {
         };
     }
 
+    /**
+     * Modello "macchinetta" nel resource pack (feather, custom model data 7000+). Chiave NUOVA del config
+     * (shops.<tipo>.modello-macchinetta) con default nel codice: il config.yml gia' sul server non va toccato.
+     * Se il tipo non e' noto e la chiave manca, resta il vecchio modello.
+     */
+    private int machineModel(String type) {
+        int fallback = switch (type) {
+            case "ammo" -> 7000;
+            case "doubleball" -> 7001;
+            case "ghostball" -> 7002;
+            case "explosionball" -> 7003;
+            case "sell" -> 7010;
+            default -> cfg().getInt("shops." + type + ".custom-model-data", defaultModel(type));
+        };
+        return cfg().getInt("shops." + type + ".modello-macchinetta", fallback);
+    }
+
+    private int legacyModel(String type) {
+        return cfg().getInt("shops." + type + ".custom-model-data", defaultModel(type));
+    }
+
     private boolean matches(ItemStack helmet, String type) {
         if (helmet == null) {
             return false;
@@ -149,9 +170,13 @@ public final class ShopManager implements Listener {
         if (material == null || helmet.getType() != material) {
             return false;
         }
-        int cmd = cfg().getInt("shops." + type + ".custom-model-data", defaultModel(type));
         ItemMeta meta = helmet.getItemMeta();
-        return meta != null && meta.hasCustomModelData() && meta.getCustomModelData() == cmd;
+        if (meta == null || !meta.hasCustomModelData()) {
+            return false;
+        }
+        // vale sia il modello nuovo sia quello vecchio: gli stand gia' piazzati continuano a funzionare
+        int cmd = meta.getCustomModelData();
+        return cmd == machineModel(type) || cmd == legacyModel(type);
     }
 
     /** "ammo", "sell" oppure null se lo stand non e' un negozio. */
@@ -162,10 +187,23 @@ public final class ShopManager implements Listener {
         ItemStack helmet = stand.getEquipment().getHelmet();
         for (String type : types()) {
             if (matches(helmet, type)) {
+                upgradeModel(stand, helmet, type);
                 return type;
             }
         }
         return null;
+    }
+
+    /** Uno stand piazzato col vecchio modello passa da solo alla macchinetta (stesso negozio, nuova grafica). */
+    private void upgradeModel(ArmorStand stand, ItemStack helmet, String type) {
+        ItemMeta meta = helmet.getItemMeta();
+        int wanted = machineModel(type);
+        if (meta == null || !meta.hasCustomModelData() || meta.getCustomModelData() == wanted) {
+            return;
+        }
+        meta.setCustomModelData(wanted);
+        helmet.setItemMeta(meta);
+        stand.getEquipment().setHelmet(helmet);
     }
 
     /** La piuma che il giocatore piazza per creare il negozio. */
@@ -193,7 +231,7 @@ public final class ShopManager implements Listener {
         ItemStack stack = new ItemStack(material);
         ItemMeta meta = stack.getItemMeta();
         if (meta != null) {
-            meta.setCustomModelData(cfg().getInt("shops." + type + ".custom-model-data", defaultModel(type)));
+            meta.setCustomModelData(machineModel(type));
             stack.setItemMeta(meta);
         }
         return stack;
@@ -208,7 +246,7 @@ public final class ShopManager implements Listener {
         ItemStack helmet = new ItemStack(material);
         ItemMeta meta = helmet.getItemMeta();
         if (meta != null) {
-            meta.setCustomModelData(cfg().getInt("shops." + type + ".custom-model-data", defaultModel(type)));
+            meta.setCustomModelData(machineModel(type));
             helmet.setItemMeta(meta);
         }
         final ItemStack finalHelmet = helmet;
