@@ -11,3 +11,6 @@ Da fare per cablare (minimo, 1 file: `LauncherFpv.java` + config):
 4. Opzionale (default off): scossa camera `player.setRotation(yaw, pitch -0.35)` poi `+0.35` dopo 2 tick.
 5. Config: `lanciapalle-fpv.fire-zoom {enabled, hip, aim, ticks}`, `lanciapalle-fpv.camera-kick {enabled, degrees}`.
 Nessun codice e' stato modificato.
+
+## Stato: CABLATO in 1.94.0 (ramo `lanciapalle-cablato`)
+Posa 9 = mani, di default (`lanciapalle-fpv.enabled: true`, `pose: 9`). Shift = cmd 5900 -> 5901 secco; sparo = 6 tick di rinculo (5910-15 / 5920-25) + mini zoom 3 tick (`fire-zoom`) + scossa camera opzionale (`camera-kick`, spenta). Niente ricarica/equipaggia/transizioni per questa posa. `/bm lanciapalle pose off` = modello originale per chi lo vuole.

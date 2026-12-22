@@ -46,10 +46,13 @@ public final class LauncherFpv implements Listener {
     static final int CMD_BASE = 5000;
     static final int C_IDLE = 0, C_AIM = 1, C_FIRE_CD = 2, C_AIMFIRE_CD = 3, C_RELOAD = 4, C_EQUIP = 5;
     static final int C_FIRE = 10, C_AIMFIRE = 20, C_AIMIN = 30, C_AIMOUT = 40;
-    static final int N_POSES = 8;
+    static final int N_POSES = 9;
+    /** Posa 9 = le due mani (cmd 5900 base, 5901 mira, 5910-15 rinculo, 5920-25 mira+rinculo): senza transizioni, ricarica ed equipaggia. */
+    static final int POSE_MANI = 9;
     static final String[] POSE_NAMES = {
             "Centrata, dritta", "Classica, leggermente a destra", "Obliqua come nel video", "Bassa e lontana",
-            "Alta e vicina (arma grande)", "Grande e molto obliqua", "Inclinata (roll)", "Piccola e discreta"};
+            "Alta e vicina (arma grande)", "Grande e molto obliqua", "Inclinata (roll)", "Piccola e discreta",
+            "Mani (due mani, base/mira, rinculo)"};
 
     private static final class Anim {
         int slot;
@@ -68,9 +71,12 @@ public final class LauncherFpv implements Listener {
     private final NamespacedKey poseKey;
     private final NamespacedKey zoomKey;
     private final NamespacedKey zoomSneakKey;
+    private final NamespacedKey fireZoomKey;
+    private final NamespacedKey fireZoomSneakKey;
     private final Map<UUID, Anim> anims = new HashMap<>();
     private final Map<UUID, Boolean> aim = new HashMap<>();
     private final Set<UUID> zoomed = new HashSet<>();
+    private final Map<UUID, BukkitTask> fireZoomTasks = new HashMap<>();
     private final LauncherSkin skin;
     private BukkitTask task;
 
@@ -81,6 +87,8 @@ public final class LauncherFpv implements Listener {
         this.poseKey = new NamespacedKey(plugin, "fpv_pose");
         this.zoomKey = new NamespacedKey(plugin, "fpv_zoom");
         this.zoomSneakKey = new NamespacedKey(plugin, "fpv_zoom_sneak");
+        this.fireZoomKey = new NamespacedKey(plugin, "fpv_zoom_fire");
+        this.fireZoomSneakKey = new NamespacedKey(plugin, "fpv_zoom_fire_sneak");
         this.skin = new LauncherSkin(plugin);
     }
 
@@ -101,6 +109,10 @@ public final class LauncherFpv implements Listener {
             clearZoom(p);
             p.setCooldown(groupKey, 0);
         }
+        for (BukkitTask t : fireZoomTasks.values()) {
+            t.cancel();
+        }
+        fireZoomTasks.clear();
         anims.clear();
         aim.clear();
         zoomed.clear();
@@ -108,17 +120,17 @@ public final class LauncherFpv implements Listener {
 
     // ---------------------------------------------------------------- posa
 
-    /** 0 = nuovo modello spento per questo giocatore (resta l'originale), 1..8 = posa. */
+    /** 0 = nuovo modello spento per questo giocatore (resta l'originale), 1..9 = posa (9 = mani). */
     public int poseOf(Player p) {
         Integer personal = p.getPersistentDataContainer().get(poseKey, PersistentDataType.INTEGER);
         if (personal != null) {
             return Math.max(0, Math.min(N_POSES, personal));
         }
         var c = plugin.getConfig();
-        if (!c.getBoolean("lanciapalle-fpv.enabled", false)) {
+        if (!c.getBoolean("lanciapalle-fpv.enabled", true)) {
             return 0;
         }
-        return Math.max(1, Math.min(N_POSES, c.getInt("lanciapalle-fpv.pose", 1)));
+        return Math.max(1, Math.min(N_POSES, c.getInt("lanciapalle-fpv.pose", POSE_MANI)));
     }
 
     private boolean isAiming(Player p) {
@@ -298,17 +310,24 @@ public final class LauncherFpv implements Listener {
         }
         int slot = p.getInventory().getHeldItemSlot();
         boolean ads = isAiming(p);
-        if ("cooldown".equalsIgnoreCase(plugin.getConfig().getString("lanciapalle-fpv.fire-driver", "cmd"))) {
+        if (poseOf(p) > 0) {
+            fireEffects(p, ads);
+        }
+        boolean mani = poseOf(p) == POSE_MANI;
+        if (!mani && "cooldown".equalsIgnoreCase(plugin.getConfig().getString("lanciapalle-fpv.fire-driver", "cmd"))) {
             start(p, slot, ads ? C_AIMFIRE_CD : C_FIRE_CD, 6, ticksPerFrame("fire"), true);
             Anim a = anims.get(id);
             return a != null ? a.total : 0;
         }
-        start(p, slot, ads ? C_AIMFIRE : C_FIRE, 6, ticksPerFrame("fire"), false);
+        start(p, slot, ads ? C_AIMFIRE : C_FIRE, 6, mani ? 1 : ticksPerFrame("fire"), false); // mani: 6 tick fissi (come i modelli)
         return 0;
     }
 
     /** Cambio palla (tasto Q): animazione di ricarica. */
     public void onReload(Player p) {
+        if (poseOf(p) == POSE_MANI) {
+            return; // le mani non hanno animazione di ricarica
+        }
         start(p, p.getInventory().getHeldItemSlot(), C_RELOAD, 20, ticksPerFrame("reload"), true);
     }
 
@@ -316,7 +335,18 @@ public final class LauncherFpv implements Listener {
     public void onSneak(Player p, boolean sneaking) {
         aim.put(p.getUniqueId(), sneaking);
         Anim cur = anims.get(p.getUniqueId());
-        if (holdsLauncher(p) && poseOf(p) > 0) {
+        if (holdsLauncher(p) && poseOf(p) == POSE_MANI) {
+            // mani: cambio secco base <-> mira (5900 <-> 5901); se il rinculo e' in corso passa al frame equivalente
+            int slot = p.getInventory().getHeldItemSlot();
+            if (cur != null && !cur.cooldown && cur.baseCode >= C_FIRE && cur.baseCode < C_AIMIN) {
+                int off = cur.curCode - cur.baseCode;
+                cur.baseCode = sneaking ? C_AIMFIRE : C_FIRE;
+                cur.curCode = cur.baseCode + off;
+                apply(p, slot, cur.curCode);
+            } else {
+                apply(p, slot, idleCode(p));
+            }
+        } else if (holdsLauncher(p) && poseOf(p) > 0) {
             if (cur == null || !cur.cooldown) {
                 start(p, p.getInventory().getHeldItemSlot(), sneaking ? C_AIMIN : C_AIMOUT, 4, ticksPerFrame("aim"), false);
             }
@@ -332,7 +362,12 @@ public final class LauncherFpv implements Listener {
             p.setCooldown(groupKey, 0);
         }
         if (poseOf(p) > 0 && plugin.getLauncher(p.getInventory().getItem(newSlot)) != null) {
-            start(p, newSlot, C_EQUIP, 8, ticksPerFrame("equip"), true);
+            if (poseOf(p) == POSE_MANI) {
+                int slot = newSlot;
+                plugin.getServer().getScheduler().runTask(plugin, () -> apply(p, slot, idleCode(p))); // dopo il cambio slot
+            } else {
+                start(p, newSlot, C_EQUIP, 8, ticksPerFrame("equip"), true);
+            }
         }
         plugin.getServer().getScheduler().runTask(plugin, () -> updateZoom(p, p.isSneaking()));
     }
@@ -342,6 +377,61 @@ public final class LauncherFpv implements Listener {
         anims.remove(id);
         aim.remove(id);
         clearZoom(p);
+    }
+
+    // ---------------------------------------------------------------- effetti dello sparo (mini zoom, scossa camera)
+
+    /** Mini zoom (3 tick, modificatore transitorio di movement_speed) e scossa camera opzionale (default spenta). */
+    private void fireEffects(Player p, boolean ads) {
+        var c = plugin.getConfig();
+        if (c.getBoolean("lanciapalle-fpv.fire-zoom.enabled", true)) {
+            double amount = Math.max(0.0, Math.min(0.3, c.getDouble(ads ? "lanciapalle-fpv.fire-zoom.aim" : "lanciapalle-fpv.fire-zoom.hip", ads ? 0.08 : 0.12)));
+            int ticks = Math.max(1, Math.min(10, c.getInt("lanciapalle-fpv.fire-zoom.ticks", 3)));
+            AttributeInstance speed = p.getAttribute(Attribute.MOVEMENT_SPEED);
+            if (amount > 0 && speed != null) {
+                removeFireZoom(p);
+                speed.addTransientModifier(new AttributeModifier(fireZoomKey, -amount, AttributeModifier.Operation.MULTIPLY_SCALAR_1,
+                        EquipmentSlotGroup.ANY));
+                AttributeInstance sn = p.getAttribute(Attribute.SNEAKING_SPEED);
+                if (sn != null) {
+                    sn.addTransientModifier(new AttributeModifier(fireZoomSneakKey, 1.0 / (1.0 - amount) - 1.0,
+                            AttributeModifier.Operation.MULTIPLY_SCALAR_1, EquipmentSlotGroup.ANY));
+                }
+                fireZoomTasks.put(p.getUniqueId(), plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                    fireZoomTasks.remove(p.getUniqueId());
+                    removeFireZoom(p);
+                }, ticks));
+            }
+        }
+        if (c.getBoolean("lanciapalle-fpv.camera-kick.enabled", false)) {
+            float deg = (float) Math.max(0.0, Math.min(2.0, c.getDouble("lanciapalle-fpv.camera-kick.degrees", 0.35)));
+            if (deg > 0) {
+                var loc = p.getLocation();
+                float pitch = Math.max(-90f, loc.getPitch() - deg);
+                float applied = loc.getPitch() - pitch;
+                p.setRotation(loc.getYaw(), pitch);
+                plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                    if (p.isOnline()) {
+                        p.setRotation(p.getLocation().getYaw(), Math.min(90f, p.getLocation().getPitch() + applied));
+                    }
+                }, 2L);
+            }
+        }
+    }
+
+    private void removeFireZoom(Player p) {
+        BukkitTask t = fireZoomTasks.remove(p.getUniqueId());
+        if (t != null) {
+            t.cancel();
+        }
+        AttributeInstance speed = p.getAttribute(Attribute.MOVEMENT_SPEED);
+        if (speed != null && speed.getModifier(fireZoomKey) != null) {
+            speed.removeModifier(fireZoomKey);
+        }
+        AttributeInstance sn = p.getAttribute(Attribute.SNEAKING_SPEED);
+        if (sn != null && sn.getModifier(fireZoomSneakKey) != null) {
+            sn.removeModifier(fireZoomSneakKey);
+        }
     }
 
     // ---------------------------------------------------------------- zoom (modificatore transitorio di movement_speed)
@@ -392,6 +482,7 @@ public final class LauncherFpv implements Listener {
     }
 
     private void clearZoom(Player p) {
+        removeFireZoom(p);
         AttributeInstance speed = p.getAttribute(Attribute.MOVEMENT_SPEED);
         if (speed != null && speed.getModifier(zoomKey) != null) {
             speed.removeModifier(zoomKey);
@@ -491,7 +582,9 @@ public final class LauncherFpv implements Listener {
             sender.sendMessage(plugin.text("&7lanciapalle: &fmodello originale"));
             return;
         }
-        if (holdsLauncher(p)) {
+        if (holdsLauncher(p) && pose == POSE_MANI) {
+            apply(p, p.getInventory().getHeldItemSlot(), idleCode(p));
+        } else if (holdsLauncher(p)) {
             start(p, p.getInventory().getHeldItemSlot(), C_EQUIP, 8, ticksPerFrame("equip"), true);
         } else {
             sender.sendMessage(plugin.text("&7prendi il lanciapalle in mano per vederla"));
