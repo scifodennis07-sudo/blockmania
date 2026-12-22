@@ -1,5 +1,5 @@
 name: BlockMania
-version: 1.91.2
+version: 1.91.3
 main: it.blockmania.BlockMania
 api-version: '1.21'
 softdepend: [Vault, LuckPerms]

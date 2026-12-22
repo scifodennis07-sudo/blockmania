@@ -25,8 +25,8 @@ final class Ondata4Glyphs {
      * Font degli orari CENTRATI verticalmente nel riquadro (uno per fascia). Segnaposto = i font vecchi tiny_y* (orario in basso):
      * quando Irene/Davide consegnano i font centrati basta cambiare questo array.
      */
-    static final String[] TURNI_TIME_FONTS = {"minecraft:tiny_y41", "minecraft:tiny_y59", "minecraft:tiny_y77",
-            "minecraft:tiny_y95", "minecraft:tiny_y113", "minecraft:tiny_y131"};
+    static final String[] TURNI_TIME_FONTS = {"minecraft:tiny_y37", "minecraft:tiny_y55", "minecraft:tiny_y73",
+            "minecraft:tiny_y91", "minecraft:tiny_y109", "minecraft:tiny_y127"};   // v1.91.3: lettere y38..42 (+ombra 43) al centro della cella y33..48 (prima y41.. = lettere y42..46, 4 px basse)
     /** Modello item per i pulsanti a destra senza sfondo (pausa, giorno, chiudi): null = restano pane invisibili col disegno nel titolo. */
     static final String TURNI_BTN_MODEL = null;
 
