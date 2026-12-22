@@ -47,7 +47,7 @@ public final class CmdPopups implements Listener {
     private static final String[] GRP_SHADOW = {"&#27779f", "&#9f273b", "&#9f5d27", "&#255b12", "&#4c2c8a"};
     private static final int PER_PAGE = 20;
     /** x (px immagine) della prima tacca dei warn e di tutte e 4: l'overlay si sposta in x da quella. */
-    private static final int[] PILL_X = {40, 72, 103, 135};
+    private static final int[] PILL_X = {34, 70, 106, 142};   // una tacca per cella-slot (colonne 1,3,5,7 della griglia)
     private static final long MIN_MS = 60_000L;
     private static final long HOUR_MS = 3_600_000L;
     private static final long DAY_MS = 86_400_000L;
@@ -55,6 +55,8 @@ public final class CmdPopups implements Listener {
     private static final char TINY_SH = '\uf600';
     private static final char NUM = '\uf700';
     private static final char NUM_SH = '\uf710';
+    /** Cifre che entrano nel campo valore (3 slot = 54 px, 6 px a cifra). */
+    private static final int FIELD_DIGITS = 8;
 
     private final BlockMania plugin;
     private final Set<UUID> switching = ConcurrentHashMap.newKeySet();
@@ -339,11 +341,12 @@ public final class CmdPopups implements Listener {
             tinyC2(g, warns == 0 ? "NESSUN WARN" : warns + (warns == 1 ? " WARN ATTIVO" : " WARN ATTIVI"), 189, GnCmdLayout.row(pop, "cap1"), 118, DARK, null);
             tinyC2(g, captionOf(st.sel), 189, GnCmdLayout.row(pop, "cap2"), 118, DARK, null);
         } else {
-            tinyL(g, v.status.get(), 47, GnCmdLayout.row(pop, "stato"), DARK, null);
             if (rid) {
-                tinyC2(g, "RIDUCI DI " + st.amount + " " + unitName(st.unit), 189, GnCmdLayout.row(pop, "cap"), 118, DARK, null);
-                digitsInField(g, pop, "num", String.valueOf(st.amount), "num");
+                // lo stato sta nella seconda riga della barra del titolo (bianco con ombra come il titolo)
+                tinyC2(g, v.status.get(), 189, GnCmdLayout.row(pop, "stato"), 86, WHITE, SH_TITLE);
+                numberInField(g, pop, st.amount);
             } else {
+                tinyC2(g, v.status.get(), 189, GnCmdLayout.row(pop, "stato"), 118, DARK, null);
                 tinyC2(g, captionOf(st.sel), 189, GnCmdLayout.row(pop, "cap"), 118, DARK, null);
             }
         }
@@ -489,7 +492,7 @@ public final class CmdPopups implements Listener {
             int row = i / 5;
             int col = i % 5;
             int grp = (groupOf(rules.get(first + i).code()) - 1) % 5;
-            GnUi.glyph(g, "cpc.r" + row + "." + GRP[grp], 25 * col);
+            GnUi.glyph(g, "cpc.r" + row + "." + GRP[grp], 18 * col);
         }
         title(g, "lista", "REGOLA " + kindLabel);
         for (int i = 0; i < shown; i++) {
@@ -680,11 +683,10 @@ public final class CmdPopups implements Listener {
         sp.bg.draw.accept(g);
         GnUi.glyph(g, "cp.numero");
         String shown = String.valueOf(value);
-        boolean big = shown.length() > 6;   // il campo e' largo 38 px: 6 cifre; oltre, il numero intero e' nella riga sotto
         title(g, pop, cmdName(s.sel));
         tinyC2(g, captionOf(barText, sp.title), 189, GnCmdLayout.row(pop, "cap1"), 124, DARK, null);
-        tinyC2(g, big ? "VALORE " + shown : rangeText(min, max), 189, GnCmdLayout.row(pop, "cap2"), 124, DARK, null);
-        digitsInField(g, pop, "num", big ? shown.substring(0, 6) : shown, "num");
+        tinyC2(g, rangeText(min, max), 189, GnCmdLayout.row(pop, "cap2"), 124, DARK, null);
+        numberInField(g, pop, value);
         H h = holder(g, sp.bg);
         h.session = s;
         Runnable back = () -> s.again.run();
@@ -694,8 +696,8 @@ public final class CmdPopups implements Listener {
         bind(h, pop, "info", "&einformazioni", List.of("&7valori: &f" + rangeText(min, max).toLowerCase(Locale.ROOT), "&7clicca il numero per scriverlo"), null);
         bind(h, pop, "m10", "&c-10", null, () -> redraw.accept(Math.max(min, value - 10)));
         bind(h, pop, "m1", "&c-1", null, () -> redraw.accept(Math.max(min, value - 1)));
-        bind(h, pop, "p1", "&a+1", null, () -> redraw.accept(Math.min(max, value + 1)));
-        bind(h, pop, "p10", "&a+10", null, () -> redraw.accept(Math.min(max, value + 10)));
+        bind(h, pop, "p1", "&a+1", null, () -> redraw.accept(Math.min(max, addSat(value, 1))));
+        bind(h, pop, "p10", "&a+10", null, () -> redraw.accept(Math.min(max, addSat(value, 10))));
         bind(h, pop, "num", "&f" + shown, List.of("&7" + rangeText(min, max).toLowerCase(Locale.ROOT), "", "&eclicca per scrivere il numero"), () -> {
             drawWrite(p, sp.bg, min, max, shown, v -> redraw.accept(v), () -> redraw.accept(value));
         });
@@ -709,7 +711,7 @@ public final class CmdPopups implements Listener {
     /** Mini-popup per scrivere il numero a cifre; onDone riceve il valore (portato dentro min..max), onBack torna senza cambiare. */
     void drawWrite(Player p, Bg bg, long min, long max, String text, LongConsumer onDone, Runnable onBack) {
         String pop = "scrivi";
-        int maxLen = Math.min(10, String.valueOf(max).length());
+        int maxLen = Math.min(18, String.valueOf(max).length());   // 18 cifre stanno sempre in un long
         String t = text.length() > maxLen ? text.substring(0, maxLen) : text;
         GuiTitle g = new GuiTitle(plugin);
         bg.draw.accept(g);
@@ -718,7 +720,7 @@ public final class CmdPopups implements Listener {
         int x0 = f[0] + (f[2] - (6 * t.length() + 3)) / 2;
         GnUi.glyph(g, "cpm.cursore", x0 + 6 * t.length() + 2);
         title(g, pop, "SCRIVI");
-        tinyC2(g, "MASSIMO " + max, 189, GnCmdLayout.row(pop, "cap"), 124, DARK, null);
+        tinyC2(g, max >= Integer.MAX_VALUE ? "SENZA LIMITE" : "MASSIMO " + max, 189, GnCmdLayout.row(pop, "cap"), 124, DARK, null);
         if (!t.isEmpty()) {
             digitsAt(g, t, x0, GnCmdLayout.row(pop, "num"), WHITE, "&#1c202e");
         }
@@ -869,16 +871,49 @@ public final class CmdPopups implements Listener {
         String name = "";
         int variants;                              // 0 = oggetto senza varianti, 10 = note block
         java.util.function.IntFunction<ItemStack> item;
-        java.util.function.BiConsumer<ItemStack, Integer> onTake;
+        java.util.function.BiConsumer<ItemStack, Long> onTake;
         Runnable onBack;
-        int max = 64;
+        long max = Long.MAX_VALUE;                 // nessun tetto: solo il limite tecnico del long (somma saturata, mai overflow)
+    }
+
+    /** a + b senza overflow: oltre Long.MAX_VALUE resta Long.MAX_VALUE. */
+    static long addSat(long a, long b) {
+        return a > Long.MAX_VALUE - b ? Long.MAX_VALUE : a + b;
+    }
+
+    /** Numero breve per il campo: fino a 8 cifre intero, oltre "12.5K / 3.4M / 7.1B / 2.0T / 1.5Q / 9.2E" (il valore vero resta esatto). */
+    static String shortNumber(long v) {
+        String s = String.valueOf(v);
+        if (s.length() <= FIELD_DIGITS) {
+            return s;
+        }
+        String units = "KMBTQE";
+        long u = 1000L;
+        int i = 0;
+        while (i < units.length() - 1 && v / u >= 1000L) {
+            u *= 1000L;
+            i++;
+        }
+        long whole = v / u;
+        long tenth = (v % u) / (u / 10);
+        return whole + "." + tenth + units.charAt(i);
+    }
+
+    /** Valore nel campo "num": cifre (font normale) se stanno nel riquadro, altrimenti la forma breve in tiny; il valore vero e' nel tooltip. */
+    void numberInField(GuiTitle g, String popup, long value) {
+        if (String.valueOf(value).length() <= FIELD_DIGITS) {
+            digitsInField(g, popup, "num", String.valueOf(value), "num");
+            return;
+        }
+        int[] r = GnCmdLayout.rect(popup, "num");
+        tinyC2(g, shortNumber(value), 2 * r[0] + r[2], GnCmdLayout.row(popup, "numt"), r[2] - 6, WHITE, SH_TITLE);
     }
 
     public void qty(Player p, QtySpec q) {
-        drawQty(p, q, 1, 1);
+        drawQty(p, q, 1L, 1);
     }
 
-    private void drawQty(Player p, QtySpec q, int qty, int var) {
+    private void drawQty(Player p, QtySpec q, long qty, int var) {
         boolean vr = q.variants > 0;
         String pop = vr ? "qtyvar" : "qty";
         GuiTitle g = new GuiTitle(plugin);
@@ -886,21 +921,20 @@ public final class CmdPopups implements Listener {
         GnUi.glyph(g, "cp." + pop);
         title(g, pop, "QUANTITA");
         tinyC2(g, q.name, 189, GnCmdLayout.row(pop, "nome"), 124, DARK, null);
-        if (vr) {
-            tinyC2(g, var + "/" + q.variants, 189, GnCmdLayout.row(pop, "sub"), 40, DARK, null);
-        }
-        digitsInField(g, pop, "num", String.valueOf(qty), "num");
+        tinyC2(g, vr ? var + "/" + q.variants : "SENZA LIMITE", 189, GnCmdLayout.row(pop, "sub"), 118, DARK, null);
+        numberInField(g, pop, qty);
         H h = holder(g, q.bg);
         Runnable back = () -> leave(h, q.onBack);
         bind(h, pop, "x", "&cindietro", "&eclicca per tornare agli oggetti", back);
         bind(h, pop, "back", "&cindietro", "&eclicca per tornare agli oggetti", back);
-        bind(h, pop, "info", "&einformazioni", List.of("&7scegli quanti ne vuoi (1-" + q.max + ")", "&7poi premi prendi"), null);
-        bind(h, pop, "m10", "&c-10", null, () -> drawQty(p, q, Math.max(1, qty - 10), var));
-        bind(h, pop, "m1", "&c-1", null, () -> drawQty(p, q, Math.max(1, qty - 1), var));
-        bind(h, pop, "p1", "&a+1", null, () -> drawQty(p, q, Math.min(q.max, qty + 1), var));
-        bind(h, pop, "p10", "&a+10", null, () -> drawQty(p, q, Math.min(q.max, qty + 10), var));
-        bind(h, pop, "num", "&f" + qty, List.of("&7da 1 a " + q.max, "", "&eclicca per scrivere il numero"),
-                () -> drawWrite(p, q.bg, 1, q.max, String.valueOf(qty), v -> drawQty(p, q, (int) v, var), () -> drawQty(p, q, qty, var)));
+        bind(h, pop, "info", "&einformazioni", List.of("&7scegli quanti ne vuoi (nessun limite)", "&7poi premi prendi"), null);
+        // +1/-1/+10/-10 NON chiudono e NON consegnano mai: ridisegnano il popup col nuovo numero (solo PRENDI consegna)
+        bind(h, pop, "m10", "&c-10", null, () -> drawQty(p, q, Math.max(1L, qty - 10), var));
+        bind(h, pop, "m1", "&c-1", null, () -> drawQty(p, q, Math.max(1L, qty - 1), var));
+        bind(h, pop, "p1", "&a+1", null, () -> drawQty(p, q, Math.min(q.max, addSat(qty, 1)), var));
+        bind(h, pop, "p10", "&a+10", null, () -> drawQty(p, q, Math.min(q.max, addSat(qty, 10)), var));
+        bind(h, pop, "num", "&f" + qty, List.of("&7da 1 senza limite", "", "&eclicca per scrivere il numero"),
+                () -> drawWrite(p, q.bg, 1, q.max, String.valueOf(qty), v -> drawQty(p, q, v, var), () -> drawQty(p, q, qty, var)));
         if (vr) {
             bind(h, pop, "la", "&7variante precedente", "&e" + var + "/" + q.variants, () -> drawQty(p, q, qty, var <= 1 ? q.variants : var - 1));
             bind(h, pop, "ra", "&7variante successiva", "&e" + var + "/" + q.variants, () -> drawQty(p, q, qty, var >= q.variants ? 1 : var + 1));

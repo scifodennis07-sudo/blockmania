@@ -331,10 +331,9 @@ public final class ItemsGui implements Listener {
         }
         q.name = name.toUpperCase(Locale.ROOT);
         q.variants = blocks ? 10 : 0;
-        q.max = Math.max(1, Math.min(64, e.give().getMaxStackSize()));
         q.item = v -> blocks ? plugin.createBlockItem(e.num(), v) : e.give();
         q.onTake = (item, n) -> {
-            give(player, item, n);
+            giveMany(player, item, n);
             open(player, holder.category, holder.page);
         };
         q.onBack = () -> open(player, holder.category, holder.page);
@@ -688,6 +687,65 @@ public final class ItemsGui implements Listener {
 
     void give(Player player, ItemStack template, boolean stack) {
         give(player, template, stack ? Math.max(1, template.getMaxStackSize()) : 1);
+    }
+
+    /**
+     * Consegna di una quantita' QUALSIASI (popup quantita', nessun tetto): a pile intere, al massimo {@code items-gui.give.stacks-per-tick}
+     * (default 36) per tick cosi' anche milioni di oggetti non bloccano il server; quello che non entra nell'inventario va nel deposito
+     * (se sbloccato e con posto), altrimenti cade a terra, al massimo {@code items-gui.give.drops-per-tick} (default 8) pile per tick.
+     * Se il player esce la consegna si ferma. Un solo messaggio all'inizio e uno se qualcosa e' finito nel deposito.
+     */
+    void giveMany(Player player, ItemStack template, long amount) {
+        final long total = Math.max(1L, amount);
+        final int maxStack = Math.max(1, template.getMaxStackSize());
+        if (total <= maxStack) {
+            give(player, template, (int) total);
+            return;
+        }
+        final int perTick = Math.max(1, plugin.getConfig().getInt("items-gui.give.stacks-per-tick", 36));
+        final int dropsPerTick = Math.max(1, plugin.getConfig().getInt("items-gui.give.drops-per-tick", 8));
+        final long[] left = {total};
+        final boolean[] toVault = {false};
+        final java.util.ArrayDeque<ItemStack> toDrop = new java.util.ArrayDeque<>();
+        ItemMeta meta = template.getItemMeta();
+        String name = meta != null && meta.displayName() != null ? PlainTextComponentSerializer.plainText().serialize(meta.displayName())
+                : plugin.tiny(template.getType().name().toLowerCase(Locale.ROOT).replace('_', ' '));
+        plugin.send(player, "given", "%item%", name + " x" + total);
+        plugin.playConfiguredSound(player.getLocation(), "items-gui.sounds.give");
+        new org.bukkit.scheduler.BukkitRunnable() {
+            @Override
+            public void run() {
+                if (!player.isOnline()) {
+                    cancel();
+                    return;
+                }
+                int drops = 0;
+                while (drops < dropsPerTick && !toDrop.isEmpty()) {
+                    player.getWorld().dropItem(player.getLocation(), toDrop.poll());
+                    drops++;
+                }
+                for (int i = 0; i < perTick && left[0] > 0 && toDrop.isEmpty(); i++) {
+                    int n = (int) Math.min(maxStack, left[0]);
+                    left[0] -= n;
+                    ItemStack stack = template.clone();
+                    stack.setAmount(n);
+                    for (ItemStack rest : player.getInventory().addItem(stack).values()) {
+                        if (plugin.getVault() != null && plugin.getVault().deposit(player.getUniqueId(), rest)) {
+                            toVault[0] = true;
+                        } else {
+                            toDrop.add(rest);
+                        }
+                    }
+                }
+                if (left[0] <= 0 && toDrop.isEmpty()) {
+                    if (toVault[0]) {
+                        player.sendMessage(plugin.text(plugin.getConfig().getString("deposito.messages.pending",
+                                "&6DEPOSITO: &finventario pieno, un oggetto e' stato messo nel tuo deposito (/deposito)")));
+                    }
+                    cancel();
+                }
+            }
+        }.runTaskTimer(plugin, 0L, 1L);
     }
 
     void give(Player player, ItemStack template, int amount) {

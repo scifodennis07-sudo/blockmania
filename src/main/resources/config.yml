@@ -1986,6 +1986,10 @@ mines-gui:
 #  Segnaposto: %page% %pages% %category% %count% (nelle categorie anche %material% %cmd% negli oggetti)
 # ----------------------------------------------------------------------
 items-gui:
+  # popup quantita' (tasto destro): nessun tetto alla quantita'. PRENDI consegna a pile intere, a blocchi per tick (niente lag):
+  give:
+    stacks-per-tick: 36     # pile consegnate per tick
+    drops-per-tick: 8       # pile lasciate cadere per tick se inventario e deposito sono pieni
   invisible:
     material: GLASS_PANE
     cmd: 999
