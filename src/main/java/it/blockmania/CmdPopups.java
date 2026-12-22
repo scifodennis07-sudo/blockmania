@@ -861,6 +861,62 @@ public final class CmdPopups implements Listener {
         }
     }
 
+    // ------------------------------------------------------------------ P3: quantita' degli oggetti staff (/bm items, tasto destro)
+
+    /** Cosa serve al popup quantita': sfondo (GUI oggetti velata), nome, oggetto per variante (1..variants; variants 0 = nessuna freccia), cosa fare. */
+    static final class QtySpec {
+        Bg bg;
+        String name = "";
+        int variants;                              // 0 = oggetto senza varianti, 10 = note block
+        java.util.function.IntFunction<ItemStack> item;
+        java.util.function.BiConsumer<ItemStack, Integer> onTake;
+        Runnable onBack;
+        int max = 64;
+    }
+
+    public void qty(Player p, QtySpec q) {
+        drawQty(p, q, 1, 1);
+    }
+
+    private void drawQty(Player p, QtySpec q, int qty, int var) {
+        boolean vr = q.variants > 0;
+        String pop = vr ? "qtyvar" : "qty";
+        GuiTitle g = new GuiTitle(plugin);
+        q.bg.draw.accept(g);
+        GnUi.glyph(g, "cp." + pop);
+        title(g, pop, "QUANTITA");
+        tinyC2(g, q.name, 189, GnCmdLayout.row(pop, "nome"), 124, DARK, null);
+        if (vr) {
+            tinyC2(g, var + "/" + q.variants, 189, GnCmdLayout.row(pop, "sub"), 40, DARK, null);
+        }
+        digitsInField(g, pop, "num", String.valueOf(qty), "num");
+        H h = holder(g, q.bg);
+        Runnable back = () -> leave(h, q.onBack);
+        bind(h, pop, "x", "&cindietro", "&eclicca per tornare agli oggetti", back);
+        bind(h, pop, "back", "&cindietro", "&eclicca per tornare agli oggetti", back);
+        bind(h, pop, "info", "&einformazioni", List.of("&7scegli quanti ne vuoi (1-" + q.max + ")", "&7poi premi prendi"), null);
+        bind(h, pop, "m10", "&c-10", null, () -> drawQty(p, q, Math.max(1, qty - 10), var));
+        bind(h, pop, "m1", "&c-1", null, () -> drawQty(p, q, Math.max(1, qty - 1), var));
+        bind(h, pop, "p1", "&a+1", null, () -> drawQty(p, q, Math.min(q.max, qty + 1), var));
+        bind(h, pop, "p10", "&a+10", null, () -> drawQty(p, q, Math.min(q.max, qty + 10), var));
+        bind(h, pop, "num", "&f" + qty, List.of("&7da 1 a " + q.max, "", "&eclicca per scrivere il numero"),
+                () -> drawWrite(p, q.bg, 1, q.max, String.valueOf(qty), v -> drawQty(p, q, (int) v, var), () -> drawQty(p, q, qty, var)));
+        if (vr) {
+            bind(h, pop, "la", "&7variante precedente", "&e" + var + "/" + q.variants, () -> drawQty(p, q, qty, var <= 1 ? q.variants : var - 1));
+            bind(h, pop, "ra", "&7variante successiva", "&e" + var + "/" + q.variants, () -> drawQty(p, q, qty, var >= q.variants ? 1 : var + 1));
+        }
+        ItemStack shown = q.item.apply(var).clone();
+        shown.setAmount(1);
+        for (int s : GnCmdLayout.slots(pop, "item")) {
+            h.inv.setItem(s, shown);
+        }
+        bind(h, pop, "ok", "&aprendi", "&eclicca per prenderne &f" + qty, () -> leave(h, () -> {
+            ItemStack give = q.item.apply(var).clone();
+            q.onTake.accept(give, qty);
+        }));
+        show(p, h);
+    }
+
     // ------------------------------------------------------------------ prova (/bm guitest <nome>)
 
     /** Apre un popup con dati finti sopra il profilo di chi lo chiama: serve a verificare grafica e posizioni nel client vero. */
@@ -909,7 +965,8 @@ public final class CmdPopups implements Listener {
                 });
                 commands(p, sp);
             }
-            default -> GuiMsg.send(plugin, p, "&7popup di prova: ban mute warn regole comandi ridotto");
+            case "qty", "qtyvar" -> plugin.getItemsGui().testQty(p, name.equals("qtyvar"));
+            default -> GuiMsg.send(plugin, p, "&7popup di prova: ban mute warn regole comandi ridotto qty qtyvar");
         }
     }
 }

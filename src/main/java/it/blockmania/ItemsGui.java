@@ -253,16 +253,10 @@ public final class ItemsGui implements Listener {
         var c = plugin.getConfig();
         GuiTitle t = new GuiTitle(plugin);
         // G2: fondo nuovo (glifo proprio, cursore reale), tasto categoria premuto, 12 schede (o segnaposto), poi testi tiny
-        GnUi.glyph(t, "items.base");
-        if (holder != null && holder.category >= 0 && holder.category < 5) {
-            GnUi.glyph(t, "items.cat_on_" + (holder.category + 1));
-        }
         if (holder != null) {
-            for (int n = 0; n < CARDS; n++) {
-                int idx = holder.page * CARDS + n;
-                GnUi.glyph(t, "items." + (idx < holder.entries.size() ? "card" : "vuota") + "_r" + (n / 3 + 1), 54 * (n % 3));
-            }
-            cardTexts(t, holder);
+            scene(t, holder);
+        } else {
+            GnUi.glyph(t, "items.base");
         }
         t.atComponent(t.cursor(), Component.empty(), -7);   // da qui il cursore e' 7 px indietro (convenzione IMG = -22)
         // nome della GUI centrato nella barra grigia in alto
@@ -277,6 +271,98 @@ public final class ItemsGui implements Listener {
                 c.getString(P + "title.number.font", ""));
         drawBlockGlyphs(t, holder);
         return t.build();
+    }
+
+    /** Fondo, tasto categoria premuto, 12 schede (o segnaposto) e loro testi: tutto in convenzione "cursore reale" (IMG -15). */
+    private void scene(GuiTitle t, Holder holder) {
+        GnUi.glyph(t, "items.base");
+        if (holder.category >= 0 && holder.category < 5) {
+            GnUi.glyph(t, "items.cat_on_" + (holder.category + 1));
+        }
+        for (int n = 0; n < CARDS; n++) {
+            int idx = holder.page * CARDS + n;
+            GnUi.glyph(t, "items." + (idx < holder.entries.size() ? "card" : "vuota") + "_r" + (n / 3 + 1), 54 * (n % 3));
+        }
+        cardTexts(t, holder);
+    }
+
+    /** Sfondo del popup quantita': la GUI com'e' (schede, cubetti, pagina) + velo; il nome nella barra in alto resta non velato (finish). */
+    private CmdPopups.Bg qtyBg(Holder holder) {
+        var c = plugin.getConfig();
+        java.util.function.Consumer<GuiTitle> draw = t -> {
+            scene(t, holder);
+            t.atComponent(t.cursor(), Component.empty(), -7);
+            int pages = Math.max(1, (holder.entries.size() + perPage() - 1) / perPage());
+            String plain = (holder.page + 1) + "/" + pages;
+            String set = c.getString(P + "title.number.set", "main");
+            String shadowSet = c.getString(P + "title.number.shadow-set", "main-shadow");
+            int start = c.getInt(P + "title.number.center", 73) - GuiTitle.widthOf(plugin, set, plain) / 2;
+            t.number(start, set, shadowSet, c.getBoolean(P + "title.number.shadow", true), plain,
+                    c.getString(P + "title.number.font", ""));
+            drawBlockGlyphs(t, holder);
+            GnGlyphs.G v = GnGlyphs.get("items.velo");
+            t.at(GnUi.IMG - 7, "&f" + v.ch(), v.font(), v.adv());   // con il cursore a -7 la x reale -15 e' -22
+            t.atComponent(t.cursor(), Component.empty(), 7);        // di nuovo cursore reale per il popup
+        };
+        java.util.function.Consumer<GuiTitle> finish = t -> {
+            t.atComponent(t.cursor(), Component.empty(), -7);
+            String cat = holder.category >= 0 && holder.category < categories().size()
+                    ? BlockMania.stripCodes(str(categories().get(holder.category).get("name"), "")) : "";
+            UpgradeManager.barTitle(plugin, t, cat.isBlank() ? "OGGETTI" : "OGGETTI " + cat, "OGGETTI");
+        };
+        return new CmdPopups.Bg(draw, finish);
+    }
+
+    /** Tasto destro su una scheda: popup quantita' (con le frecce n/10 per i note block). */
+    private void openQty(Player player, Holder holder, int index) {
+        Entry e = holder.entries.get(index);
+        List<Map<?, ?>> cats = categories();
+        boolean blocks = !cats.isEmpty() && str(cats.get(holder.category).get("type"), "items").equalsIgnoreCase("blocks");
+        CmdPopups.QtySpec q = new CmdPopups.QtySpec();
+        q.bg = qtyBg(holder);
+        String name;
+        ItemMeta m = e.show().getItemMeta();
+        if (blocks) {
+            name = "NOTE BLOCK " + e.num();
+        } else if (m != null && m.displayName() != null) {
+            name = PlainTextComponentSerializer.plainText().serialize(m.displayName());
+        } else {
+            name = e.l1() + " " + e.l2();
+        }
+        q.name = name.toUpperCase(Locale.ROOT);
+        q.variants = blocks ? 10 : 0;
+        q.max = Math.max(1, Math.min(64, e.give().getMaxStackSize()));
+        q.item = v -> blocks ? plugin.createBlockItem(e.num(), v) : e.give();
+        q.onTake = (item, n) -> {
+            give(player, item, n);
+            open(player, holder.category, holder.page);
+        };
+        q.onBack = () -> open(player, holder.category, holder.page);
+        plugin.getCmdPopups().qty(player, q);
+    }
+
+    /** /bm guitest qty|qtyvar: apre il popup sulla scheda 12 della prima pagina (note block 12 o l'oggetto 12 della categoria). */
+    public void testQty(Player player, boolean variants) {
+        List<Map<?, ?>> cats = categories();
+        int category = 0;
+        for (int i = 0; i < cats.size(); i++) {
+            boolean blocks = str(cats.get(i).get("type"), "items").equalsIgnoreCase("blocks");
+            if (blocks == variants) {
+                category = i;
+                break;
+            }
+        }
+        Holder holder = new Holder();
+        holder.category = category;
+        holder.page = 0;
+        if (!cats.isEmpty()) {
+            holder.entries.addAll(entries(player, cats.get(category)));
+        }
+        holder.glyphs = glyphMode(holder, cats);
+        if (holder.entries.isEmpty()) {
+            return;
+        }
+        openQty(player, holder, Math.min(11, holder.entries.size() - 1));
     }
 
     /** Righe della targhetta (tiny, 2 righe centrate): segnaposto = numero successivo in grigio. */
@@ -591,10 +677,9 @@ public final class ItemsGui implements Listener {
             if (index < 0 || index >= holder.entries.size() || cats.isEmpty()) {
                 return;
             }
-            boolean blocks = str(cats.get(holder.category).get("type"), "items").equalsIgnoreCase("blocks");
-            if (blocks && event.isRightClick() && !event.isShiftClick()) {
-                // clic destro su un note block: si aprono tutte le sue varianti
-                plugin.getVariantsGui().open(player, index + 1);
+            if (event.isRightClick() && !event.isShiftClick()) {
+                // clic destro: popup quantita' (i note block hanno anche le frecce delle varianti)
+                openQty(player, holder, index);
                 return;
             }
             give(player, holder.entries.get(index).give(), event.isShiftClick());
@@ -602,8 +687,12 @@ public final class ItemsGui implements Listener {
     }
 
     void give(Player player, ItemStack template, boolean stack) {
+        give(player, template, stack ? Math.max(1, template.getMaxStackSize()) : 1);
+    }
+
+    void give(Player player, ItemStack template, int amount) {
         ItemStack item = template.clone();
-        item.setAmount(stack ? Math.max(1, item.getMaxStackSize()) : 1);
+        item.setAmount(Math.max(1, amount));
         Map<Integer, ItemStack> leftover = player.getInventory().addItem(item);
         for (ItemStack extra : leftover.values()) {
             player.getWorld().dropItem(player.getLocation(), extra);

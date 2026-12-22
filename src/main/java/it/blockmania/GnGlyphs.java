@@ -192,6 +192,8 @@ final class GnGlyphs {
         r("cp.ridotto", "minecraft:gn_cp_pop", 0xE406, 169);
         r("cp.conferma", "minecraft:gn_cp_pop", 0xE407, 169);
         r("cp.scrivi", "minecraft:gn_cp_pop", 0xE408, 169);
+        r("cp.qty", "minecraft:gn_cp_pop", 0xE409, 165);
+        r("cp.qtyvar", "minecraft:gn_cp_pop", 0xE40A, 165);
         r("cpo.sanzioni.add", "minecraft:gn_cp_ovl", 0xE400, 97);
         r("cpo.sanzioni.remove", "minecraft:gn_cp_ovl", 0xE401, 161);
         r("cpo.sanzioni.riduci", "minecraft:gn_cp_ovl", 0xE402, 161);
@@ -250,5 +252,6 @@ final class GnGlyphs {
         r("cpf.ridotto.remove", "minecraft:gn_cp_off", 0xE407, 159);
         r("cpf.ridotto.set", "minecraft:gn_cp_off", 0xE408, 95);
         r("cpf.ridotto.reset", "minecraft:gn_cp_off", 0xE409, 159);
+        r("items.velo", "minecraft:gn_items_velo", 0xE400, 186);
     }
 }
