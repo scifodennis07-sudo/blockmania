@@ -1,0 +1,110 @@
+{
+ "_doc": "scenario icone action bar",
+ "player": "Tester",
+ "steps": [
+  {
+   "name": "spawn",
+   "wait": 3
+  },
+  {
+   "name": "verde_spunta",
+   "cmd": "/adminmania system bgtest &f{icon:verde_spunta} &aTester ora ha 500 coin",
+   "wait": 0.3
+  },
+  {
+   "name": "rosso_x",
+   "cmd": "/adminmania system bgtest &f{icon:rosso_x} &czona troppo grande: 90000 blocchi, il massimo e 50000",
+   "wait": 0.3
+  },
+  {
+   "name": "giallo_esclamativo",
+   "cmd": "/adminmania system bgtest &f{icon:giallo_esclamativo} &eattenzione: questa azione non si puo annullare",
+   "wait": 0.3
+  },
+  {
+   "name": "blu_info",
+   "cmd": "/adminmania system bgtest &f{icon:blu_info} &7nessun blocco da modificare in questa zona",
+   "wait": 0.3
+  },
+  {
+   "name": "rosso_domanda",
+   "cmd": "/adminmania system bgtest &f{icon:rosso_domanda} &cscrivi il nome dell'oggetto che vuoi",
+   "wait": 0.3
+  },
+  {
+   "name": "rosso_meno",
+   "cmd": "/adminmania system bgtest &f{icon:rosso_meno} &chai finito le palle",
+   "wait": 0.3
+  },
+  {
+   "name": "rosso_moneta",
+   "cmd": "/adminmania system bgtest &f{icon:rosso_moneta} &cti servono 500 blockcoin per la miniera 3 (ne hai 20)",
+   "wait": 0.3
+  },
+  {
+   "name": "verde_moneta",
+   "cmd": "/adminmania system bgtest &f{icon:verde_moneta} &ahai comprato la miniera 3 per 500 blockcoin!",
+   "wait": 0.3
+  },
+  {
+   "name": "rosso_lucchetto",
+   "cmd": "/adminmania system bgtest &f{icon:rosso_lucchetto} &cnon hai il permesso per usare questo comando",
+   "wait": 0.3
+  },
+  {
+   "name": "rosso_lente",
+   "cmd": "/adminmania system bgtest &f{icon:rosso_lente} &ccomando sconosciuto: zzz, scrivi /bm help per vedere la lista",
+   "wait": 0.3
+  },
+  {
+   "name": "rosso_batteria",
+   "cmd": "/adminmania system bgtest &f{icon:rosso_batteria} &cla stamina non e piena, aspetta che si ricarichi",
+   "wait": 0.3
+  },
+  {
+   "name": "rosso_cassa",
+   "cmd": "/adminmania system bgtest &f{icon:rosso_cassa} &chai troppe blockshell, non puoi distruggere altri blocchi",
+   "wait": 0.3
+  },
+  {
+   "name": "rosso_indietro",
+   "cmd": "/adminmania system bgtest &f{icon:rosso_indietro} &cnon c'e niente da annullare",
+   "wait": 0.3
+  },
+  {
+   "name": "verde_su",
+   "cmd": "/adminmania system bgtest &f{icon:verde_su} &asei nella tua miniera 3, per uscire scrivi /mines exit",
+   "wait": 0.3
+  },
+  {
+   "name": "verde_stella",
+   "cmd": "/adminmania system bgtest &f{icon:verde_stella} &ahai ricevuto il lanciapalle",
+   "wait": 0.3
+  },
+  {
+   "name": "blu_clessidra",
+   "cmd": "/adminmania system bgtest &f{icon:blu_clessidra} &chai ancora un'operazione in corso, aspetta che finisca",
+   "wait": 0.3
+  },
+  {
+   "name": "blu_orologio",
+   "cmd": "/adminmania system bgtest &f{icon:blu_orologio} &7resta fermo fino alla fine della vendita",
+   "wait": 0.3
+  },
+  {
+   "name": "giallo_lampadina",
+   "cmd": "/adminmania system bgtest &f{icon:giallo_lampadina} &eper togliere il negozio: shift + tasto destro a mano vuota, due volte",
+   "wait": 0.3
+  },
+  {
+   "name": "giallo_matita",
+   "cmd": "/adminmania system bgtest &f{icon:giallo_matita} &ahai ricevuto la bacchetta: tasto sinistro = pos1, tasto destro = pos2",
+   "wait": 0.3
+  },
+  {
+   "name": "reale_comando_sconosciuto",
+   "cmd": "/bm zzz",
+   "wait": 0.3
+  }
+ ]
+}
