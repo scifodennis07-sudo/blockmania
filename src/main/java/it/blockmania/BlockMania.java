@@ -59,6 +59,7 @@ public final class BlockMania extends JavaPlugin {
     private UserProfileUpgrades profileUpgrades;
     private UserProfileRewards profileRewards;
     private UserProfileGui userProfile;
+    private GnTest gnTest;
     private StaffProfileGui staffProfile;
     private RulesGui rulesGui;
     private RulePopups rulePopups;
@@ -250,6 +251,8 @@ public final class BlockMania extends JavaPlugin {
         userProfile = new UserProfileGui(this);
         getServer().getPluginManager().registerEvents(userProfile, this);
         userProfile.start();
+        gnTest = new GnTest(this);
+        getServer().getPluginManager().registerEvents(gnTest, this);
         staffProfile = new StaffProfileGui(this);
         getServer().getPluginManager().registerEvents(staffProfile, this);
         staffProfile.start();
@@ -858,6 +861,10 @@ public final class BlockMania extends JavaPlugin {
 
     public PauseGui getPauseGui() {
         return pauseGui;
+    }
+
+    public GnTest getGnTest() {
+        return gnTest;
     }
 
     public UserProfileGui getUserProfile() {

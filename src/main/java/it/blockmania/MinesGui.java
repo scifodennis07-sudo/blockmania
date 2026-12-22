@@ -338,26 +338,57 @@ public final class MinesGui implements Listener {
      * (convenzione dei ticket: IMG = -22), cosi' titolo e numero pagina cadono dove cadevano nelle GUI originali.
      */
     static Component fontTitle(BlockMania plugin, int greens, int[] cubes, boolean staffReset, boolean dim,
-                               String top, int page, int pages, boolean showPage) {
-        return fontTitle(plugin, greens, cubes, staffReset, dim, top, page, pages, showPage, null);
+                               String top, int page, int pages, boolean showPage, int owned, int count) {
+        return fontTitle(plugin, greens, cubes, staffReset, dim, top, page, pages, showPage, null, owned, count);
     }
 
-    /** Come sopra; confirmText (con dim) = descrizione scritta nel pannello di conferma senza scritta fissa (U+E208). */
+    /**
+     * Come sopra; confirmText (con dim) = descrizione scritta nel pannello di conferma senza scritta fissa (U+E208).
+     * owned = miniere sbloccate, count = miniere che esistono (GUI nuova a percorso: stati cella, entrata/uscita, numeri).
+     */
     static Component fontTitle(BlockMania plugin, int greens, int[] cubes, boolean staffReset, boolean dim,
-                               String top, int page, int pages, boolean showPage, String confirmText) {
+                               String top, int page, int pages, boolean showPage, String confirmText, int owned, int count) {
         GuiTitle content = new GuiTitle(plugin);
         content.at(-15, "&f" + G_BASE, F_MINES, 186);
-        for (int i = 1; i <= Math.min(5, greens); i++) {
-            content.at(-15, "&f" + (char) (G_LINK + i), F_MINES, 186);
-        }
         if (staffReset) {
             content.at(-15, "&f" + G_RESET, F_MINES, 186);
         }
+        // percorso a serpentina (proposta miniere): collegamenti accesi, tratteggio dove la miniera non esiste, entrata/uscita
+        int per = POS_X.length;
+        for (int i = 1; i <= 5; i++) {
+            int toMine = page * per + i + 1;
+            if (toMine > count) {
+                GnUi.glyph(content, "miniere.vuoto_" + i);
+            } else if (i <= greens) {
+                GnUi.glyph(content, "miniere.link_" + i);
+            }
+        }
+        GnUi.glyph(content, page == 0 ? "miniere.entrata_start"
+                : owned >= page * per + 1 ? "miniere.entrata_on" : "miniere.entrata_off");
+        if (page < pages - 1) {
+            GnUi.glyph(content, owned >= (page + 1) * per + 1 ? "miniere.uscita_on" : "miniere.uscita_off");
+        }
         for (int i = 0; i < cubes.length && i < POS_X.length; i++) {
-            if (cubes[i] < 0) {
+            if (cubes[i] < 0 || cubes[i] == 231) {
                 continue;
             }
             content.at(POS_X[i], "&f" + (char) (G_CUBE + cubes[i]), POS_ROW[i] == 1 ? F_R1 : F_R2, 30);
+        }
+        // stato di ogni cella (targhetta verde = sbloccata, blu + cornice = attuale, grigia = bloccata, tratteggio = non esiste) + numero
+        for (int i = 0; i < cubes.length && i < POS_X.length; i++) {
+            int mine = page * per + i + 1;
+            int col = (POS_X[i] - 3) / 54;
+            String st = mine > count ? "empty" : mine > owned ? "locked" : mine == owned ? "current" : "done";
+            GnUi.glyph(content, "miniere.stato_" + st + "_r" + POS_ROW[i], 54 * col);
+        }
+        for (int i = 0; i < cubes.length && i < POS_X.length; i++) {
+            int mine = page * per + i + 1;
+            if (mine > count) {
+                continue;
+            }
+            int col = (POS_X[i] - 3) / 54;
+            String num = String.valueOf(mine);
+            GnUi.digits(plugin, content, num, 8 + 54 * col + (num.length() == 1 ? 6 : 3), POS_ROW[i] == 1 ? "minecraft:num_y47" : "minecraft:num_y101");
         }
         if (dim) {
             // sotto il popup titolo e numero pagina della GUI restano gli stessi (testo e posizione), scuriti con lo sfondo:
@@ -410,7 +441,8 @@ public final class MinesGui implements Listener {
     }
 
     private Component title(Player player, int page, int pages) {
-        return fontTitle(plugin, greens(player, page), cubes(player, page), false, false, "miniere", page, pages, true);
+        return fontTitle(plugin, greens(player, page), cubes(player, page), false, false, "miniere", page, pages, true,
+                plugin.getAmmo().getMine(player), mineCount());
     }
 
     // ---------- aprire e usare ----------

@@ -194,6 +194,13 @@ public final class BlockManiaCommand implements TabExecutor {
                     plugin.getFpv().command(sender, java.util.Arrays.copyOfRange(args, 1, args.length));
                 }
             }
+            case "guitest" -> {
+                if (!sender.hasPermission("blockmania.reload")) {
+                    plugin.sendCommand(sender, "no-permission");
+                } else if (sender instanceof Player gp) {
+                    plugin.getGnTest().open(gp);
+                }
+            }
             case "guidebug" -> {
                 if (!sender.hasPermission("blockmania.reload")) {
                     plugin.sendCommand(sender, "no-permission");

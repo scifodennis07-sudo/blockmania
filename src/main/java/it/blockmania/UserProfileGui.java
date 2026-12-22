@@ -270,6 +270,22 @@ public final class UserProfileGui implements Listener {
         UserProfilePowers.invVariant(g, UserProfilePowers.INV_LOW);   // userprofile*: inventario 1 px piu' in basso
     }
 
+    /**
+     * GUI nuove (G0, docs/proposte/profilo_popup): sfondo a COLORI PIENI della pagina (cursore reale) + velo traslucido
+     * (un solo glifo con la forma del pannello, linguetta del titolo esclusa). Poi il chiamante scrive popup, overlay e testi,
+     * e per ultimo finishVeiled() col titolo "PROFILO nome". Nessun tint.
+     */
+    void veiledBackground(GuiTitle g, UUID target, int page) {
+        scene(g, target, snap(target), Math.max(0, Math.min(PAGES - 1, page)), true);
+        GnUi.glyph(g, "velo.profilo");
+    }
+
+    /** Chiude il titolo di un popup col velo: cursore -7 (convenzione del titolo normale) e "PROFILO nome" non velato nella linguetta. */
+    void finishVeiled(GuiTitle g, UUID target) {
+        g.atComponent(g.cursor(), Component.empty(), -7);
+        UserProfilePowers.topTitle(plugin, g, "profilo " + UserProfilePowers.nameOf(target));
+    }
+
     /** Aggiorna le GUI aperte su questo target (sanzione cambiata o scaduta). */
     public void refresh(UUID target) {
         if (!Bukkit.isPrimaryThread()) {

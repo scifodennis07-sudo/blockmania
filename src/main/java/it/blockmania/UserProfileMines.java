@@ -374,7 +374,7 @@ public final class UserProfileMines implements Listener {
     /** confirmText = descrizione scritta nel pannello di conferma (solo con confirm). */
     private Component title(UUID target, int page, int pages, boolean confirm, String confirmText) {
         return MinesGui.fontTitle(plugin, greens(target, page), cubes(target, page), true, confirm,
-                "miniere " + nameOf(target), page, pages, true, confirmText);
+                "miniere " + nameOf(target), page, pages, true, confirmText, owned(target), mineCount());
     }
 
     // ---------- aprire ----------
