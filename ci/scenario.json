@@ -1,0 +1,154 @@
+{
+ "_doc": "Passi del test. cmd = comando in chat (con /), key = tasto xdotool/mineflayer (Escape...), wait = secondi di attesa dopo il passo, gui = true se ci si aspetta una finestra aperta (solo mineflayer), expect = regex che deve comparire in chat o nel titolo GUI (solo mineflayer). Ogni passo salva uno screenshot (client grafico).",
+ "player": "Tester",
+ "steps": [
+  {
+   "name": "spawn",
+   "wait": 3
+  },
+  {
+   "name": "dai_lanciapalle",
+   "cmd": "/adminmania items get lanciapalle",
+   "wait": 2
+  },
+  {
+   "name": "mano_lanciapalle",
+   "key": "1",
+   "wait": 2
+  },
+  {
+   "name": "munizioni",
+   "cmd": "/adminmania profile ball get all 20",
+   "wait": 2
+  },
+  {
+   "name": "posa3",
+   "cmd": "/bm lanciapalle pose 3",
+   "wait": 2
+  },
+  {
+   "name": "clip_sparo",
+   "rec": "start",
+   "wait": 0,
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 1
+    },
+    {
+     "do": "click",
+     "n": 4,
+     "gap": 0.8
+    },
+    {
+     "do": "look",
+     "dx": 12,
+     "dy": 0,
+     "steps": 25
+    },
+    {
+     "do": "click",
+     "n": 3,
+     "gap": 0.8
+    },
+    {
+     "do": "look",
+     "dx": -12,
+     "dy": 0,
+     "steps": 50
+    },
+    {
+     "do": "click",
+     "n": 3,
+     "gap": 0.8
+    },
+    {
+     "do": "look",
+     "dx": 0,
+     "dy": -8,
+     "steps": 10
+    },
+    {
+     "do": "look",
+     "dx": 0,
+     "dy": 8,
+     "steps": 20
+    },
+    {
+     "do": "click",
+     "n": 2,
+     "gap": 0.8
+    },
+    {
+     "do": "keydown",
+     "key": "shift"
+    },
+    {
+     "do": "sleep",
+     "s": 1.5
+    },
+    {
+     "do": "click",
+     "n": 3,
+     "gap": 0.9
+    },
+    {
+     "do": "keyup",
+     "key": "shift"
+    },
+    {
+     "do": "key",
+     "key": "r"
+    },
+    {
+     "do": "sleep",
+     "s": 3
+    },
+    {
+     "do": "keydown",
+     "key": "w"
+    },
+    {
+     "do": "look",
+     "dx": 10,
+     "dy": 0,
+     "steps": 25
+    },
+    {
+     "do": "click",
+     "n": 3,
+     "gap": 0.8
+    },
+    {
+     "do": "keyup",
+     "key": "w"
+    },
+    {
+     "do": "sleep",
+     "s": 2
+    },
+    {
+     "do": "key",
+     "key": "2"
+    },
+    {
+     "do": "sleep",
+     "s": 1
+    },
+    {
+     "do": "key",
+     "key": "1"
+    },
+    {
+     "do": "sleep",
+     "s": 2
+    }
+   ]
+  },
+  {
+   "name": "fine_clip",
+   "rec": "stop",
+   "wait": 1
+  }
+ ]
+}
