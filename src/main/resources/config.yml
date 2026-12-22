@@ -1474,6 +1474,7 @@ shops:
   ammo:
     material: FEATHER
     custom-model-data: 1
+    modello-macchinetta: 7000   # modello della macchinetta nel pack (feather); i vecchi stand passano da soli al nuovo
     item:                      # la piuma che si ottiene con /bm shop ammo
       name: "&e&lnegozio palle"
       lore:
@@ -1499,6 +1500,7 @@ shops:
   doubleball:
     material: FEATHER
     custom-model-data: 2
+    modello-macchinetta: 7001   # modello della macchinetta nel pack (feather); i vecchi stand passano da soli al nuovo
     item:                      # la piuma che si ottiene con /bm shop doubleball
       name: "&b&lnegozio doubleball"
       lore:
@@ -1524,6 +1526,7 @@ shops:
   ghostball:
     material: FEATHER
     custom-model-data: 3
+    modello-macchinetta: 7002   # modello della macchinetta nel pack (feather); i vecchi stand passano da soli al nuovo
     item:                      # la piuma che si ottiene con /bm shop ghostball
       name: "&d&lnegozio ghostball"
       lore:
@@ -1549,6 +1552,7 @@ shops:
   explosionball:
     material: FEATHER
     custom-model-data: 4
+    modello-macchinetta: 7003   # modello della macchinetta nel pack (feather); i vecchi stand passano da soli al nuovo
     item:                      # la piuma che si ottiene con /bm shop explosionball
       name: "&c&lnegozio explosionball"
       lore:
@@ -1574,6 +1578,7 @@ shops:
   sell:
     material: FEATHER
     custom-model-data: 6
+    modello-macchinetta: 7010   # modello della macchinetta nel pack (feather); i vecchi stand passano da soli al nuovo
     item:                      # la piuma che si ottiene con /bm shop sell
       name: "&6&lvendita blockshell"
       lore:
