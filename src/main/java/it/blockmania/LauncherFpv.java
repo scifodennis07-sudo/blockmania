@@ -122,6 +122,11 @@ public final class LauncherFpv implements Listener {
 
     /** 0 = nuovo modello spento per questo giocatore (resta l'originale), 1..9 = posa (9 = mani). */
     public int poseOf(Player p) {
+        // Mani: chiave NUOVA (lanciapalle-mani.enabled, default true) perche' un config.yml gia' esistente sul server
+        // conserva lanciapalle-fpv.enabled: false e le pose personali dei test passati: qui hanno la precedenza le due mani.
+        if (plugin.getConfig().getBoolean("lanciapalle-mani.enabled", true)) {
+            return POSE_MANI;
+        }
         Integer personal = p.getPersistentDataContainer().get(poseKey, PersistentDataType.INTEGER);
         if (personal != null) {
             return Math.max(0, Math.min(N_POSES, personal));
