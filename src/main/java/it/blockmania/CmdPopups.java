@@ -343,7 +343,7 @@ public final class CmdPopups implements Listener {
         } else {
             if (rid) {
                 // lo stato sta nella seconda riga della barra del titolo (bianco con ombra come il titolo)
-                tinyC2(g, v.status.get(), 189, GnCmdLayout.row(pop, "stato"), 86, WHITE, SH_TITLE);
+                tinyC2(g, v.status.get().replaceFirst("^ATTIVO ", ""), 189, GnCmdLayout.row(pop, "stato"), 80, WHITE, SH_TITLE);   // senza "ATTIVO": la riga riempiva la barra da bordo a bordo
                 numberInField(g, pop, st.amount);
             } else {
                 tinyC2(g, v.status.get(), 189, GnCmdLayout.row(pop, "stato"), 118, DARK, null);
