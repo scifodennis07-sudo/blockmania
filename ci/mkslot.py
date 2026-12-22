@@ -57,7 +57,8 @@ steps.append(step("ban", prep("/bm guitest ban"), [
     P("sanzioni", "riduci"), SR("d2_ban_riduci_esteso", "riduci"),
     P("riduci", "p1", "r"), SH("d3_riduci_p1_2"), P("riduci", "u_giorni"), SH("d4_riduci_giorni"),
     P("riduci", "num"), SR("d5_riduci_numero_scrivi", "scrivi"), P("scrivi", "k7"), P("scrivi", "ok"), SH("d6_riduci_numero_7"),
-    P("riduci", "back", "l"), SH("d7_indietro_chiude")]))
+    P("riduci", "back", "l"), SR("d7_indietro_torna_ai_comandi", "sanzioni"),
+    P("sanzioni", "riduci", "r"), SR("d8_riduci_di_nuovo", "riduci"), P("riduci", "x", "r"), SH("d9_x_torna_al_profilo")]))
 # 4) warn
 steps.append(step("warn", prep("/bm guitest warn"), [
     SR("e0_warn", "warn"), P("warn", "remove", "r"), P("warn", "t1"), SR("e1_warn_rimuovi_tacca2", "warn")]))
