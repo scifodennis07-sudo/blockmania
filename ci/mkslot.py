@@ -70,8 +70,9 @@ steps.append(step("comandi", prep("/bm guitest comandi"), [
     P("cmdnum", "num"), SR("f6_scrivi_numero", "scrivi"), P("scrivi", "k1"), P("scrivi", "k5"), P("scrivi", "ok"), SH("f7_numero_scritto_ritorno"),
     P("cmdnum", "set", "r", after=2.2), SH("f8_imposta_cambio_comando"),
     P("cmdnum", "back", "l"), SR("f9_indietro_ai_comandi", "completo"),
-    P("completo", "remove", "r", after=2.2), SR("g0_rimuovi_esteso", "cmdnum"), P("cmdnum", "ok"), SH("g1_conferma_rimuovi"),
-    P("completo", "infinite"), P("completo", "ok"), SR("g2_conferma_infinito", "conferma"), P("conferma", "back", "l"), SH("g3_conferma_indietro")]))
+    P("completo", "remove", "r", after=2.2), SR("g0_rimuovi_esteso", "cmdnum"), P("cmdnum", "ok"), SH("g1_conferma_rimuovi")]))
+steps.append(step("comandi2", prep("/bm guitest comandi"), [
+    P("completo", "infinite"), P("completo", "ok"), SR("g2_conferma_infinito", "conferma"), P("conferma", "back", "l"), SR("g3_conferma_indietro", "completo")]))
 # 6) scelta regola (griglia 5x4)
 steps.append(step("regole", prep("/bm guitest regole"), [SR("h0_lista_regole", "lista"), P("lista", "c1_3"), SH("h1_regola_scelta"), INV]))
 steps.append(dict(name="fine", wait=1, noshot=True, pre=[dict(do="closeall")], actions=[]))
