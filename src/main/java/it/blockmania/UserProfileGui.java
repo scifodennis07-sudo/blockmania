@@ -1639,9 +1639,9 @@ public final class UserProfileGui implements Listener {
         }
         // anche offline tutti i comandi (in coda, applicati al login); etichetta senza nick: il nick e' gia' nel titolo
         List<String> cmds = List.of("set", "full", "infinite", "reset");
-        plugin.getProfileUi().openCommands(p, "stamina", cmds,
+        plugin.getProfileUi().openPowerCommands(p, "stamina", "", cmds,
                 cmd -> Bukkit.getScheduler().runTask(plugin, () -> staminaPick(p, target, cmd, page)),
-                () -> back(p, target), false, null, popupBg(target, page));
+                () -> back(p, target), popupBg(target, page));
     }
 
     private void staminaPick(Player p, UUID target, String cmd, int page) {
@@ -1938,9 +1938,11 @@ public final class UserProfileGui implements Listener {
             cmds.add("reset");
         }
         String label = popupLabelOf(it);
-        plugin.getProfileUi().openCommands(p, label, cmds,
+        PlayerCounters pc0 = plugin.getCounters();
+        int max0 = pc0.max(target, it);
+        plugin.getProfileUi().openPowerCommands(p, label, "ORA " + pc0.value(target, it) + (max0 == Integer.MAX_VALUE ? "" : "/" + max0), cmds,
                 cmd -> Bukkit.getScheduler().runTask(plugin, () -> itemPick(p, target, it, cmd, page)),
-                () -> back(p, target), false, null, popupBg(target, page));
+                () -> back(p, target), popupBg(target, page));
     }
 
     /** Etichetta corta per la barra del popup (deve stare in ~60 px). */

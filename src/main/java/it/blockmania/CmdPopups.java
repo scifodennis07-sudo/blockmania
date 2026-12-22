@@ -71,6 +71,7 @@ public final class CmdPopups implements Listener {
         boolean chosen;       // premuto un tasto che porta via: da qui la chiusura e' voluta (R-ESC)
         boolean fired;        // anti doppio click
         int reopens;
+        Session session;      // popup comandi: serve a numero / conferma per tornare al popup comandi
 
         @Override
         public Inventory getInventory() {
@@ -514,6 +515,292 @@ public final class CmdPopups implements Listener {
         show(p, h);
     }
 
+    // ------------------------------------------------------------------ comandi (potenziamenti, ricompense, palle, exp, coin, stamina)
+
+    private static final List<String> KNOWN = List.of("give", "remove", "set", "full", "infinite", "reset");
+    private static final List<String> SMALL = List.of("give", "remove", "set", "reset");
+    private static final List<String> VERBS = List.of("AGGIUNGI", "RIMUOVI", "SETTA", "IMPOSTA");
+
+    /** Cosa serve al popup comandi: bg gia' pronto (bgOf), barra, riga di stato ("ORA 12/20"), comandi disponibili e callback. */
+    static final class CmdSpec {
+        Bg bg;
+        String title = "";
+        String status = "";
+        List<String> cmds = List.of();
+        Consumer<String> onPick;      // dopo CONFERMA: il chiamante chiede il numero (askNumber) o la conferma (confirm): li mostrano i popup qui sotto
+        Runnable onBack;              // X / INDIETRO
+        Runnable history;             // la "i" (null = solo informazione)
+    }
+
+    /** Sessione del popup comandi: ricorda la selezione e come tornare al popup da numero / conferma. */
+    private static final class Session {
+        CmdSpec spec;
+        String sel;
+        Runnable again;
+    }
+
+    /** True se tutti i comandi stanno in uno dei due popup (AGGIUNGI RIMUOVI IMPOSTA MAXA INFINITO AZZERA); altrimenti resta il popup vecchio. */
+    static boolean supports(List<String> cmds) {
+        return cmds != null && !cmds.isEmpty() && KNOWN.containsAll(cmds);
+    }
+
+    private static String cmdName(String c) {
+        return switch (c == null ? "" : c) {
+            case "give" -> "AGGIUNGI";
+            case "remove" -> "RIMUOVI";
+            case "set" -> "IMPOSTA";
+            case "full" -> "MAXA";
+            case "infinite" -> "INFINITO";
+            case "reset" -> "AZZERA";
+            default -> "";
+        };
+    }
+
+    private static String cmdColor(String c) {
+        return switch (c) {
+            case "give" -> "&a";
+            case "remove" -> "&c";
+            case "set" -> "&9";
+            case "full" -> "&e";
+            case "infinite" -> "&d";
+            default -> "&6";
+        };
+    }
+
+    private static Session sessionOf(Player p) {
+        return p.getOpenInventory().getTopInventory().getHolder() instanceof H h ? h.session : null;
+    }
+
+    public void commands(Player p, CmdSpec spec) {
+        Session s = new Session();
+        s.spec = spec;
+        drawCommands(p, s);
+    }
+
+    private void drawCommands(Player p, Session s) {
+        CmdSpec sp = s.spec;
+        boolean small = SMALL.containsAll(sp.cmds);
+        String pop = small ? "ridotto" : "completo";
+        List<String> ids = small ? SMALL : KNOWN;
+        GuiTitle g = new GuiTitle(plugin);
+        sp.bg.draw.accept(g);
+        GnUi.glyph(g, "cp." + pop);
+        for (String id : ids) {
+            if (!sp.cmds.contains(id)) {
+                GnUi.glyph(g, "cpf." + pop + "." + id);   // tasto non disponibile qui: velato
+            }
+        }
+        if (s.sel != null) {
+            GnUi.glyph(g, "cpo." + pop + "." + s.sel);
+        }
+        title(g, pop, sp.title);
+        tinyC2(g, sp.status, 189, GnCmdLayout.row(pop, "cap1"), 118, DARK, null);
+        tinyC2(g, s.sel == null ? "SCEGLI UN COMANDO" : s.sel.equals("give") || s.sel.equals("remove") || s.sel.equals("set") ? "SCEGLI IL NUMERO"
+                : cmdName(s.sel) + ": CONFERMA", 189, GnCmdLayout.row(pop, "cap2"), 118, DARK, null);
+        H h = holder(g, sp.bg);
+        h.session = s;
+        s.again = () -> drawCommands(p, s);
+        bind(h, pop, "x", "&cindietro", "&eclicca per tornare indietro", () -> leave(h, sp.onBack));
+        bind(h, pop, "back", "&cindietro", "&eclicca per tornare indietro", () -> leave(h, sp.onBack));
+        bind(h, pop, "info", sp.history == null ? "&einformazioni" : "&bcronologia", sp.history == null ? "&7scegli un comando e premi conferma"
+                : "&eclicca per vedere la cronologia", sp.history == null ? null : () -> leave(h, sp.history));
+        for (String id : ids) {
+            if (sp.cmds.contains(id)) {
+                bind(h, pop, id, cmdColor(id) + cmdName(id).toLowerCase(Locale.ROOT), "&eclicca per scegliere", () -> {
+                    s.sel = id;
+                    drawCommands(p, s);
+                });
+            } else {
+                bind(h, pop, id, "&8" + cmdName(id).toLowerCase(Locale.ROOT), "&7non disponibile qui", () -> {
+                    GuiMsg.send(plugin, p, "&7" + cmdName(id).toLowerCase(Locale.ROOT) + " non e' disponibile qui");
+                    h.fired = false;
+                });
+            }
+        }
+        bind(h, pop, "ok", "&aconferma", s.sel == null ? "&7scegli prima un comando" : "&eclicca per confermare", () -> {
+            if (s.sel == null) {
+                GuiMsg.send(plugin, p, "&7scegli prima un comando");
+                h.fired = false;
+                return;
+            }
+            leave(h, () -> sp.onPick.accept(s.sel));
+        });
+        show(p, h);
+    }
+
+    // ---- numero: -10 / -1 / valore (clic = scrivi) / +1 / +10, aperto da askNumber quando e' aperto un popup comandi
+
+    /** askNumber di UserProfilePowers: se e' aperto un popup comandi con un comando scelto mostra il popup numero e ritorna true. */
+    boolean numberFromSession(Player p, String barText, long min, long max, LongConsumer onOk) {
+        Session s = sessionOf(p);
+        if (s == null || s.sel == null) {
+            return false;
+        }
+        long cur = -1;
+        String[] w = GnUi.safe(barText).split(" ");
+        if (w.length > 0 && w[w.length - 1].matches("\\d{1,15}(/\\d+)?")) {
+            try {
+                cur = Long.parseLong(w[w.length - 1].split("/")[0]);
+            } catch (NumberFormatException ignored) {
+                cur = -1;
+            }
+        }
+        long start = s.sel.equals("set") && cur >= 0 ? cur : 1;
+        drawNumber(p, s, barText, min, max, Math.max(min, Math.min(max, start)), onOk);
+        return true;
+    }
+
+    /** "AGGIUNGI STANDARD 12/20" -> "STANDARD ORA 12/20" (il verbo e' gia' nella barra del popup). */
+    private static String captionOf(String barText, String fallback) {
+        String t = GnUi.safe(barText).toUpperCase(Locale.ROOT);
+        String[] w = t.isEmpty() ? new String[0] : t.split(" ");
+        int from = w.length > 1 && VERBS.contains(w[0]) ? 1 : 0;
+        List<String> rest = new ArrayList<>();
+        for (int i = from; i < w.length; i++) {
+            rest.add(w[i]);
+        }
+        if (rest.isEmpty()) {
+            return fallback;
+        }
+        String last = rest.get(rest.size() - 1);
+        if (rest.size() >= 2 && last.matches("\\d+(/\\d+)?") && !rest.get(rest.size() - 2).matches("\\d+(/\\d+)?")) {
+            rest.add(rest.size() - 1, "ORA");
+        }
+        return String.join(" ", rest);
+    }
+
+    private static String rangeText(long min, long max) {
+        return max >= Integer.MAX_VALUE ? "DA " + min + " IN SU" : "DA " + min + " A " + max;
+    }
+
+    private void drawNumber(Player p, Session s, String barText, long min, long max, long value, LongConsumer onOk) {
+        String pop = "numero";
+        CmdSpec sp = s.spec;
+        GuiTitle g = new GuiTitle(plugin);
+        sp.bg.draw.accept(g);
+        GnUi.glyph(g, "cp.numero");
+        String shown = String.valueOf(value);
+        boolean big = shown.length() > 6;   // il campo e' largo 38 px: 6 cifre; oltre, il numero intero e' nella riga sotto
+        title(g, pop, cmdName(s.sel));
+        tinyC2(g, captionOf(barText, sp.title), 189, GnCmdLayout.row(pop, "cap1"), 124, DARK, null);
+        tinyC2(g, big ? "VALORE " + shown : rangeText(min, max), 189, GnCmdLayout.row(pop, "cap2"), 124, DARK, null);
+        digitsInField(g, pop, "num", big ? shown.substring(0, 6) : shown, "num");
+        H h = holder(g, sp.bg);
+        h.session = s;
+        Runnable back = () -> s.again.run();
+        Consumer<Long> redraw = v -> drawNumber(p, s, barText, min, max, v, onOk);
+        bind(h, pop, "x", "&cindietro", "&eclicca per tornare ai comandi", back);
+        bind(h, pop, "back", "&cindietro", "&eclicca per tornare ai comandi", back);
+        bind(h, pop, "info", "&einformazioni", List.of("&7valori: &f" + rangeText(min, max).toLowerCase(Locale.ROOT), "&7clicca il numero per scriverlo"), null);
+        bind(h, pop, "m10", "&c-10", null, () -> redraw.accept(Math.max(min, value - 10)));
+        bind(h, pop, "m1", "&c-1", null, () -> redraw.accept(Math.max(min, value - 1)));
+        bind(h, pop, "p1", "&a+1", null, () -> redraw.accept(Math.min(max, value + 1)));
+        bind(h, pop, "p10", "&a+10", null, () -> redraw.accept(Math.min(max, value + 10)));
+        bind(h, pop, "num", "&f" + shown, List.of("&7" + rangeText(min, max).toLowerCase(Locale.ROOT), "", "&eclicca per scrivere il numero"), () -> {
+            drawWrite(p, sp.bg, min, max, shown, v -> redraw.accept(v), () -> redraw.accept(value));
+        });
+        bind(h, pop, "ok", "&aconferma", "&eclicca per confermare", () -> leave(h, () -> onOk.accept(value)));
+        h.session = s;
+        show(p, h);
+    }
+
+    // ---- scrivi numero: cifre 0-9, CANCELLA (ultima cifra), AZZERA (svuota), riga MASSIMO N
+
+    /** Mini-popup per scrivere il numero a cifre; onDone riceve il valore (portato dentro min..max), onBack torna senza cambiare. */
+    void drawWrite(Player p, Bg bg, long min, long max, String text, LongConsumer onDone, Runnable onBack) {
+        String pop = "scrivi";
+        int maxLen = Math.min(10, String.valueOf(max).length());
+        String t = text.length() > maxLen ? text.substring(0, maxLen) : text;
+        GuiTitle g = new GuiTitle(plugin);
+        bg.draw.accept(g);
+        GnUi.glyph(g, "cp.scrivi");
+        int[] f = GnCmdLayout.rect(pop, "num");
+        int x0 = f[0] + (f[2] - (6 * t.length() + 3)) / 2;
+        GnUi.glyph(g, "cpm.cursore", x0 + 6 * t.length() + 2);
+        title(g, pop, "SCRIVI");
+        tinyC2(g, "MASSIMO " + max, 189, GnCmdLayout.row(pop, "cap"), 124, DARK, null);
+        if (!t.isEmpty()) {
+            digitsAt(g, t, x0, GnCmdLayout.row(pop, "num"), WHITE, "&#1c202e");
+        }
+        H h = holder(g, bg);
+        Runnable back = () -> onBack.run();
+        bind(h, pop, "x", "&cindietro", "&eclicca per tornare senza cambiare", () -> leave(h, back));
+        bind(h, pop, "back", "&cindietro", "&eclicca per tornare senza cambiare", () -> leave(h, back));
+        bind(h, pop, "info", "&einformazioni", List.of("&7scrivi il numero con le cifre", "&7massimo: &f" + max), null);
+        for (char d = '0'; d <= '9'; d++) {
+            final char digit = d;
+            bind(h, pop, "k" + d, "&f" + d, null, () -> {
+                String next = t.equals("0") ? String.valueOf(digit) : t + digit;
+                drawWrite(p, bg, min, max, next.length() > maxLen ? t : next, onDone, onBack);
+            });
+        }
+        bind(h, pop, "del", "&ccancella", "&eclicca per togliere l'ultima cifra", () -> drawWrite(p, bg, min, max, t.isEmpty() ? "" : t.substring(0, t.length() - 1), onDone, onBack));
+        bind(h, pop, "clr", "&6azzera", "&eclicca per svuotare il campo", () -> drawWrite(p, bg, min, max, "", onDone, onBack));
+        bind(h, pop, "ok", "&aconferma", "&eclicca per confermare", () -> {
+            if (t.isEmpty()) {
+                GuiMsg.send(plugin, p, "&7scrivi un numero");
+                h.fired = false;
+                return;
+            }
+            long v;
+            try {
+                v = Long.parseLong(t);
+            } catch (NumberFormatException ex) {
+                v = max;
+            }
+            final long value = Math.max(min, Math.min(max, v));
+            if (value != v) {
+                GuiMsg.send(plugin, p, "&7numero portato a " + value + " (da " + min + " a " + max + ")");
+            }
+            leave(h, () -> onDone.accept(value));
+        });
+        show(p, h);
+    }
+
+    // ---- conferma (MAXA / INFINITO / AZZERA): INDIETRO rosso + CONFERMA verde
+
+    /** confirm di UserProfilePowers: se e' aperto un popup comandi con un comando scelto mostra il popup conferma e ritorna true. */
+    boolean confirmFromSession(Player p, String text, Runnable onYes) {
+        Session s = sessionOf(p);
+        if (s == null || s.sel == null) {
+            return false;
+        }
+        String pop = "conferma";
+        CmdSpec sp = s.spec;
+        GuiTitle g = new GuiTitle(plugin);
+        sp.bg.draw.accept(g);
+        GnUi.glyph(g, "cp.conferma");
+        title(g, pop, cmdName(s.sel));
+        List<String> lines = new ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        for (String w : GnUi.safe(text).toUpperCase(Locale.ROOT).split(" ")) {
+            if (w.isEmpty()) {
+                continue;
+            }
+            String next = cur.length() == 0 ? w : cur + " " + w;
+            if (GnUi.tinyAdvance(next) > 118 && cur.length() > 0 && lines.size() < 1) {
+                lines.add(cur.toString());
+                cur = new StringBuilder(w);
+            } else {
+                cur = new StringBuilder(next);
+            }
+        }
+        lines.add(cur.toString());
+        tinyC2(g, lines.get(0), 189, GnCmdLayout.row(pop, "l1"), 124, DARK, null);
+        if (lines.size() > 1) {
+            tinyC2(g, lines.get(1), 189, GnCmdLayout.row(pop, "l2"), 124, DARK, null);
+        }
+        H h = holder(g, sp.bg);
+        h.session = s;
+        Runnable back = () -> s.again.run();
+        bind(h, pop, "x", "&cindietro", "&eclicca per tornare ai comandi", back);
+        bind(h, pop, "back", "&cindietro", "&eclicca per tornare ai comandi", back);
+        bind(h, pop, "info", "&einformazioni", "&7" + GnUi.safe(text).toLowerCase(Locale.ROOT), null);
+        bind(h, pop, "ok", "&aconferma", "&eclicca per confermare", () -> leave(h, onYes));
+        show(p, h);
+        return true;
+    }
+
     // ------------------------------------------------------------------ eventi
 
     @EventHandler
@@ -574,6 +861,62 @@ public final class CmdPopups implements Listener {
         }
     }
 
+    // ------------------------------------------------------------------ P3: quantita' degli oggetti staff (/bm items, tasto destro)
+
+    /** Cosa serve al popup quantita': sfondo (GUI oggetti velata), nome, oggetto per variante (1..variants; variants 0 = nessuna freccia), cosa fare. */
+    static final class QtySpec {
+        Bg bg;
+        String name = "";
+        int variants;                              // 0 = oggetto senza varianti, 10 = note block
+        java.util.function.IntFunction<ItemStack> item;
+        java.util.function.BiConsumer<ItemStack, Integer> onTake;
+        Runnable onBack;
+        int max = 64;
+    }
+
+    public void qty(Player p, QtySpec q) {
+        drawQty(p, q, 1, 1);
+    }
+
+    private void drawQty(Player p, QtySpec q, int qty, int var) {
+        boolean vr = q.variants > 0;
+        String pop = vr ? "qtyvar" : "qty";
+        GuiTitle g = new GuiTitle(plugin);
+        q.bg.draw.accept(g);
+        GnUi.glyph(g, "cp." + pop);
+        title(g, pop, "QUANTITA");
+        tinyC2(g, q.name, 189, GnCmdLayout.row(pop, "nome"), 124, DARK, null);
+        if (vr) {
+            tinyC2(g, var + "/" + q.variants, 189, GnCmdLayout.row(pop, "sub"), 40, DARK, null);
+        }
+        digitsInField(g, pop, "num", String.valueOf(qty), "num");
+        H h = holder(g, q.bg);
+        Runnable back = () -> leave(h, q.onBack);
+        bind(h, pop, "x", "&cindietro", "&eclicca per tornare agli oggetti", back);
+        bind(h, pop, "back", "&cindietro", "&eclicca per tornare agli oggetti", back);
+        bind(h, pop, "info", "&einformazioni", List.of("&7scegli quanti ne vuoi (1-" + q.max + ")", "&7poi premi prendi"), null);
+        bind(h, pop, "m10", "&c-10", null, () -> drawQty(p, q, Math.max(1, qty - 10), var));
+        bind(h, pop, "m1", "&c-1", null, () -> drawQty(p, q, Math.max(1, qty - 1), var));
+        bind(h, pop, "p1", "&a+1", null, () -> drawQty(p, q, Math.min(q.max, qty + 1), var));
+        bind(h, pop, "p10", "&a+10", null, () -> drawQty(p, q, Math.min(q.max, qty + 10), var));
+        bind(h, pop, "num", "&f" + qty, List.of("&7da 1 a " + q.max, "", "&eclicca per scrivere il numero"),
+                () -> drawWrite(p, q.bg, 1, q.max, String.valueOf(qty), v -> drawQty(p, q, (int) v, var), () -> drawQty(p, q, qty, var)));
+        if (vr) {
+            bind(h, pop, "la", "&7variante precedente", "&e" + var + "/" + q.variants, () -> drawQty(p, q, qty, var <= 1 ? q.variants : var - 1));
+            bind(h, pop, "ra", "&7variante successiva", "&e" + var + "/" + q.variants, () -> drawQty(p, q, qty, var >= q.variants ? 1 : var + 1));
+        }
+        ItemStack shown = q.item.apply(var).clone();
+        shown.setAmount(1);
+        for (int s : GnCmdLayout.slots(pop, "item")) {
+            h.inv.setItem(s, shown);
+        }
+        bind(h, pop, "ok", "&aprendi", "&eclicca per prenderne &f" + qty, () -> leave(h, () -> {
+            ItemStack give = q.item.apply(var).clone();
+            q.onTake.accept(give, qty);
+        }));
+        show(p, h);
+    }
+
     // ------------------------------------------------------------------ prova (/bm guitest <nome>)
 
     /** Apre un popup con dati finti sopra il profilo di chi lo chiama: serve a verificare grafica e posizioni nel client vero. */
@@ -603,7 +946,27 @@ public final class CmdPopups implements Listener {
                 }
                 ruleList(p, bg, "BAN", rules, r -> GuiMsg.send(plugin, p, "&7test: regola " + r.code()), () -> p.closeInventory());
             }
-            default -> GuiMsg.send(plugin, p, "&7popup di prova: ban mute warn regole");
+            case "comandi", "ridotto" -> {
+                CmdSpec sp = new CmdSpec();
+                sp.bg = bgOf(bg);
+                sp.title = "STANDARD";
+                sp.status = "ORA 12/20";
+                sp.cmds = name.equals("ridotto") ? SMALL : KNOWN;
+                UserProfilePowers ui = plugin.getProfileUi();
+                sp.onBack = () -> p.closeInventory();
+                sp.onPick = cmd -> Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (cmd.equals("give") || cmd.equals("remove") || cmd.equals("set")) {
+                        ui.askNumber(p, "test", cmdName(cmd) + " STANDARD 12/20", 1, 20,
+                                v -> GuiMsg.send(plugin, p, "&7test: " + cmd + " " + v), () -> { });
+                    } else {
+                        ui.confirm(p, (cmd.equals("full") ? "Portare al massimo" : cmd.equals("infinite") ? "Rendere infinito" : "Azzerare")
+                                + " standard di " + p.getName() + "?", null, () -> GuiMsg.send(plugin, p, "&7test: " + cmd), () -> { });
+                    }
+                });
+                commands(p, sp);
+            }
+            case "qty", "qtyvar" -> plugin.getItemsGui().testQty(p, name.equals("qtyvar"));
+            default -> GuiMsg.send(plugin, p, "&7popup di prova: ban mute warn regole comandi ridotto qty qtyvar");
         }
     }
 }
