@@ -26,7 +26,7 @@ import java.util.UUID;
  * Miniere nel profilo staff: stessa GUI di /mines (MinesGui) ma sul giocatore TARGET e con lo sfondo
  * "staff" (tasto reset blu al posto dell'info). Click su miniera posseduta = lo staffer ci va,
  * click su grigia = la da' (solo la prossima), Q = la toglie (solo l'ultima, con conferma),
- * Q sul reset = toglie tutte (con conferma). Funziona anche col player OFFLINE (R-OFF): dati salvati e modifiche in
+ * reset = toglie tutte (click, poi conferma). Funziona anche col player OFFLINE (R-OFF): dati salvati e modifiche in
  * coda fino al login (OfflinePdc). La conferma si chiude solo con i suoi pulsanti (ESC la riapre).
  *
  * Sfondi staff / conferma: lista per numero di collegamenti verdi (0..5) configurabile
@@ -264,7 +264,7 @@ public final class UserProfileMines implements Listener {
             put(inv, holder, slot, invisible(c.getString(GUI + "next.name", "&7pagina successiva"),
                     c.getStringList(GUI + "next.lore"), general), "next");
         }
-        // il tasto "info" dell'originale qui e' il RESET (azzera tutte le miniere): azzerare = eliminare, solo con Q
+        // il tasto "info" dell'originale qui e' il RESET (azzera tutte le miniere): azzerare = eliminare, click e poi conferma
         List<String> resetLore = new ArrayList<>(List.of("&7azzera: &ftutte le miniere", "&7di: &f" + nameOf(target)));
         if (Bukkit.getPlayer(target) == null) {
             resetLore.add("&7modifica: &fal prossimo accesso");

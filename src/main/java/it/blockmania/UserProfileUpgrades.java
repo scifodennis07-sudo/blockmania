@@ -277,7 +277,7 @@ public final class UserProfileUpgrades implements Listener {
             resetLore.add("&7modifica: &fal prossimo accesso");
         }
         resetLore.add("");
-        resetLore.add("&cQ per azzerare");
+        resetLore.add("&eclicca per azzerare (poi conferma)");
         for (int slot : um.slotList(GUI + "slots.info")) {
             put(inv, h, slot, um.invisible("&creset potenziamenti", resetLore, general, false), "reset");
         }
