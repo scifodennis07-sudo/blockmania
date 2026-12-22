@@ -94,6 +94,8 @@ public final class Rewards implements Listener {
     private final Set<UUID> rolling = new HashSet<>();
     private final Random random = new Random();
     private final NamespacedKey chequeKey;
+    /** Valore fisso (coin / blockcoin) dell'assegno: se presente non si tira a sorte (1.98.3). */
+    private final NamespacedKey chequeValueKey;
     private BukkitTask task;
     /** Immagini alternative (vista staff): chiave -> glifo. Vuota = quelle normali. Usata solo da staffView (thread principale). */
     private Map<String, String> imageOverride = Map.of();
@@ -106,6 +108,7 @@ public final class Rewards implements Listener {
     public Rewards(BlockMania plugin) {
         this.plugin = plugin;
         this.chequeKey = new NamespacedKey(plugin, "cheque");
+        this.chequeValueKey = new NamespacedKey(plugin, "chequevalue");
         OfflinePdc.get(plugin);   // coda delle modifiche ai player offline (profili), applicata al login
     }
 
@@ -1973,6 +1976,11 @@ public final class Rewards implements Listener {
 
     /** Un assegno (bastoncino col suo modello). kind: standardball, doubleball, ghostball, explosionball, coin, blockcoin, power. */
     public ItemStack cheque(String kind, int amount) {
+        return cheque(kind, amount, 0);
+    }
+
+    /** Come cheque(kind, amount) ma per coin / blockcoin con valore FISSO (value > 0): all'uso paga esattamente quel valore. */
+    public ItemStack cheque(String kind, int amount, int value) {
         kind = kind.toLowerCase(Locale.ROOT);
         boolean known = false;
         for (String k : CHEQUES) {
@@ -1992,6 +2000,11 @@ public final class Rewards implements Listener {
         }
         meta.lore(lore);
         meta.getPersistentDataContainer().set(chequeKey, PersistentDataType.STRING, kind);
+        if (value > 0 && (kind.equals("coin") || kind.equals("blockcoin"))) {
+            meta.getPersistentDataContainer().set(chequeValueKey, PersistentDataType.INTEGER, value);
+            lore.add(1 < lore.size() ? 1 : lore.size(), plugin.text("&7valore: &f" + value + " " + kind));
+            meta.lore(lore);
+        }
         LoreWrap.fix(meta);   // lore a capo, tasti -> icone
         stack.setItemMeta(meta);
         return stack;
@@ -2032,7 +2045,8 @@ public final class Rewards implements Listener {
             case "coin", "blockcoin" -> {
                 int min = Math.max(1, c.getInt("cheques." + kind + ".min", 100));
                 int max = Math.max(min, c.getInt("cheques." + kind + ".max", 500));
-                int value = min + random.nextInt(max - min + 1);
+                int fixed = item.getItemMeta().getPersistentDataContainer().getOrDefault(chequeValueKey, PersistentDataType.INTEGER, 0);
+                int value = fixed > 0 ? fixed : min + random.nextInt(max - min + 1);
                 consume(player, item);
                 reward(player.getUniqueId(), kind, value); // il premio arriva subito: l'effetto e' solo scena
                 roll(player, kind, value);

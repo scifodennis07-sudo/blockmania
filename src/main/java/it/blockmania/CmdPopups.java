@@ -39,8 +39,8 @@ import java.util.function.Supplier;
 public final class CmdPopups implements Listener {
 
     // ------------------------------------------------------------------ colori / costanti
-    private static final String WHITE = "&f";
-    private static final String DARK = "&#535353";
+    static final String WHITE = "&f";
+    static final String DARK = "&#535353";
     private static final String SH_TITLE = "&#444444";
     /** Colore del gruppo di regole (blu, rosso, arancione, verde, viola) e ombra del testo = bordo scuro del colore. */
     private static final String[] GRP = {"blu", "rosso", "arancione", "verde", "viola"};
@@ -67,7 +67,7 @@ public final class CmdPopups implements Listener {
 
     // ------------------------------------------------------------------ tipi
 
-    private static final class H implements InventoryHolder {
+    static final class H implements InventoryHolder {
         Inventory inv;
         final Map<Integer, Runnable> actions = new HashMap<>();
         boolean chosen;       // premuto un tasto che porta via: da qui la chiusura e' voluta (R-ESC)
@@ -136,7 +136,7 @@ public final class CmdPopups implements Listener {
     }
 
     /** Come L.draw_text_c: centrato su cx2/2 (si passa il doppio: 189 = 94,5); accorciato lettera per lettera oltre max px. */
-    private void tinyC2(GuiTitle g, String raw, int cx2, int y, int max, String color, String shadow) {
+    void tinyC2(GuiTitle g, String raw, int cx2, int y, int max, String color, String shadow) {
         String t = GnUi.safe(raw).toUpperCase(Locale.ROOT);
         while (GnUi.tinyAdvance(t) > max && t.length() > 1) {
             t = t.substring(0, t.length() - 1).trim();
@@ -197,7 +197,7 @@ public final class CmdPopups implements Listener {
     }
 
     /** Lega agli slot del tasto un item invisibile (tooltip) e l'azione; lore = String (una riga), List o null; action null = solo informazione. */
-    private void bind(H h, String popup, String id, String name, Object lore, Runnable action) {
+    void bind(H h, String popup, String id, String name, Object lore, Runnable action) {
         List<String> lines = new ArrayList<>();
         if (lore instanceof String one) {
             lines.add(one);
@@ -215,7 +215,7 @@ public final class CmdPopups implements Listener {
     }
 
     /** Apre l'inventario sostituendo quello attuale senza far scattare R-ESC. */
-    private void show(Player p, H h) {
+    void show(Player p, H h) {
         UUID id = p.getUniqueId();
         switching.add(id);
         try {
@@ -225,7 +225,7 @@ public final class CmdPopups implements Listener {
         }
     }
 
-    private H holder(GuiTitle g, Bg bg) {
+    H holder(GuiTitle g, Bg bg) {
         H h = new H();
         if (bg.finish != null) {
             bg.finish.accept(g);
@@ -235,11 +235,11 @@ public final class CmdPopups implements Listener {
     }
 
     /** Intestazione comune: titolo nella barra (bianco con ombra) a cx2 = 189. */
-    private void title(GuiTitle g, String popup, String text) {
+    void title(GuiTitle g, String popup, String text) {
         tinyC2(g, text, 189, GnCmdLayout.row(popup, "title"), 62, WHITE, SH_TITLE);
     }
 
-    private void leave(H h, Runnable r) {
+    void leave(H h, Runnable r) {
         h.chosen = true;
         if (r != null) {
             r.run();

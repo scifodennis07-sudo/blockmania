@@ -1,0 +1,632 @@
+package it.blockmania;
+
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.Particle;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+
+/**
+ * CHIAVI, BUONI e ASSEGNI del profilo (pagina 2): ITEM veri che il player usa col tasto destro, piu' il "conto" di quanti ne possiede
+ * (chiavi.yml: players.&lt;uuid&gt;.{chiavi,buoni,assegni}.&lt;tipo&gt; = quantita', anche per i player offline).
+ * <ul>
+ * <li>Lo staff li AGGIUNGE al conto: /adminmania items conto &lt;chiave|buono|assegno&gt; &lt;tipo&gt; [n] [nick] (n negativo = toglie).</li>
+ * <li>Il conto si trasforma in ITEM: popup del profilo (DAI) o /chiavi, /buoni, /assegni ritira &lt;tipo&gt; [n].
+ * Consegna: inventario, se pieno DEPOSITO (VaultManager), se manca anche li' a terra; player offline: solo deposito.</li>
+ * <li>CHIAVE: tasto destro = si consuma, premio PLACEHOLDER da config (chiavi.&lt;tipo&gt;.premio: coin, blockcoin, vip-giorni, comandi).</li>
+ * <li>BUONO: ogni item ha un ID univoco (PDC) registrato in chiavi.yml (buoni-emessi); si incassa una sola volta (il registro segna "usato"):
+ * una copia dell'item (duplicazione) viene ritirata senza premio.</li>
+ * <li>ASSEGNO: i 7 assegni delle ricompense (Rewards); qui in piu' il valore fisso per coin / blockcoin.</li>
+ * </ul>
+ * Tutto sul thread principale.
+ */
+public final class ChiaviBuoni implements Listener, CommandExecutor, TabCompleter {
+
+    public static final String CHIAVI = "chiavi";
+    public static final String BUONI = "buoni";
+    public static final String ASSEGNI = "assegni";
+    public static final List<String> KEY_TYPES = List.of("comune", "rara", "epica", "mitica");
+    /** Celle del popup buoni (il popup e' disegnato per 5). */
+    public static final int BUONI_MAX = 5;
+    /** Pezzi massimi che un solo clic / comando trasforma in item. */
+    public static final int MAX_PER_CLICK = 256;
+    private static final long DAY_MS = 86_400_000L;
+
+    private final BlockMania plugin;
+    private final File file;
+    private YamlConfiguration yml;
+    private boolean dirty;
+    private BukkitTask task;
+    private final NamespacedKey keyTipo;
+    private final NamespacedKey vouchId;
+    private final NamespacedKey vouchTipo;
+
+    public ChiaviBuoni(BlockMania plugin) {
+        this.plugin = plugin;
+        this.file = new File(plugin.getDataFolder(), "chiavi.yml");
+        this.keyTipo = new NamespacedKey(plugin, "chiave");
+        this.vouchId = new NamespacedKey(plugin, "buono_id");
+        this.vouchTipo = new NamespacedKey(plugin, "buono_tipo");
+    }
+
+    public void start() {
+        yml = YamlConfiguration.loadConfiguration(file);
+        task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (dirty) {
+                dirty = false;
+                String data = yml.saveToString();
+                Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> write(data));
+            }
+        }, 200L, 200L);
+    }
+
+    public void stop() {
+        if (task != null) {
+            task.cancel();
+        }
+        if (yml != null) {
+            write(yml.saveToString());
+        }
+    }
+
+    private synchronized void write(String data) {
+        try {
+            plugin.getDataFolder().mkdirs();
+            java.nio.file.Files.writeString(file.toPath(), data);
+        } catch (IOException e) {
+            plugin.getLogger().warning("chiavi.yml: " + e.getMessage());
+        }
+    }
+
+    private FileConfiguration cfg() {
+        return plugin.getConfig();
+    }
+
+    // ------------------------------------------------------------------ conto (quantita' possedute)
+
+    /** Tipi di una categoria, nell'ordine dei popup. */
+    public List<String> types(String cat) {
+        switch (cat) {
+            case CHIAVI:
+                return KEY_TYPES;
+            case ASSEGNI:
+                return plugin.getRewards().chequeTypes();
+            default:
+                ConfigurationSection s = cfg().getConfigurationSection("buoni.tipi");
+                List<String> out = new ArrayList<>();
+                if (s != null) {
+                    for (String k : s.getKeys(false)) {
+                        if (out.size() < BUONI_MAX) {
+                            out.add(k.toLowerCase(Locale.ROOT));
+                        }
+                    }
+                }
+                return out;
+        }
+    }
+
+    private String path(UUID id, String cat, String type) {
+        return "players." + id + "." + cat + "." + type;
+    }
+
+    public int count(UUID id, String cat, String type) {
+        return Math.max(0, yml.getInt(path(id, cat, type), 0));
+    }
+
+    public int total(UUID id, String cat) {
+        int sum = 0;
+        for (String t : types(cat)) {
+            sum += count(id, cat, t);
+        }
+        return sum;
+    }
+
+    /** Somma delta (anche negativo, mai sotto zero) e torna il nuovo valore. */
+    public int add(UUID id, String cat, String type, int delta) {
+        int now = (int) Math.max(0L, Math.min(Integer.MAX_VALUE, (long) count(id, cat, type) + delta));
+        yml.set(path(id, cat, type), now == 0 ? null : now);
+        dirty = true;
+        return now;
+    }
+
+    /** Nome da mostrare nei testi tiny dei popup (solo lettere e cifre). */
+    public String label(String cat, String type) {
+        String def = type.toUpperCase(Locale.ROOT);
+        String raw = switch (cat) {
+            case CHIAVI -> cfg().getString("chiavi." + type + ".label", def);
+            case BUONI -> cfg().getString("buoni.tipi." + type + ".label", def);
+            default -> cfg().getString("cheques." + type + ".label", def);
+        };
+        return raw;
+    }
+
+    public static String catName(String cat) {
+        return switch (cat) {
+            case CHIAVI -> "chiavi";
+            case BUONI -> "buoni";
+            default -> "assegni";
+        };
+    }
+
+    /** chiave/chiavi/key -> chiavi ... ; null se non e' una categoria. */
+    public static String parseCat(String word) {
+        String w = word == null ? "" : word.toLowerCase(Locale.ROOT);
+        if (w.startsWith("chiav") || w.equals("key") || w.equals("keys")) {
+            return CHIAVI;
+        }
+        if (w.startsWith("buon") || w.startsWith("voucher")) {
+            return BUONI;
+        }
+        if (w.startsWith("asseg") || w.startsWith("cheque")) {
+            return ASSEGNI;
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ item
+
+    private int keyCmd(String tipo) {
+        return cfg().getInt("chiavi." + tipo + ".cmd", 6100 + Math.max(0, KEY_TYPES.indexOf(tipo)));
+    }
+
+    public ItemStack keyItem(String tipo, int amount) {
+        if (!KEY_TYPES.contains(tipo)) {
+            return null;
+        }
+        var c = cfg();
+        ItemStack it = new ItemStack(Material.STICK, Math.max(1, Math.min(64, amount)));
+        ItemMeta m = it.getItemMeta();
+        m.setCustomModelData(keyCmd(tipo));
+        m.displayName(plugin.text(c.getString("chiavi." + tipo + ".name", "&f&lchiave " + tipo)));
+        List<net.kyori.adventure.text.Component> lore = new ArrayList<>();
+        for (String line : c.getStringList("chiavi." + tipo + ".lore")) {
+            lore.add(plugin.text(line));
+        }
+        m.lore(lore);
+        m.getPersistentDataContainer().set(keyTipo, PersistentDataType.STRING, tipo);
+        LoreWrap.fix(m);
+        it.setItemMeta(m);
+        return it;
+    }
+
+    /** Descrizione del valore di un premio (coin, blockcoin, VIP, comandi). */
+    public String describe(ConfigurationSection s) {
+        if (s == null) {
+            return "-";
+        }
+        String custom = s.getString("valore", "");
+        if (!custom.isBlank()) {
+            return custom;
+        }
+        List<String> parts = new ArrayList<>();
+        if (s.getInt("coin", 0) > 0) {
+            parts.add(s.getInt("coin") + " coin");
+        }
+        if (s.getInt("blockcoin", 0) > 0) {
+            parts.add(s.getInt("blockcoin") + " blockcoin");
+        }
+        if (s.getInt("vip-giorni", 0) > 0) {
+            parts.add("VIP " + s.getInt("vip-giorni") + " giorni");
+        }
+        if (!s.getStringList("comandi").isEmpty() && parts.isEmpty()) {
+            parts.add("bonus");
+        }
+        return parts.isEmpty() ? "-" : String.join(" + ", parts);
+    }
+
+    /** Buono: id null = anteprima (popup), senza ID e non incassabile. */
+    public ItemStack voucherItem(String tipo, String id) {
+        ConfigurationSection t = cfg().getConfigurationSection("buoni.tipi." + tipo);
+        if (t == null) {
+            return null;
+        }
+        boolean vip = t.getInt("premio.vip-giorni", 0) > 0;
+        ItemStack it = new ItemStack(Material.STICK);
+        ItemMeta m = it.getItemMeta();
+        m.setCustomModelData(t.getInt("cmd", vip ? 6111 : 6110));
+        m.displayName(plugin.text(t.getString("name", "&d&lbuono " + tipo)));
+        List<net.kyori.adventure.text.Component> lore = new ArrayList<>();
+        lore.add(plugin.text(" "));
+        lore.add(plugin.text("&7valore: &f" + describe(t.getConfigurationSection("premio"))));
+        for (String line : t.getStringList("lore")) {
+            lore.add(plugin.text(line));
+        }
+        if (id != null) {
+            lore.add(plugin.text("&8ID: " + id));
+        }
+        m.lore(lore);
+        if (id != null) {
+            m.getPersistentDataContainer().set(vouchId, PersistentDataType.STRING, id);
+            m.getPersistentDataContainer().set(vouchTipo, PersistentDataType.STRING, tipo);
+        }
+        LoreWrap.fix(m);
+        it.setItemMeta(m);
+        return it;
+    }
+
+    /** Valore fisso (coin) degli assegni coin / blockcoin presi dal conto; 0 = a sorte come prima. */
+    public ItemStack chequeItem(String kind, int amount) {
+        int value = cfg().getInt("cheques." + kind + ".valore", 0);
+        return plugin.getRewards().cheque(kind, amount, value);
+    }
+
+    /** Item di anteprima per le celle del popup. */
+    public ItemStack preview(String cat, String type) {
+        return switch (cat) {
+            case CHIAVI -> keyItem(type, 1);
+            case BUONI -> voucherItem(type, null);
+            default -> chequeItem(type, 1);
+        };
+    }
+
+    private String newVoucherId(UUID owner, String tipo) {
+        String id;
+        do {
+            id = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        } while (yml.contains("buoni-emessi." + id));
+        String b = "buoni-emessi." + id;
+        yml.set(b + ".tipo", tipo);
+        yml.set(b + ".owner", owner.toString());
+        yml.set(b + ".creato", System.currentTimeMillis());
+        yml.set(b + ".usato", false);
+        dirty = true;
+        return id;
+    }
+
+    // ------------------------------------------------------------------ conto -> item
+
+    /** Esito di withdraw: pezzi consegnati e se (almeno uno) e' finito nel deposito. */
+    public record Out(int done, boolean vault) { }
+
+    /**
+     * Toglie dal conto fino a n pezzi e li consegna come ITEM al player: online inventario -> deposito -> a terra, offline solo deposito
+     * (se manca spazio si ferma e il resto resta nel conto).
+     */
+    public Out withdraw(UUID target, String cat, String type, int n) {
+        int want = Math.min(Math.min(n, count(target, cat, type)), MAX_PER_CLICK);
+        if (want <= 0) {
+            return new Out(0, false);
+        }
+        Player online = Bukkit.getPlayer(target);
+        int done = 0;
+        boolean vault = false;
+        if (cat.equals(BUONI)) {
+            for (int i = 0; i < want; i++) {
+                String id = newVoucherId(target, type);
+                ItemStack it = voucherItem(type, id);
+                int r = deliver(target, online, it);
+                if (r < 0) {
+                    yml.set("buoni-emessi." + id, null);   // non consegnato: l'ID non esiste
+                    break;
+                }
+                vault |= r == 1;
+                done++;
+            }
+        } else {
+            int left = want;
+            while (left > 0) {
+                int chunk = Math.min(64, left);
+                ItemStack it = cat.equals(CHIAVI) ? keyItem(type, chunk) : chequeItem(type, chunk);
+                if (it == null) {
+                    break;
+                }
+                int r = deliver(target, online, it);
+                if (r < 0) {
+                    break;
+                }
+                vault |= r == 1;
+                done += chunk;
+                left -= chunk;
+            }
+        }
+        if (done > 0) {
+            add(target, cat, type, -done);
+        }
+        return new Out(done, vault);
+    }
+
+    /** 0 = inventario (o a terra), 1 = deposito, -1 = non consegnato (offline senza spazio nel deposito). */
+    private int deliver(UUID target, Player online, ItemStack it) {
+        if (it == null) {
+            return -1;
+        }
+        if (online != null) {
+            return plugin.getVault().giveOrDeposit(online, it) ? 1 : 0;
+        }
+        return plugin.getVault().deposit(target, it) ? 1 : -1;
+    }
+
+    // ------------------------------------------------------------------ premi
+
+    /** Applica un premio (coin, blockcoin, vip-giorni, comandi della console con %player%). Torna la descrizione. */
+    public String applyPrize(Player p, ConfigurationSection s) {
+        if (s == null) {
+            return "-";
+        }
+        AmmoManager a = plugin.getAmmo();
+        int coin = s.getInt("coin", 0);
+        int blockcoin = s.getInt("blockcoin", 0);
+        if (coin > 0) {
+            a.setCoin(p, a.getCoin(p) + coin);
+        }
+        if (blockcoin > 0) {
+            a.setBlockCoin(p, a.getBlockCoin(p) + blockcoin);
+        }
+        if (coin > 0 || blockcoin > 0) {
+            a.refreshMain(p);
+        }
+        int days = s.getInt("vip-giorni", 0);
+        if (days > 0) {
+            SpecialRanks sr = SpecialRanks.of(plugin);
+            UUID id = p.getUniqueId();
+            boolean isVip = sr.vipOf(id) != null;
+            long exp = sr.vipExpiry(id);
+            if (!(isVip && exp == 0L)) {   // VIP per sempre: niente da estendere
+                long base = isVip ? Math.max(System.currentTimeMillis(), exp) : System.currentTimeMillis();
+                sr.setVip(id, SpecialRanks.VIP, base + days * DAY_MS);
+            }
+        }
+        for (String cmd : s.getStringList("comandi")) {
+            if (!cmd.isBlank()) {
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd.replace("%player%", p.getName()));
+            }
+        }
+        return describe(s);
+    }
+
+    private void consume(Player p, ItemStack item) {
+        if (item.getAmount() <= 1) {
+            p.getInventory().setItemInMainHand(null);
+        } else {
+            item.setAmount(item.getAmount() - 1);
+        }
+    }
+
+    private void effect(Player p, String path) {
+        plugin.playConfiguredSound(p.getLocation(), path);
+        String name = cfg().getString(path + ".particella", "");
+        if (name != null && !name.isBlank()) {
+            try {
+                p.getWorld().spawnParticle(Particle.valueOf(name.toUpperCase(Locale.ROOT)), p.getLocation().add(0, 1.2, 0),
+                        Math.max(1, cfg().getInt(path + ".quantita", 20)), 0.4, 0.5, 0.4, 0.05);
+            } catch (IllegalArgumentException ignored) {
+                // nome di particella non valido nel config: solo suono e messaggio
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ uso col tasto destro
+
+    @EventHandler
+    public void onUse(PlayerInteractEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND) {
+            return;
+        }
+        if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) {
+            return;
+        }
+        Player p = event.getPlayer();
+        ItemStack item = p.getInventory().getItemInMainHand();
+        if (item.getType() != Material.STICK || !item.hasItemMeta()) {
+            return;
+        }
+        var pdc = item.getItemMeta().getPersistentDataContainer();
+        String key = pdc.get(keyTipo, PersistentDataType.STRING);
+        if (key != null) {
+            event.setCancelled(true);
+            openKey(p, item, key);
+            return;
+        }
+        String vid = pdc.get(vouchId, PersistentDataType.STRING);
+        if (vid != null) {
+            event.setCancelled(true);
+            redeem(p, item, vid, pdc.get(vouchTipo, PersistentDataType.STRING));
+        }
+    }
+
+    private void openKey(Player p, ItemStack item, String tipo) {
+        ConfigurationSection prize = cfg().getConfigurationSection("chiavi." + tipo + ".premio");
+        if (!KEY_TYPES.contains(tipo) || prize == null) {
+            GuiMsg.sendTiny(plugin, p, "&cquesta chiave non e' valida");
+            return;
+        }
+        consume(p, item);
+        String what = applyPrize(p, prize);
+        effect(p, "chiavi.effetto");
+        effect(p, "chiavi." + tipo + ".effetto");
+        GuiMsg.sendTiny(plugin, p, prize.getString("messaggio", "&7hai aperto una chiave &f" + tipo + "&7: &6%valore%")
+                .replace("%valore%", what).replace("%player%", p.getName()));
+    }
+
+    private void redeem(Player p, ItemStack item, String id, String tipo) {
+        String b = "buoni-emessi." + id;
+        ConfigurationSection prize = tipo == null ? null : cfg().getConfigurationSection("buoni.tipi." + tipo + ".premio");
+        if (!yml.contains(b) || yml.getBoolean(b + ".usato", false)) {
+            consume(p, item);   // copia / buono gia' incassato: ritirato senza premio
+            GuiMsg.sendTiny(plugin, p, "&cquesto buono non e' piu' valido (gia' usato o copiato)");
+            plugin.getLogger().warning("Buono " + id + " non valido usato da " + p.getName());
+            return;
+        }
+        if (prize == null) {
+            GuiMsg.sendTiny(plugin, p, "&cquesto buono non ha un premio configurato");
+            return;
+        }
+        yml.set(b + ".usato", true);          // PRIMA si segna usato, poi si paga: un solo incasso per ID
+        yml.set(b + ".usato-da", p.getUniqueId().toString());
+        yml.set(b + ".usato-il", System.currentTimeMillis());
+        dirty = true;
+        consume(p, item);
+        String what = applyPrize(p, prize);
+        effect(p, "buoni.effetto");
+        GuiMsg.sendTiny(plugin, p, cfg().getString("buoni.messaggio", "&7hai incassato un buono: &6%valore%")
+                .replace("%valore%", what).replace("%id%", id).replace("%player%", p.getName()));
+    }
+
+    // ------------------------------------------------------------------ staff: /adminmania items conto ...
+
+    /** /bm conto &lt;chiave|buono|assegno&gt; &lt;tipo&gt; [n] [giocatore] (n negativo = toglie dal conto). */
+    public void adminConto(CommandSender sender, String[] args) {
+        if (args.length < 3) {
+            GuiMsg.send(plugin, sender, "&7uso: &f/adminmania items conto <chiave|buono|assegno> <tipo> [n] [giocatore]");
+            return;
+        }
+        String cat = parseCat(args[1]);
+        if (cat == null) {
+            GuiMsg.send(plugin, sender, "&ccategoria sconosciuta: &f" + args[1] + " &7(chiave, buono, assegno)");
+            return;
+        }
+        String tipo = args[2].toLowerCase(Locale.ROOT);
+        if (!types(cat).contains(tipo)) {
+            GuiMsg.send(plugin, sender, "&ctipo sconosciuto: &f" + args[2] + " &7(" + String.join(", ", types(cat)) + ")");
+            return;
+        }
+        int n = 1;
+        if (args.length > 3) {
+            try {
+                n = Integer.parseInt(args[3]);
+            } catch (NumberFormatException ex) {
+                GuiMsg.send(plugin, sender, "&cquantita non valida: &f" + args[3]);
+                return;
+            }
+        }
+        UUID target;
+        String name;
+        if (args.length > 4) {
+            Player on = Bukkit.getPlayerExact(args[4]);
+            OfflinePlayer off = on == null ? Bukkit.getOfflinePlayerIfCached(args[4]) : null;
+            if (on == null && off == null) {
+                GuiMsg.send(plugin, sender, "&cgiocatore sconosciuto: &f" + args[4]);
+                return;
+            }
+            target = on != null ? on.getUniqueId() : off.getUniqueId();
+            name = on != null ? on.getName() : args[4];
+        } else if (sender instanceof Player self) {
+            target = self.getUniqueId();
+            name = self.getName();
+        } else {
+            GuiMsg.send(plugin, sender, "&cdalla console scrivi il giocatore");
+            return;
+        }
+        int before = count(target, cat, tipo);
+        int now = add(target, cat, tipo, n);
+        GuiMsg.send(plugin, sender, "&7" + catName(cat) + " &f" + label(cat, tipo).toLowerCase(Locale.ROOT) + " &7di &f" + name + "&7: &f" + before + " &7-> &f" + now);
+        Player on = Bukkit.getPlayer(target);
+        if (on != null && n > 0 && !on.equals(sender)) {
+            GuiMsg.sendTiny(plugin, on, "&7hai ricevuto &f" + n + " " + catName(cat) + " " + label(cat, tipo).toLowerCase(Locale.ROOT)
+                    + "&7: ritirali con &f/" + catName(cat) + " ritira " + tipo);
+        }
+    }
+
+    // ------------------------------------------------------------------ player: /chiavi /buoni /assegni
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!(sender instanceof Player p)) {
+            GuiMsg.send(plugin, sender, "&csolo in gioco");
+            return true;
+        }
+        String cat = parseCat(label);
+        if (cat == null) {
+            cat = CHIAVI;
+        }
+        UUID id = p.getUniqueId();
+        if (args.length == 0) {
+            StringBuilder sb = new StringBuilder("&6" + catName(cat) + ": ");
+            for (String t : types(cat)) {
+                sb.append("&7").append(label(cat, t).toLowerCase(Locale.ROOT)).append(" &f").append(count(id, cat, t)).append("  ");
+            }
+            GuiMsg.sendTiny(plugin, p, sb.toString().trim());
+            GuiMsg.sendTiny(plugin, p, "&7per averli come oggetti: &f/" + catName(cat) + " ritira <tipo> [quantita]");
+            return true;
+        }
+        if (!args[0].equalsIgnoreCase("ritira")) {
+            GuiMsg.sendTiny(plugin, p, "&7uso: &f/" + catName(cat) + " ritira <tipo> [quantita]");
+            return true;
+        }
+        if (args.length < 2 || !types(cat).contains(args[1].toLowerCase(Locale.ROOT))) {
+            GuiMsg.sendTiny(plugin, p, "&7tipi: &f" + String.join(", ", types(cat)));
+            return true;
+        }
+        String tipo = args[1].toLowerCase(Locale.ROOT);
+        int n = 1;
+        if (args.length > 2) {
+            if (args[2].equalsIgnoreCase("tutte") || args[2].equalsIgnoreCase("tutti") || args[2].equalsIgnoreCase("all")) {
+                n = MAX_PER_CLICK;
+            } else {
+                try {
+                    n = Math.max(1, Integer.parseInt(args[2]));
+                } catch (NumberFormatException ex) {
+                    GuiMsg.sendTiny(plugin, p, "&cquantita non valida");
+                    return true;
+                }
+            }
+        }
+        Out out = withdraw(id, cat, tipo, n);
+        GuiMsg.sendTiny(plugin, p, out.done() == 0 ? "&cnon ne hai: " + label(cat, tipo).toLowerCase(Locale.ROOT)
+                : "&7ritirati &f" + out.done() + " " + catName(cat) + " " + label(cat, tipo).toLowerCase(Locale.ROOT)
+                + (out.vault() ? " &8(inventario pieno: nel deposito)" : ""));
+        return true;
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
+        List<String> out = new ArrayList<>();
+        String cat = parseCat(label);
+        if (cat == null) {
+            cat = CHIAVI;
+        }
+        if (args.length == 1) {
+            out.add("ritira");
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("ritira")) {
+            out.addAll(types(cat));
+        } else if (args.length == 3) {
+            out.addAll(List.of("1", "10", "tutte"));
+        }
+        out.removeIf(s -> !s.startsWith(args[args.length - 1].toLowerCase(Locale.ROOT)));
+        return out;
+    }
+
+    /** Suggerimenti per /adminmania items conto. */
+    public List<String> adminComplete(String[] args) {
+        List<String> out = new ArrayList<>();
+        if (args.length == 2) {
+            out.addAll(List.of("chiave", "buono", "assegno"));
+        } else if (args.length == 3) {
+            String cat = parseCat(args[1]);
+            if (cat != null) {
+                out.addAll(types(cat));
+            }
+        } else if (args.length == 4) {
+            out.addAll(List.of("1", "5", "10", "-1"));
+        } else if (args.length == 5) {
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                out.add(p.getName());
+            }
+        }
+        return out;
+    }
+}

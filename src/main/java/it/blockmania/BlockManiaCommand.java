@@ -97,7 +97,7 @@ public final class BlockManiaCommand implements TabExecutor {
     }
 
     private static final java.util.Set<String> STAFF_SUBS = java.util.Set.of("reload", "get", "getblock", "cheque",
-            "assegno", "block", "ball", "blockcoin", "blockshell", "coin", "mine", "upgrade", "resetall", "shop", "items",
+            "assegno", "conto", "block", "ball", "blockcoin", "blockshell", "coin", "mine", "upgrade", "resetall", "shop", "items",
             "bgtest", "limits", "power", "stamina", "mines", "guidebug");
 
     /** Parti di /bm che sono dello staff anche se il comando e' di tutti (ricompense exp..., tutorial setpoint...). */
@@ -157,6 +157,7 @@ public final class BlockManiaCommand implements TabExecutor {
             case "get" -> getItem(sender, args);
             case "getblock" -> getBlock(sender, args, 1);
             case "cheque", "assegno" -> cheque(sender, args);
+            case "conto" -> conto(sender, args);
             case "ricompense", "rewards" -> {
                 if (args.length > 1) {
                     plugin.getRewards().admin(sender, args);
@@ -491,7 +492,16 @@ public final class BlockManiaCommand implements TabExecutor {
         deliver(sender, target, plugin.createItem(li, target), plugin.tiny(li.id()));
     }
 
-    /** /bm cheque <tipo> [quantita] [giocatore]: da' degli assegni. */
+    /** /bm conto <chiave|buono|assegno> <tipo> [n] [giocatore]: aggiunge chiavi / buoni / assegni al conto del player (poi li ritira come oggetti). */
+    private void conto(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("blockmania.get")) {
+            plugin.sendCommand(sender, "no-permission");
+            return;
+        }
+        plugin.getChiaviBuoni().adminConto(sender, args);
+    }
+
+    /** /bm cheque <tipo> [quantita] [giocatore] [valore]: da' degli assegni (valore: solo coin / blockcoin, paga esattamente quello). */
     private void cheque(CommandSender sender, String[] args) {
         if (!sender.hasPermission("blockmania.get")) {
             plugin.sendCommand(sender, "no-permission");
@@ -512,7 +522,16 @@ public final class BlockManiaCommand implements TabExecutor {
                 return;
             }
         }
-        ItemStack stack = rewards.cheque(args[1], amount);
+        int value = 0;   // coin / blockcoin con valore fisso (5o argomento)
+        if (args.length > 4) {
+            try {
+                value = Math.max(0, Integer.parseInt(args[4]));
+            } catch (NumberFormatException ex) {
+                plugin.sendCommand(sender, "unknown-item", "%value%", args[4], "%items%", "valore: numero");
+                return;
+            }
+        }
+        ItemStack stack = rewards.cheque(args[1], amount, value);
         if (stack == null) {
             plugin.sendCommand(sender, "unknown-item", "%value%", args[1], "%items%", types);
             return;
@@ -1055,6 +1074,7 @@ public final class BlockManiaCommand implements TabExecutor {
                 result.add("block");
                 result.add("items");
                 result.add("cheque");
+                result.add("conto");
             }
             if (canStats) {
                 result.add("power");
@@ -1138,6 +1158,8 @@ public final class BlockManiaCommand implements TabExecutor {
                 }
             } else if (sub.equals("block")) {
                 blockTab(sender, args, result);
+            } else if (sub.equals("conto") && canGet) {
+                result.addAll(plugin.getChiaviBuoni().adminComplete(args));
             } else if ((sub.equals("cheque") || sub.equals("assegno")) && canGet) {
                 if (args.length == 2) {
                     result.addAll(plugin.getRewards().chequeTypes());
