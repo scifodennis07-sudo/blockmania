@@ -49,6 +49,9 @@ final class GnGlyphs {
         r("miniere.stato_empty_r2", "minecraft:gn_miniere_stato", 0xE407, 50);
         r("velo.profilo", "minecraft:gn_velo_profilo", 0xE400, 186);
         r("popup.deposito", "minecraft:gn_popup_profilo", 0xE400, 169);
+        r("popup.chiavi", "minecraft:gn_popup_profilo", 0xE401, 169);
+        r("popup.assegni", "minecraft:gn_popup_profilo", 0xE402, 169);
+        r("popup.buoni", "minecraft:gn_popup_profilo", 0xE403, 169);
         r("ovl.deposito_riga1", "minecraft:gn_ovl_profilo", 0xE400, 92);
         r("ovl.deposito_riga2", "minecraft:gn_ovl_profilo", 0xE401, 92);
         r("ovl.deposito_riga3", "minecraft:gn_ovl_profilo", 0xE402, 125);
@@ -166,5 +169,19 @@ final class GnGlyphs {
         r("day.btn_ready_t51", "minecraft:gn_ric_tag", 0xE447, 138);
         r("day.btn_ready_t53", "minecraft:gn_ric_tag", 0xE448, 138);
         r("ric.reset", "minecraft:gn_ric_tag2", 0xE400, 162);
+        r("items.base", "minecraft:gn_items_base", 0xE400, 186);
+        r("items.cat_on_1", "minecraft:gn_items_cat", 0xE400, 38);
+        r("items.cat_on_2", "minecraft:gn_items_cat", 0xE401, 74);
+        r("items.cat_on_3", "minecraft:gn_items_cat", 0xE402, 110);
+        r("items.cat_on_4", "minecraft:gn_items_cat", 0xE403, 146);
+        r("items.cat_on_5", "minecraft:gn_items_cat", 0xE404, 182);
+        r("items.card_r1", "minecraft:gn_items_r1", 0xE400, 69);
+        r("items.vuota_r1", "minecraft:gn_items_r1", 0xE401, 69);
+        r("items.card_r2", "minecraft:gn_items_r2", 0xE400, 69);
+        r("items.vuota_r2", "minecraft:gn_items_r2", 0xE401, 69);
+        r("items.card_r3", "minecraft:gn_items_r3", 0xE400, 69);
+        r("items.vuota_r3", "minecraft:gn_items_r3", 0xE401, 69);
+        r("items.card_r4", "minecraft:gn_items_r4", 0xE400, 69);
+        r("items.vuota_r4", "minecraft:gn_items_r4", 0xE401, 69);
     }
 }
