@@ -405,9 +405,7 @@ public final class Rewards implements Listener {
                 if (r.type().startsWith("cheque_")) {
                     ItemStack item = cheque(r.type().substring(7), r.amount());
                     if (item != null) {
-                        for (ItemStack left : player.getInventory().addItem(item).values()) {
-                            player.getWorld().dropItemNaturally(player.getLocation(), left);
-                        }
+                        plugin.getVault().giveOrDeposit(player, item);   // inventario pieno: nel DEPOSITO (se ha spazio), altrimenti a terra
                     }
                 }
             }

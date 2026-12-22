@@ -716,7 +716,8 @@ public final class UserProfileGui implements Listener {
         expLore.add("&eclicca per i comandi");
         setAll(h, S_RW_B, pane("&5pass / exp", expLore), "exp");
         List<String> soon = List.of("&7stato: &8in arrivo", "", "&eclicca per vedere");
-        setAll(h, S_DEP, pane("&6deposito", soon), "soon:deposito");
+        setAll(h, S_DEP, pane("&6deposito", List.of("&7vault sbloccati: &f" + plugin.getVault().allowed(target) + "&8/&f" + plugin.getVault().pages(), "",
+                "&eclicca per aprire")), "vault");
         setAll(h, S_KEY, pane("&6chiavi", soon), "soon:chiavi");
         setAll(h, S_CHK, pane("&6assegni", soon), "soon:assegni");
         setAll(h, S_VOU, pane("&6buoni", soon), "soon:buoni");
@@ -1227,6 +1228,10 @@ public final class UserProfileGui implements Listener {
                 return;
             }
             itemMenu(p, target, it, page);
+        } else if (action.equals("vault")) {
+            if (!right) {
+                plugin.getVaultGui().openForStaff(p, target, () -> back(p, target));
+            }
         } else if (action.startsWith("soon:")) {
             if (!right) {
                 plugin.getGnTest().openSoon(p, target, action.substring(5), page, () -> back(p, target));

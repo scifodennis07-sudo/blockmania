@@ -61,6 +61,8 @@ public final class BlockMania extends JavaPlugin {
     private UserProfileGui userProfile;
     private GnTest gnTest;
     private CmdPopups cmdPopups;
+    private VaultManager vault;
+    private VaultGui vaultGui;
     private StaffProfileGui staffProfile;
     private RulesGui rulesGui;
     private RulePopups rulePopups;
@@ -256,6 +258,15 @@ public final class BlockMania extends JavaPlugin {
         getServer().getPluginManager().registerEvents(gnTest, this);
         cmdPopups = new CmdPopups(this);
         getServer().getPluginManager().registerEvents(cmdPopups, this);
+        // DEPOSITO (/deposito, /deposit, /vault): dati + GUI + comando
+        vault = new VaultManager(this);
+        vaultGui = new VaultGui(this, vault);
+        getServer().getPluginManager().registerEvents(vaultGui, this);
+        vault.start();
+        PluginCommand vaultCommand = getCommand("deposito");
+        if (vaultCommand != null) {
+            vaultCommand.setExecutor(vaultGui);
+        }
         staffProfile = new StaffProfileGui(this);
         getServer().getPluginManager().registerEvents(staffProfile, this);
         staffProfile.start();
@@ -575,6 +586,9 @@ public final class BlockMania extends JavaPlugin {
         if (nametags != null) {
             nametags.stop();
         }
+        if (vault != null) {
+            vault.stop();   // deposito: salva anche i vault aperti
+        }
         OfflinePdc.get(this).saveNow();   // coda offline: niente modifiche perse allo spegnimento
         if (mineTemplates != null) {
             mineTemplates.stop();
@@ -864,6 +878,14 @@ public final class BlockMania extends JavaPlugin {
 
     public PauseGui getPauseGui() {
         return pauseGui;
+    }
+
+    public VaultManager getVault() {
+        return vault;
+    }
+
+    public VaultGui getVaultGui() {
+        return vaultGui;
     }
 
     public GnTest getGnTest() {

@@ -2112,6 +2112,33 @@ items-gui:
       center: 73
 
 # ----------------------------------------------------------------------
+#  DEPOSITO (vault): /deposito  (alias /deposit, /vault). Ogni vault e' una pagina da 36 slot.
+#  Quanti vault puo' usare un player dipende dal grado: il massimo tra quelli che ha. Le pagine non possedute si vedono
+#  lo stesso con il lucchetto BLOCCATO ("contatta lo staff per sbloccare il bottino").
+#  Permessi: blockmania.vault (aprire, default tutti), blockmania.vault.vip|mvp|deluxe|elite|royal (il VIP di /pex rank vale come
+#  blockmania.vault.vip), blockmania.vault.staff (aprire quello di un altro: dal profilo o /deposito <nick>).
+#  Dati: plugins/BlockMania/vaults.yml (oggetti in base64). Dopo aver cambiato qualcosa: /blockmania reload.
+# ----------------------------------------------------------------------
+deposito:
+  pages: 5                   # vault mostrati a tutti (1-9); quelli oltre il grado sono bloccati
+  ranks:                     # quanti vault ha ogni grado
+    player: 0
+    vip: 1
+    mvp: 2
+    deluxe: 3
+    elite: 4
+    royal: 5
+  invisible:
+    material: GLASS_PANE
+    cmd: 999
+  messages:
+    no-permission: "&cNon puoi usare il deposito"
+    unknown-player: "&cGiocatore sconosciuto: &f"
+    busy: "&cDeposito gia' aperto da &f%who%"
+    new-items: "&6DEPOSITO: &f%n% consegne nuove dal sistema"
+    pending: "&6DEPOSITO: &finventario pieno, un oggetto e' stato messo nel tuo deposito (/deposito)"
+
+# ----------------------------------------------------------------------
 #  GUI DELLE VARIANTI (clic destro su un note block in /bm items)
 #  Mostra le 10 varianti del blocco. Le frecce passano al blocco prima/dopo, al centro c'e' il numero (3/21).
 #  Gli slot si contano da 0 (riga 1 = 0-8, riga 2 = 9-17 ...). Il disegno e' custom-gui/shop/shopitem-2.png.
