@@ -41,7 +41,7 @@ public final class GnTest implements Listener {
     public void open(Player p) {
         GuiTitle g = new GuiTitle(plugin);
         UserProfileGui up = plugin.getUserProfile();
-        up.veiledBackground(g, p.getUniqueId(), 1);
+        up.veiledBackground(g, p.getUniqueId(), UserProfileGui.PAGE_MAIN);
         GnUi.glyph(g, "popup.deposito");
         GnUi.glyph(g, "ovl.deposito_riga1");
         GnUi.glyph(g, "ovl.deposito_riga2", 66);
@@ -55,7 +55,7 @@ public final class GnTest implements Listener {
     /** G1: popup "in arrivo" del profilo (deposito, chiavi, assegni, buoni): solo grafica, nessuna logica; un clic qualsiasi torna al profilo. */
     public void openSoon(Player p, UUID target, String kind, int page, Runnable back) {
         GuiTitle g = new GuiTitle(plugin);
-        plugin.getUserProfile().veiledBackground(g, target, 1);
+        plugin.getUserProfile().veiledBackground(g, target, UserProfileGui.PAGE_MAIN);
         GnUi.glyph(g, "popup." + kind);
         if (kind.equals("deposito")) {
             GnUi.glyph(g, "ovl.deposito_riga1");

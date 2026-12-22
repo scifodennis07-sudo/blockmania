@@ -126,9 +126,9 @@ public final class StaffProfileGui implements Listener {
 
     // pagina 2: barra ruolo (riga 3, colonne 0..5), pezzetti ruoli aggiuntivi (riga 4, colonne 0..5), pannello icone 3x2
     private static final int PAGES = 3;
-    /** Pagine (indice): 0 = grado/pex/warn (si apre su questa), 1 = statistiche (stelle, info, carriera, conteggi). */
-    private static final int PG_ROLE = 0;
-    private static final int PG_STATS = 1;
+    /** Pagine (indice), INVERTITE in 1.98.1: 0 = statistiche (stelle, info, carriera, conteggi; si apre su questa), 1 = grado/pex/warn. */
+    static final int PG_STATS = 0;
+    static final int PG_ROLE = 1;
     /** Terza pagina (ONDATA 4 punto 5): INFO TURNI, e' un'altra GUI (InfoTurniGui.openFromProfile). */
     private static final int PG_INFO = 2;
     // sesta riga (pagina grado): 4 tacche warn separate, stato staff, (lo slot 49 e' libero: il profilo utente si apre con la testa grande)
@@ -236,7 +236,7 @@ public final class StaffProfileGui implements Listener {
         open(staff, target, page);
     }
 
-    /** Come sopra, sulla pagina indicata (0 = pagina 1, 1 = pagina 2). */
+    /** Come sopra, sulla pagina indicata (PG_STATS = pagina 1, PG_ROLE = pagina 2). */
     public void open(Player staff, UUID target, int page) {
         AdminCommand a = plugin.getAdminCommand();
         // sospeso = niente permessi staff, anche se OP (AdminCommand.level e' gia' 0)
@@ -252,13 +252,13 @@ public final class StaffProfileGui implements Listener {
             return;
         }
         if (page >= PG_INFO) {
-            // pagina 3/3: INFO TURNI (ore di turno e pausa, archivio); la X e la freccia indietro tornano alla pagina 2/3
+            // pagina 3/3: INFO TURNI (ore di turno e pausa, archivio); la X e la freccia indietro tornano alla pagina 2/3 (grado)
             InfoTurniGui info = plugin.getInfoTurniGui();
             if (info != null) {
-                info.openFromProfile(staff, target, () -> open(staff, target, PG_STATS));
+                info.openFromProfile(staff, target, () -> open(staff, target, PG_ROLE));
                 return;
             }
-            page = PG_STATS;
+            page = PG_ROLE;
         }
         Heads.whenReady(target, () -> refresh(target));
         Holder h = build(staff, target, Math.max(0, Math.min(PAGES - 1, page)), boardBack.containsKey(staff.getUniqueId()));
@@ -274,11 +274,11 @@ public final class StaffProfileGui implements Listener {
     }
 
     /**
-     * Come sopra, per la pagina indicata (0 = grado/pex, 1 = statistiche), con il titolo "STAFF nome" nella barra in alto
+     * Come sopra, per la pagina indicata (PG_STATS = statistiche, PG_ROLE = grado/pex), con il titolo "STAFF nome" nella barra in alto
      * (lo scurisce il popup insieme al resto: i popup non scrivono un loro titolo).
      */
     public void drawDimmedBackground(GuiTitle g, UUID target, int page) {
-        scene(g, target, data(target), Math.max(0, Math.min(PG_STATS, page)), true);
+        scene(g, target, data(target), Math.max(PG_STATS, Math.min(PG_ROLE, page)), true);
         UserProfilePowers.topTitleDim(plugin, g, "staff " + UserProfilePowers.nameOf(target));
         UserProfilePowers.invVariant(g, STAFF_INV);
     }
@@ -582,11 +582,11 @@ public final class StaffProfileGui implements Listener {
         }
         drawWarnAndStatus(g, target, real);
         // numero pagina "n/3" (ONDATA 4): finche' il glifo nuovo non c'e' (Ondata4Glyphs) resta quello vecchio "n/2"
-        String pn = page == PG_STATS ? Ondata4Glyphs.SP_PAGNUM_2_3 : Ondata4Glyphs.SP_PAGNUM_1_3;
+        String pn = page == PG_STATS ? Ondata4Glyphs.SP_PAGNUM_1_3 : Ondata4Glyphs.SP_PAGNUM_2_3;
         if (pn != null) {
             overlay(g, pn, "minecraft:pagnum", 105, real);
         } else {
-            var num = page == 1 ? StaffPage2Glyphs.PAGE_2_2 : StaffPage2Glyphs.PAGE_1_2;
+            var num = page == PG_ROLE ? StaffPage2Glyphs.PAGE_2_2 : StaffPage2Glyphs.PAGE_1_2;
             overlay(g, num.ch(), num.font(), num.real(), real);
         }
     }
@@ -733,7 +733,7 @@ public final class StaffProfileGui implements Listener {
             return;
         }
         setAll(h, S_INFO, pane("&6informazioni", List.of(
-                "&7pagina: &f2&8/&f" + PAGES)), null);
+                "&7pagina: &f" + (PG_STATS + 1) + "&8/&f" + PAGES)), null);
 
         // INFO STAFFER apre la carriera (pex, cambi di grado, storico); TASK apre le task dello staffer
         setAll(h, S_CLOCK, infoItem(d.info(), d.careerKinds()), "career");
@@ -1374,7 +1374,7 @@ public final class StaffProfileGui implements Listener {
 
     private void fillPage2(Holder h, UUID target, Data d) {
         setAll(h, S_INFO, pane("&6informazioni", List.of(
-                "&7pagina: &f1&8/&f" + PAGES)), null);
+                "&7pagina: &f" + (PG_ROLE + 1) + "&8/&f" + PAGES)), null);
 
         StaffRoles roles = plugin.getStaffRoles();
         String role = roles == null ? null : roles.roleOf(target);

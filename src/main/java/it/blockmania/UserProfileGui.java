@@ -51,9 +51,9 @@ public final class UserProfileGui implements Listener {
     /** Pagina 1 unificata (identica allo staffprofile pag1, ONDATA 3 punto 6): attiva quando i glifi di Davide sono collegati. */
     private static final boolean UNIFIED = UserPage1Glyphs.READY;
     private static final int PAGES = UNIFIED ? 2 : 3;
-    /** Pagine: 0 = grado VIP e rank speciali (nuova), 1 = principale (la vecchia pagina 1), 2 = i sei bottoni. */
-    private static final int PAGE_RANKS = 0;
-    private static final int PAGE_MAIN = 1;
+    /** Pagine, INVERTITE in 1.98.1: 0 = principale (palle, oggetti, stamina: si apre su questa), 1 = grado VIP, rank speciali e sei bottoni, 2 = (solo senza UNIFIED) i sei bottoni. */
+    static final int PAGE_MAIN = 0;
+    static final int PAGE_RANKS = 1;
     private static final int PAGE_BTN = 2;
     /** Pagina 0 (userprofile-p1, U+E1C0): riquadro GRADO 27-30/36-39/45-48, 3 caselle rank (31-34, 40-43, 49-52), frecce 35 / 44 / 53. */
     private static final int[] S_VIP = {27, 28, 29, 30, 36, 37, 38, 39, 45, 46, 47, 48};
@@ -253,7 +253,7 @@ public final class UserProfileGui implements Listener {
     /** "Indietro" della X per staffer (vedi open con back). */
     private final Map<UUID, Runnable> backTo = new HashMap<>();
 
-    /** Apre la pagina indicata (0 = principale, 1 = pagina 2, 2 = pagina 3). */
+    /** Apre la pagina indicata (PAGE_MAIN = pagina 1, PAGE_RANKS = pagina 2). */
     public void open(Player staff, UUID target, int page) {
         if (!authorize(staff, target, "profile", "see", 0)) {
             return;

@@ -922,7 +922,7 @@ public final class CmdPopups implements Listener {
     /** Apre un popup con dati finti sopra il profilo di chi lo chiama: serve a verificare grafica e posizioni nel client vero. */
     public void test(Player p, String name) {
         UserProfileGui up = plugin.getUserProfile();
-        Consumer<GuiTitle> bg = new UserProfileGui.ProfileBg(up, p.getUniqueId(), 1);
+        Consumer<GuiTitle> bg = new UserProfileGui.ProfileBg(up, p.getUniqueId(), UserProfileGui.PAGE_MAIN);
         switch (name) {
             case "ban", "mute", "warn" -> {
                 SanctView v = new SanctView();
