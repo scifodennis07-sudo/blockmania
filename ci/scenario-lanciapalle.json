@@ -1,0 +1,111 @@
+{
+ "player": "Tester",
+ "steps": [
+  {
+   "name": "setup",
+   "wait": 3,
+   "noshot": true,
+   "actions": [
+    {
+     "do": "con",
+     "text": "gamerule sendCommandFeedback false",
+     "wait": 0.4
+    },
+    {
+     "do": "con",
+     "text": "gamemode creative Tester",
+     "wait": 0.4
+    },
+    {
+     "do": "con",
+     "text": "time set 6000",
+     "wait": 0.4
+    },
+    {
+     "do": "con",
+     "text": "weather clear",
+     "wait": 0.4
+    },
+    {
+     "do": "sleep",
+     "s": 3
+    },
+    {
+     "do": "con",
+     "text": "adminmania economy coin get 2500 Tester",
+     "wait": 0.4
+    },
+    {
+     "do": "con",
+     "text": "adminmania profile mine get 2 Tester",
+     "wait": 0.4
+    },
+    {
+     "do": "con",
+     "text": "adminmania profile upgrade get damage 3 Tester",
+     "wait": 0.4
+    },
+    {
+     "do": "con",
+     "text": "adminmania profile upgrade get cooldown 5 Tester",
+     "wait": 0.4
+    },
+    {
+     "do": "con",
+     "text": "adminmania profile upgrade get speed 120 Tester",
+     "wait": 0.4
+    },
+    {
+     "do": "con",
+     "text": "adminmania profile upgrade get capacity 210 Tester",
+     "wait": 0.4
+    },
+    {
+     "do": "con",
+     "text": "adminmania profile upgrade get capacity_standardball 40 Tester",
+     "wait": 0.4
+    },
+    {
+     "do": "sleep",
+     "s": 2
+    }
+   ]
+  },
+  {
+   "name": "dai_lanciapalle",
+   "cmd": "/adminmania items get lanciapalle",
+   "wait": 2,
+   "noshot": true
+  },
+  {
+   "name": "mano",
+   "key": "1",
+   "wait": 2,
+   "noshot": true
+  },
+  {
+   "name": "potenziamenti_p1",
+   "actions": [
+    {
+     "do": "click",
+     "button": 1
+    }
+   ],
+   "wait": 2,
+   "gui": true
+  },
+  {
+   "name": "potenziamenti_p2",
+   "actions": [
+    {
+     "do": "slot",
+     "n": 6,
+     "hover": 0.3,
+     "after": 1.5
+    }
+   ],
+   "wait": 1,
+   "gui": true
+  }
+ ]
+}
