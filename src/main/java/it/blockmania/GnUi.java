@@ -105,4 +105,55 @@ final class GnUi {
             off += wa + 4;
         }
     }
+
+    /** Come tiny(), ma con colore dell'ombra a scelta (es. "&#27779F" sotto un pulsante blu). */
+    static void tinyShadow(BlockMania plugin, GuiTitle g, String raw, int cx, int y, int max, String color, String shadowColor) {
+        String t = safe(raw);
+        while (tinyAdvance(t) > max && t.length() > 1) {
+            t = t.substring(0, t.length() - 1).trim();
+        }
+        if (t.isEmpty()) {
+            return;
+        }
+        tinyLeft(g, t, cx - Math.max(0, tinyAdvance(t) - 1) / 2, y, color, shadowColor);
+    }
+
+    /** Testo piccolo che INIZIA a x immagine (come L.draw_text delle proposte). shadowColor null = senza ombra. */
+    static void tinyLeft(GuiTitle g, String raw, int x, int y, String color, String shadowColor) {
+        String t = safe(raw);
+        if (t.isEmpty()) {
+            return;
+        }
+        String font = "minecraft:gnt_y" + y;
+        int off = 0;
+        for (String w : t.split(" ")) {
+            if (w.isEmpty()) {
+                continue;
+            }
+            int wa = tinyAdvance(w);
+            if (shadowColor != null) {
+                g.at(x + off + 1 + IMG, shadowColor + letters(w, TINY_SH), font, wa);
+            }
+            g.at(x + off + IMG, color + letters(w, TINY), font, wa);
+            off += wa + 4;
+        }
+    }
+
+    /** Come tiny(), centrato come L.draw_text_c(im, s, cx2, ...): x = (cx2 - larghezza visibile) / 2 (es. 189 = centro 94,5). */
+    static void tinyC2(BlockMania plugin, GuiTitle g, String raw, int cx2, int y, int max, String color, boolean shadow) {
+        String t = safe(raw);
+        while (tinyAdvance(t) > max && t.length() > 1) {
+            t = t.substring(0, t.length() - 1).trim();
+        }
+        if (t.isEmpty()) {
+            return;
+        }
+        tinyLeft(g, t, (cx2 - Math.max(0, tinyAdvance(t) - 1)) / 2, y, color, shadow ? GuiTitle.shadowCode(plugin) : null);
+    }
+
+    /** Larghezza esatta (px visibili) di un testo tiny: serve per scegliere la variante di targhetta / bottone. */
+    static int tinyWidth(String raw) {
+        String t = safe(raw);
+        return Math.max(0, tinyAdvance(t) - 1);
+    }
 }

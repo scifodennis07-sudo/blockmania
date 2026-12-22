@@ -64,9 +64,8 @@ public final class Rewards implements Listener {
     private static final int IMG = -22;
     private static final char TINY_BASE = '\uEA00';         // lettere piccole (5 pixel) nelle barre verdi
     private static final char TINY_SHADOW_BASE = '\uEB00';
-    /** Percorso dei 15 livelli: riga e colonna di ogni casella. */
-    private static final int[][] PATH = {{2, 1}, {3, 1}, {4, 1}, {4, 2}, {4, 3}, {3, 3}, {2, 3}, {2, 4}, {2, 5},
-            {3, 5}, {4, 5}, {4, 6}, {4, 7}, {3, 7}, {2, 7}};
+    /** Percorso dei livelli (8 per pagina): riga e colonna di ogni casella. */
+    private static final int[][] PATH = {{2, 1}, {2, 3}, {2, 5}, {2, 7}, {4, 7}, {4, 5}, {4, 3}, {4, 1}};   // 8 livelli: serpentina 4x2 (G3)
     private static final int PASS_FIRST = 28;              // il battlepass: 7 caselle da 28 a 34
 
     public static final class Holder implements InventoryHolder {
@@ -425,11 +424,66 @@ public final class Rewards implements Listener {
     }
 
     private int dailyCoins() {
-        return Math.max(0, plugin.getConfig().getInt(GUI + "daily.coin", 1000));
+        return Math.max(0, plugin.getConfig().getInt(GUI + "daily.coin", 25));
+    }
+
+    // ---- giornaliera a settimana: 7 giorni LUN->DOM, premi diversi per giorno, giorno perso = bloccato, il lunedi' riparte da zero ----
+
+    private static final String[] DAY_IT = {"lunedi", "martedi", "mercoledi", "giovedi", "venerdi", "sabato", "domenica"};
+
+    /** Giorno della settimana di oggi: 0 = lunedi ... 6 = domenica. */
+    private static int dow() {
+        return LocalDate.now().getDayOfWeek().getValue() - 1;
+    }
+
+    /** Giorno (epoch day) del lunedi' di questa settimana. */
+    private static int monday() {
+        return (int) (today() - dow());
+    }
+
+    /** Giorni ritirati nella settimana in corso (bit 0 = lunedi'). Con un nuovo lunedi' la maschera salvata non vale piu': riparte da zero. */
+    private int weekMask(UUID id) {
+        int mask = cnt(id, "rw_wkstart") == monday() ? cnt(id, "rw_wkmask") : 0;
+        if (cnt(id, "rw_dayclaim") == (int) today()) {
+            mask |= 1 << dow();   // ritirata col sistema vecchio (contatore del giorno): vale come ritirata
+        }
+        return mask;
+    }
+
+    /** Premio base del giorno k (0 = lunedi') in coin, da config (rewards-gui.daily.week-coins); se manca, il valore base. */
+    private int dailyBase(int k) {
+        List<Integer> w = plugin.getConfig().getIntegerList(GUI + "daily.week-coins");
+        return Math.max(0, k >= 0 && k < w.size() ? w.get(k) : dailyCoins());
+    }
+
+    /** Moltiplicatore del grado (rewards-gui.daily.grade-multipliers: vip, mvp, deluxe, elite, royal): il piu' alto che il player ha. */
+    private double dailyMultiplier(UUID id) {
+        Player p = Bukkit.getPlayer(id);
+        var sec = plugin.getConfig().getConfigurationSection(GUI + "daily.grade-multipliers");
+        double best = 1.0;
+        if (sec == null) {
+            return best;
+        }
+        for (String key : sec.getKeys(false)) {
+            String grade = key.toLowerCase(Locale.ROOT);
+            boolean has = p != null && p.hasPermission("blockmania.daily." + grade);
+            if (!has && grade.equals("vip")) {
+                has = SpecialRanks.of(plugin).vipOf(id) != null;
+            }
+            if (has) {
+                best = Math.max(best, sec.getDouble(key, 1.0));
+            }
+        }
+        return best;
+    }
+
+    /** Coin che il player riceve ritirando il giorno k (base del giorno x moltiplicatore del grado). */
+    private int dailyReward(UUID id, int k) {
+        return (int) Math.round(dailyBase(k) * dailyMultiplier(id));
     }
 
     private boolean dailyClaimedToday(UUID id) {
-        return cnt(id, "rw_dayclaim") == (int) today();
+        return (weekMask(id) & (1 << dow())) != 0;
     }
 
     private int minutesToday(UUID id) {
@@ -438,6 +492,14 @@ public final class Rewards implements Listener {
 
     private boolean dailyReady(UUID id) {
         return !dailyClaimedToday(id) && minutesToday(id) >= dailyMinutes() && !isAfk(id);
+    }
+
+    /** Stato del giorno k: done (ritirato), ready (oggi, ritirabile) o locked (futuro, perso o oggi ancora da maturare). */
+    private String dayState(UUID id, int k, int mask) {
+        if ((mask & (1 << k)) != 0) {
+            return "done";
+        }
+        return k == dow() && dailyReady(id) ? "ready" : "locked";
     }
 
     /** Giorni davvero riscattati (non quelli giocati). */
@@ -461,13 +523,17 @@ public final class Rewards implements Listener {
             plugin.send(player, "daily-wait", "%minutes%", String.valueOf(left));
             return;
         }
+        int k = dow();
+        int amount = dailyReward(pid, k);
+        a.setCounter(player, "rw_wkstart", monday());
+        a.setCounter(player, "rw_wkmask", weekMask(pid) | (1 << k));
         a.setCounter(player, "rw_dayclaim", (int) today());
         a.setCounter(player, "rw_days", daysClaimed(pid) + 1);
-        give(player, new Reward("coin", dailyCoins()));
+        give(player, new Reward("coin", amount));
         plugin.getMovements().record(player.getUniqueId(), MovementLog.Type.REWARD,
-                "Ha ritirato la ricompensa giornaliera (" + dailyCoins() + " coin)");
-        plugin.send(player, "daily-claimed", "%coin%", String.valueOf(dailyCoins()),
-                "%day%", String.valueOf(daysClaimed(pid)));
+                "Ha ritirato la ricompensa giornaliera di " + DAY_IT[k] + " (" + amount + " coin)");
+        plugin.send(player, "daily-claimed", "%coin%", String.valueOf(amount),
+                "%day%", String.valueOf(k + 1));
         openDaily(player, holder.mainPage, false);
     }
 
@@ -540,7 +606,7 @@ public final class Rewards implements Listener {
                     "%minutes%", String.valueOf(have),
                     "%need%", String.valueOf(dailyMinutes()),
                     "%left%", String.valueOf(Math.max(0, dailyMinutes() - have)),
-                    "%coin_reward%", String.valueOf(dailyCoins())));
+                    "%coin_reward%", String.valueOf(dailyReward(player, dow()))));
         } else {
             int levels = levelsOf(type);
             int reach = reached(player, type);
@@ -628,7 +694,7 @@ public final class Rewards implements Listener {
         holder.actions.clear();
         String closeName = backClose ? c.getString(GUI + "back.name", "&cindietro")
                 : c.getString(GUI + "close.name", "&cchiudi");
-        boolean sub = holder.kind.equals("levels");
+        boolean sub = holder.kind.equals("levels") || holder.kind.equals("daily");
         for (int slot : slots(sub ? "close-sub" : "close", sub ? new int[]{10, 11} : new int[]{0, 1})) {
             put(inv, holder, slot, pane(invisibleCmd(), closeName, List.of(), r, false), backClose ? "back" : "close");
         }
@@ -841,25 +907,39 @@ public final class Rewards implements Listener {
     //  Giornaliera
     // ------------------------------------------------------------------
 
+    /** Slot del bottone RITIRA (popup giornaliera): 5 colonne x 2 righe sotto la barra. */
+    private static final int[] DAILY_BTN_SLOTS = {38, 39, 40, 41, 42, 47, 48, 49, 50, 51};
+
     private void fillDaily(Inventory inv, Holder holder, UUID player) {
         var c = plugin.getConfig();
         String[] r = repl(player, "daily");
         fillBase(inv, holder, r, true);
-        for (int slot : slots("info", 7, 8)) {
+        for (int slot : slots("info-sub", 15, 16)) {
             put(inv, holder, slot, pane(invisibleCmd(), c.getString(GUI + "info.name", "&6informazioni"),
                     loreOf(GUI + "daily.info-lore", List.of()), r, false), null);
         }
-        String key = dailyKey(player);
-        String name = dailyName(player);
-        List<String> lore = loreOf(GUI + "daily.states." + key + ".lore", List.of());
-        List<Integer> panel = new ArrayList<>();
-        for (int row = 1; row <= 5; row++) {
-            for (int col = 2; col <= 6; col++) {
-                panel.add(row * 9 + col);
-            }
+        for (int slot : slots("level-bar", 12, 13, 14)) {
+            put(inv, holder, slot, pane(invisibleCmd(), dailyName(player),
+                    loreOf(GUI + "daily.states." + dailyKey(player) + ".lore", List.of()), r, false), null);
         }
-        for (int slot : panel) {
-            put(inv, holder, slot, pane(invisibleCmd(), name, lore, r, false), "daily");
+        int today = dow();
+        int mask = weekMask(player);
+        for (int k = 0; k < 7; k++) {
+            String st = dayState(player, k, mask);
+            int cmd = st.equals("done") ? iconCmd("barrel-empty", 514) : st.equals("ready") ? iconCmd("barrel-gold", 511) : iconCmd("chest", 510);
+            String state = st.equals("done") ? "&7stato: &aritirato"
+                    : st.equals("ready") ? "&eclicca per ritirare"
+                    : k < today ? "&7stato: &cperso (non si puo' piu' ritirare)"
+                    : k == today ? "&7stato: &cancora da maturare" : "&7stato: &8non ancora disponibile";
+            List<String> lore = List.of("&7premio: &e" + dailyReward(player, k) + " coin", "", state);
+            put(inv, holder, PASS_FIRST + k, pane(cmd, "&fgiorno &e" + (k + 1) + " &8(" + DAY_IT[k] + ")", lore, r, false),
+                st.equals("ready") ? "daily" : "deny");
+        }
+        boolean ready = dailyReady(player);
+        String bname = ready ? "&aritira " + dailyReward(player, today) + " coin" : dailyClaimedToday(player) ? "&cgia' ritirata" : "&7bloccata";
+        List<String> blore = loreOf(GUI + "daily.states." + dailyKey(player) + ".lore", List.of());
+        for (int slot : DAILY_BTN_SLOTS) {
+            put(inv, holder, slot, pane(invisibleCmd(), bname, blore, r, false), ready ? "daily" : null);
         }
     }
 
@@ -1134,39 +1214,160 @@ public final class Rewards implements Listener {
     /** Avanzamento reale dei pannelli solo-popup U+3D05/U+3D06 (ultima colonna opaca x = 173, +2). */
     private static final int PANEL_ADV = 175;
 
+    /** Titoli corti dei tipi per il riquadro del popup (max ~66 px di tiny); config: rewards-gui.types.<tipo>.title. */
+    private static final Map<String, String> SHORT_TITLE = Map.of("broken", "BLOCCHI", "hits", "COLPITI", "bc_earned", "BCOIN GUAD",
+            "bc_spent", "BCOIN SPESI", "coin_earned", "COIN GUAD", "coin_spent", "COIN SPESI", "platinum", "PLATINO", "play", "TEMPO",
+            "pass", "BATTLEPASS");
+
+    /** Larghezza della targhetta col numero (tiny: '1' = 3 px, altre cifre 5 px, 1 px tra le cifre, +5): 8..20, sempre pari. */
+    private static int tagWidth(int number) {
+        return 5 + GnUi.tinyWidth(String.valueOf(number));
+    }
+
     /**
-     * Percorso dei livelli: e' un POPUP sopra la pagina principale. Sotto c'e' la pagina principale VERA (immagine, tacchette,
-     * livelli, SI/NO, numero pagina e titolo "RICOMPENSE", stessi di titleMain) scurita x0.6, poi l'inventario a colori
-     * pieni (inv_full, ricompense = U+E001) e sopra il pannello del popup senza sfondo (ricompense-2/3-pannello.png,
-     * U+3D05 livelli / U+3D06 pass, ritagliati dalle immagini cotte). Il popup non scrive un suo titolo: il tipo si vede
-     * nella barra verde "livello N" e nella lore.
+     * Base dei popup (G3, sistema velo + popup trasparente): la pagina principale VERA a colori pieni (stesso titolo di mainTitle,
+     * barra "RICOMPENSE" compresa), poi il velo traslucido (un solo glifo, linguetta esclusa); il chiamante scrive il popup.
+     * Ritorna il GuiTitle col cursore REALE (come gli sfondi a 186).
      */
-    private Component titleLevels(UUID player, String type, int page, int mainPage) {
-        var c = plugin.getConfig();
-        boolean pass = type.equals("pass");
+    private GuiTitle veiledMain(UUID player, int mainPage) {
         GuiTitle under = mainTitle(player, Math.max(0, Math.min(mainPage, pageCount() - 1)));
         GuiTitle t = new GuiTitle(plugin);
-        // cursore REALE (+7): l'inventario e il pannello si mettono a -15 con l'avanzamento vero
-        t.atComponent(0, MinesGui.tint(under.build(), null), under.cursor() + IMG_SHIFT);
-        UserProfilePowers.drawInventoryFull(plugin, t, UserProfilePowers.INV_HIGH);
-        String panel = img(pass ? "pass-panel" : "levels-panel",
-                c.getString(GUI + (pass ? "image-pass-panel" : "image-levels-panel"), pass ? "\u3d06" : "\u3d05"));
-        t.at(-15, "&f" + panel, font(), PANEL_ADV);
-        // testi del popup con la convenzione del titolo normale (cursore 7 px indietro)
-        t.atComponent(t.cursor(), Component.empty(), -IMG_SHIFT);
-        barText(t, c.getString(GUI + "bar-text.level", "livello %n%"), reached(player, type), c.getInt(GUI + "bar-center", 73));
-        navNumber(t, page, pagesOf(type));
+        t.atComponent(0, under.build(), under.cursor() + IMG_SHIFT);
+        GnUi.glyph(t, "ric.velo");
+        return t;
+    }
+
+    /** Intestazione comune: pulsante RESET blu (vista staff) al posto della i, titolo nel riquadro di descrizione, "n/N" sotto. */
+    private void popupHeader(GuiTitle t, String title) {
+        GnUi.tinyC2(plugin, t, title, 189, 47, 66, "&f", true);
+    }
+
+    private Component titleLevels(UUID player, String type, int page, int mainPage) {
+        boolean pass = type.equals("pass");
+        GuiTitle t = veiledMain(player, mainPage);
+        int levels = levelsOf(type);
+        int per = perPage(type);
+        int pages = pagesOf(type);
+        int reach = reached(player, type);
+        BitSet bits = claims(player, type);
+        GnUi.glyph(t, pass ? "pas.base" : "liv.base");
+        if (pass) {
+            int first = page * per + 1;
+            int on = Math.max(0, Math.min(per, reach - first + 1));
+            if (on > 0) {
+                GnUi.glyph(t, "pas.bin_" + on);
+            }
+        } else {
+            for (int i = 1; i <= per - 1; i++) {
+                int arrive = page * per + i + 1;
+                if (arrive <= levels && arrive <= reach) {
+                    GnUi.glyph(t, "liv.link_" + i);   // cavo verde: il livello d'arrivo e' raggiunto
+                }
+            }
+        }
+        if (staffTitle()) {
+            GnUi.glyph(t, "ric.reset");
+        }
+        // celle: targhetta numero (verde = ritirato, blu = da ritirare con cornice blu, grigia = bloccato); i numeri dopo, in font tiny
+        List<int[]> digits = new ArrayList<>();   // {x, y, numero}
+        for (int i = 0; i < per; i++) {
+            int level = page * per + i + 1;
+            if (level > levels) {
+                break;
+            }
+            String st = bits.get(level) ? "done" : level <= reach ? "ready" : "locked";
+            int w = tagWidth(level);
+            if (pass) {
+                if (st.equals("ready")) {
+                    GnUi.glyph(t, "pas.plate_" + (i + 1));
+                }
+                GnUi.glyph(t, "pas." + st + "_w" + w, 18 * i);
+                digits.add(new int[]{33 + 18 * i + 8 - w / 2 + 3, 77, level});
+            } else {
+                int[] colK = {0, 1, 2, 3, 3, 2, 1, 0};
+                int row = i < 4 ? 1 : 2;
+                GnUi.glyph(t, "liv." + st + "_r" + row + "_w" + w, 36 * colK[i]);
+                digits.add(new int[]{33 - 4 + 3 + 36 * colK[i], row == 1 ? 67 : 103, level});
+            }
+        }
+        for (int[] d : digits) {
+            GnUi.tinyLeft(t, String.valueOf(d[2]), d[0], d[1], "&f", GuiTitle.shadowCode(plugin));
+        }
+        popupHeader(t, plugin.getConfig().getString(GUI + "types." + type + ".title", SHORT_TITLE.getOrDefault(type, type.toUpperCase(Locale.ROOT))));
+        if (pass) {
+            int first = page * per + 1;
+            GnUi.tinyC2(plugin, t, "LIVELLI " + first + "-" + Math.min(levels, first + per - 1), 189, 116, 120, "&#535353", false);
+        }
+        GnUi.digitsCentered(plugin, t, (page + 1) + "/" + pages, 94, "minecraft:num_y129");
         lastCursor = t.cursor();
         return t.build();
     }
 
-    private Component titleDaily(UUID player) {
-        var c = plugin.getConfig();
-        boolean waiting = dailyClaimedToday(player) || !dailyReady(player);
-        GuiTitle t = newTitle(img(waiting ? "daily-wait" : "daily-ready",
-                c.getString(GUI + (waiting ? "image-daily-wait" : "image-daily-ready"), "㴄")));
-        barText(t, c.getString(GUI + "bar-text.daily", "giorno %n%"), daysClaimed(player), c.getInt(GUI + "bar-center", 73));
-        barTitle(t, player, "giornaliera");
+    private Component titleDaily(UUID player, int mainPage) {
+        GuiTitle t = veiledMain(player, mainPage);
+        int today = dow();
+        int mask = weekMask(player);
+        String key = dailyKey(player);
+        GnUi.glyph(t, "day.base");
+        boolean todayOn = key.equals("ready") || key.equals("claimed");
+        int on = todayOn ? today + 1 : today;
+        if (on > 0) {
+            GnUi.glyph(t, "day.bin_" + on);
+        }
+        if (key.equals("ready")) {
+            GnUi.glyph(t, "day.plate_" + (today + 1));
+        }
+        if (staffTitle()) {
+            GnUi.glyph(t, "ric.reset");
+        }
+        int reward = dailyReward(player, today);
+        String label = "RITIRA " + reward;
+        if (key.equals("ready")) {
+            int tw = GnUi.tinyWidth(label);
+            int[] opts = {39, 41, 43, 45, 47, 49, 51, 53};
+            int best = opts[0];
+            for (int o : opts) {
+                if (Math.abs(o - tw) < Math.abs(best - tw)) {
+                    best = o;
+                }
+            }
+            GnUi.glyph(t, "day.btn_ready_t" + best);
+        } else {
+            GnUi.glyph(t, "day.btn_" + (key.equals("claimed") ? "claimed" : "wait"));
+        }
+        for (int k = 0; k < 7; k++) {
+            String st = dayState(player, k, mask);
+            int w = tagWidth(k + 1);
+            GnUi.glyph(t, "pas." + st + "_w" + w, 18 * k);
+        }
+        for (int k = 0; k < 7; k++) {
+            int w = tagWidth(k + 1);
+            GnUi.tinyLeft(t, String.valueOf(k + 1), 33 + 18 * k + 8 - w / 2 + 3, 77, "&f", GuiTitle.shadowCode(plugin));
+        }
+        popupHeader(t, "GIORNO " + (today + 1) + " DI 7");
+        String line;
+        if (key.equals("ready")) {
+            line = "ORA PUOI RITIRARE";
+        } else if (key.equals("claimed")) {
+            line = today == 6 ? "PROSSIMA: LUNEDI" : "PROSSIMA: DOMANI";
+        } else if (isAfk(player)) {
+            line = "SEI AFK";
+        } else {
+            line = "GIOCATI " + Math.min(dailyMinutes(), minutesToday(player)) + "/" + dailyMinutes() + " MIN";
+        }
+        GnUi.tinyC2(plugin, t, line, 189, 63, 125, "&#535353", false);
+        if (key.equals("ready")) {
+            int tw = GnUi.tinyWidth(label);
+            int best = 39;
+            for (int o : new int[]{39, 41, 43, 45, 47, 49, 51, 53}) {
+                if (Math.abs(o - tw) < Math.abs(best - tw)) {
+                    best = o;
+                }
+            }
+            int gx = 55 + (80 - (7 + 4 + best)) / 2;
+            GnUi.tinyLeft(t, label, gx + 11, 121, "&f", "&#27779F");
+        }
+        lastCursor = t.cursor();
         return t.build();
     }
 
@@ -1216,7 +1417,7 @@ public final class Rewards implements Listener {
         Holder holder = new Holder("daily");
         holder.type = "daily";
         holder.mainPage = mainPage;
-        Inventory inv = Bukkit.createInventory(holder, SIZE, titleDaily(player.getUniqueId()));
+        Inventory inv = Bukkit.createInventory(holder, SIZE, titleDaily(player.getUniqueId(), mainPage));
         holder.inventory = inv;
         fillDaily(inv, holder, player.getUniqueId());
         player.openInventory(inv);
@@ -1331,7 +1532,7 @@ public final class Rewards implements Listener {
                     holder.type = "daily";
                     pages = 1;
                     holder.page = 0;
-                    title = confirm ? barTitle(newTitle(confirmImage), target, "giornaliera").build() : titleDaily(target);
+                    title = confirm ? barTitle(newTitle(confirmImage), target, "giornaliera").build() : titleDaily(target, mainPage);
                 }
                 default -> {
                     holder.kind = "main";
@@ -1357,7 +1558,7 @@ public final class Rewards implements Listener {
                     : holder.kind.equals("daily")
                     ? List.of("&7azzera: &fgiorni e ritiro di oggi", "", "&cQ per azzerare")
                     : List.of("&7azzera: &ftutte le ricompense", "", "&cQ per azzerare");
-            List<Integer> resetSlots = holder.kind.equals("levels") ? slots("info-sub", 15, 16) : slots("info", 7, 8);
+            List<Integer> resetSlots = holder.kind.equals("levels") || holder.kind.equals("daily") ? slots("info-sub", 15, 16) : slots("info", 7, 8);
             for (int slot : resetSlots) {
                 put(inv, holder, slot, pane(invisibleCmd(), resetName, resetLore, r, false), "reset");
             }
