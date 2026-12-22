@@ -22,8 +22,16 @@ G["p1"] = [
     ("pc_regole", prep("/bm guitest regole"), [SH("pc1_regole"), Hv(22), SH("pc1_regole_tooltip"), S(51), SH("pc1_regole_p2")]),
     ("pc_real", prep("/adminmania userprofile DrakoBlu"), [SH("pc1_real_profilo"), S(20), SH("pc1_real_ban"), S(20), S(42), SH("pc1_real_regole")]),
 ]
-G["p2"] = []
-G["p3"] = []
+G["p2"] = [
+    ("pc_comandi", prep("/bm guitest comandi"), [SH("pc2_comandi"), Hv(34), SH("pc2_comandi_tooltip"), S(19), SH("pc2_comandi_give"), S(34), SH("pc2_comandi_maxa"),
+                                                  S(50), SH("pc2_conferma"), S(37), SH("pc2_comandi_ritorno"), S(30), S(50), SH("pc2_numero"), S(34), SH("pc2_numero_p10"),
+                                                  S(31), SH("pc2_scrivi"), S(19), S(19), SH("pc2_scrivi_11"), S(50), SH("pc2_numero_dopo_scrivi"), S(41), SH("pc2_fatto")]),
+    ("pc_ridotto", prep("/bm guitest ridotto"), [SH("pc2_ridotto"), S(32), SH("pc2_ridotto_azzera"), S(50), SH("pc2_ridotto_conferma")]),
+]
+G["p3"] = [
+    ("pc_qtyvar", prep("/bm guitest qtyvar"), [SH("pc3_qtyvar"), S(23), SH("pc3_qtyvar_ra"), S(43), S(43), SH("pc3_qtyvar_p10"), S(31), SH("pc3_qtyvar_scrivi"), S(47), SH("pc3_qtyvar_ritorno"), S(51), SH("pc3_qtyvar_prendi")]),
+    ("pc_qty", prep("/bm guitest qty"), [SH("pc3_qty"), S(34), SH("pc3_qty_p10"), S(51), SH("pc3_qty_prendi")]),
+]
 want = sys.argv[1:] or list(G)
 steps = [setup]
 for k in want:

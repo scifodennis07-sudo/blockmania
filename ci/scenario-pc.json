@@ -77,7 +77,7 @@
    ]
   },
   {
-   "name": "pc_ban",
+   "name": "pc_comandi",
    "pre": [
     {
      "do": "closeall"
@@ -243,7 +243,7 @@
     },
     {
      "do": "cmd",
-     "text": "/bm guitest ban",
+     "text": "/bm guitest comandi",
      "wait": 0.5,
      "open": false
     },
@@ -255,26 +255,82 @@
    "actions": [
     {
      "do": "shot",
-     "name": "pc1_ban"
+     "name": "pc2_comandi"
     },
     {
      "do": "hover",
-     "n": 20,
+     "n": 34,
      "hover": 1.0
     },
     {
      "do": "shot",
-     "name": "pc1_ban_tooltip"
+     "name": "pc2_comandi_tooltip"
     },
     {
      "do": "slot",
-     "n": 20,
+     "n": 19,
      "hover": 0.5,
      "after": 1.5
     },
     {
      "do": "shot",
-     "name": "pc1_ban_aggiungi"
+     "name": "pc2_comandi_give"
+    },
+    {
+     "do": "slot",
+     "n": 34,
+     "hover": 0.5,
+     "after": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "pc2_comandi_maxa"
+    },
+    {
+     "do": "slot",
+     "n": 50,
+     "hover": 0.5,
+     "after": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "pc2_conferma"
+    },
+    {
+     "do": "slot",
+     "n": 37,
+     "hover": 0.5,
+     "after": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "pc2_comandi_ritorno"
+    },
+    {
+     "do": "slot",
+     "n": 30,
+     "hover": 0.5,
+     "after": 1.5
+    },
+    {
+     "do": "slot",
+     "n": 50,
+     "hover": 0.5,
+     "after": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "pc2_numero"
+    },
+    {
+     "do": "slot",
+     "n": 34,
+     "hover": 0.5,
+     "after": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "pc2_numero_p10"
     },
     {
      "do": "slot",
@@ -284,7 +340,443 @@
     },
     {
      "do": "shot",
-     "name": "pc1_ban_riduci"
+     "name": "pc2_scrivi"
+    },
+    {
+     "do": "slot",
+     "n": 19,
+     "hover": 0.5,
+     "after": 1.5
+    },
+    {
+     "do": "slot",
+     "n": 19,
+     "hover": 0.5,
+     "after": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "pc2_scrivi_11"
+    },
+    {
+     "do": "slot",
+     "n": 50,
+     "hover": 0.5,
+     "after": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "pc2_numero_dopo_scrivi"
+    },
+    {
+     "do": "slot",
+     "n": 41,
+     "hover": 0.5,
+     "after": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "pc2_fatto"
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "pc_ridotto",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "cmd",
+     "text": "/bm guitest ridotto",
+     "wait": 0.5,
+     "open": false
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "shot",
+     "name": "pc2_ridotto"
+    },
+    {
+     "do": "slot",
+     "n": 32,
+     "hover": 0.5,
+     "after": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "pc2_ridotto_azzera"
+    },
+    {
+     "do": "slot",
+     "n": 50,
+     "hover": 0.5,
+     "after": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "pc2_ridotto_conferma"
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "pc_qtyvar",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "con",
+     "text": "tellraw Tester {\"text\":\" \"}",
+     "wait": 0.04
+    },
+    {
+     "do": "cmd",
+     "text": "/bm guitest qtyvar",
+     "wait": 0.5,
+     "open": false
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "shot",
+     "name": "pc3_qtyvar"
+    },
+    {
+     "do": "slot",
+     "n": 23,
+     "hover": 0.5,
+     "after": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "pc3_qtyvar_ra"
     },
     {
      "do": "slot",
@@ -294,208 +786,13 @@
     },
     {
      "do": "slot",
-     "n": 52,
+     "n": 43,
      "hover": 0.5,
      "after": 1.5
     },
     {
      "do": "shot",
-     "name": "pc1_ban_riduci_giorni"
-    },
-    {
-     "do": "slot",
-     "n": 24,
-     "hover": 0.5,
-     "after": 1.5
-    },
-    {
-     "do": "shot",
-     "name": "pc1_ban_rimuovi"
-    }
-   ],
-   "post": [],
-   "wait": 2
-  },
-  {
-   "name": "pc_mute",
-   "pre": [
-    {
-     "do": "closeall"
-    },
-    {
-     "do": "con",
-     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
-     "wait": 0.3
-    },
-    {
-     "do": "sleep",
-     "s": 1.0
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "cmd",
-     "text": "/bm guitest mute",
-     "wait": 0.5,
-     "open": false
-    },
-    {
-     "do": "sleep",
-     "s": 3.0
-    }
-   ],
-   "actions": [
-    {
-     "do": "shot",
-     "name": "pc1_mute"
+     "name": "pc3_qtyvar_p10"
     },
     {
      "do": "slot",
@@ -505,416 +802,17 @@
     },
     {
      "do": "shot",
-     "name": "pc1_mute_riduci"
-    }
-   ],
-   "post": [],
-   "wait": 2
-  },
-  {
-   "name": "pc_warn",
-   "pre": [
-    {
-     "do": "closeall"
-    },
-    {
-     "do": "con",
-     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
-     "wait": 0.3
-    },
-    {
-     "do": "sleep",
-     "s": 1.0
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "cmd",
-     "text": "/bm guitest warn",
-     "wait": 0.5,
-     "open": false
-    },
-    {
-     "do": "sleep",
-     "s": 3.0
-    }
-   ],
-   "actions": [
-    {
-     "do": "shot",
-     "name": "pc1_warn"
+     "name": "pc3_qtyvar_scrivi"
     },
     {
      "do": "slot",
-     "n": 24,
+     "n": 47,
      "hover": 0.5,
      "after": 1.5
     },
     {
      "do": "shot",
-     "name": "pc1_warn_rimuovi"
-    },
-    {
-     "do": "slot",
-     "n": 30,
-     "hover": 0.5,
-     "after": 1.5
-    },
-    {
-     "do": "shot",
-     "name": "pc1_warn_tacca"
-    },
-    {
-     "do": "slot",
-     "n": 20,
-     "hover": 0.5,
-     "after": 1.5
-    },
-    {
-     "do": "shot",
-     "name": "pc1_warn_aggiungi"
-    }
-   ],
-   "post": [],
-   "wait": 2
-  },
-  {
-   "name": "pc_regole",
-   "pre": [
-    {
-     "do": "closeall"
-    },
-    {
-     "do": "con",
-     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
-     "wait": 0.3
-    },
-    {
-     "do": "sleep",
-     "s": 1.0
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "con",
-     "text": "tellraw Tester {\"text\":\" \"}",
-     "wait": 0.04
-    },
-    {
-     "do": "cmd",
-     "text": "/bm guitest regole",
-     "wait": 0.5,
-     "open": false
-    },
-    {
-     "do": "sleep",
-     "s": 3.0
-    }
-   ],
-   "actions": [
-    {
-     "do": "shot",
-     "name": "pc1_regole"
-    },
-    {
-     "do": "hover",
-     "n": 22,
-     "hover": 1.0
-    },
-    {
-     "do": "shot",
-     "name": "pc1_regole_tooltip"
+     "name": "pc3_qtyvar_ritorno"
     },
     {
      "do": "slot",
@@ -924,14 +822,14 @@
     },
     {
      "do": "shot",
-     "name": "pc1_regole_p2"
+     "name": "pc3_qtyvar_prendi"
     }
    ],
    "post": [],
    "wait": 2
   },
   {
-   "name": "pc_real",
+   "name": "pc_qty",
    "pre": [
     {
      "do": "closeall"
@@ -1097,7 +995,7 @@
     },
     {
      "do": "cmd",
-     "text": "/adminmania userprofile DrakoBlu",
+     "text": "/bm guitest qty",
      "wait": 0.5,
      "open": false
     },
@@ -1109,33 +1007,27 @@
    "actions": [
     {
      "do": "shot",
-     "name": "pc1_real_profilo"
+     "name": "pc3_qty"
     },
     {
      "do": "slot",
-     "n": 20,
+     "n": 34,
      "hover": 0.5,
      "after": 1.5
     },
     {
      "do": "shot",
-     "name": "pc1_real_ban"
+     "name": "pc3_qty_p10"
     },
     {
      "do": "slot",
-     "n": 20,
-     "hover": 0.5,
-     "after": 1.5
-    },
-    {
-     "do": "slot",
-     "n": 42,
+     "n": 51,
      "hover": 0.5,
      "after": 1.5
     },
     {
      "do": "shot",
-     "name": "pc1_real_regole"
+     "name": "pc3_qty_prendi"
     }
    ],
    "post": [],
