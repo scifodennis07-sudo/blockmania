@@ -15,6 +15,13 @@ oggetti, varianti, shop, cronologia, liste...). Mai solo nella GUI dello screens
 - Ogni popup ha la sua descrizione specifica dove serve; punteggiatura corretta.
 - Popup si chiudono solo con i pulsanti (conferma/annulla ecc.).
 - Scritte dei pulsanti verde/rosso: font tiny_y91.
+- OGNI PULSANTE DISEGNATO COINCIDE ESATTAMENTE CON GLI SLOT CLICCABILI (griglia 18 px, a scala 3 = slot da 54 px): slot (c, r) = quadrato 18x18
+  a x = 14 + 18c, y = 32 + 18r (immagine 256x256), slot = r*9 + c. Un pulsante e' un rettangolo di slot INTERI (anche 2 o 3), il bordo disegnato
+  e' il bordo degli slot, gli slot sono tutti e soli quelli dentro il rettangolo e nessuno slot e' condiviso con un altro pulsante.
+  Non si spostano gli slot per adattarli al disegno: si ridisegna il pulsante. Popup centrati sulla griglia (7 colonne attorno a x = 95).
+  `GnCmdLayout.java` e' GENERATO dal pack (`tools/popup_griglia.py`, sorgente unica); controllo automatico disegno-vs-slot:
+  `python3 -I tools/verifica_slot_popup.py <plugin>` nel repo pack (e workflow "Verifica slot popup"). Va lanciato prima di ogni commit che tocca un popup.
+- Numeri nei popup: il numero al centro e' cliccabile e si scrive col tastierino (popup scrivi); niente tetto dove non c'e' un massimo (consegna a pile).
 
 ## Navigazione e filtri
 - Numero pagina "N/M" sempre presente (anche 1/1), centrato nella barra frecce, scritto col FONT NORMALE di Minecraft (bianco con ombra, cifre ascii.png: set F700 / font num_y<N>, helper PageNum), MAI coi font tiny.
