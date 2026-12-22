@@ -198,7 +198,11 @@ public final class BlockManiaCommand implements TabExecutor {
                 if (!sender.hasPermission("blockmania.reload")) {
                     plugin.sendCommand(sender, "no-permission");
                 } else if (sender instanceof Player gp) {
-                    plugin.getGnTest().open(gp);
+                    if (args.length > 1) {
+                        plugin.getCmdPopups().test(gp, args[1].toLowerCase(java.util.Locale.ROOT));
+                    } else {
+                        plugin.getGnTest().open(gp);
+                    }
                 }
             }
             case "guidebug" -> {

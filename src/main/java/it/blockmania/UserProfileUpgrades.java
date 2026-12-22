@@ -462,8 +462,10 @@ public final class UserProfileUpgrades implements Listener {
     /** Popup comandi sul livello: aggiungi 1, rimuovi 1, setta, maxa, azzera (reset sempre ultimo). */
     private void askLevelCommand(Player staff, Holder h, String id) {
         Runnable back = () -> reopen(staff, h);
-        ui.openCommands(staff, labelOf(id), List.of("give", "remove", "set", "full", "reset"),
-                cmd -> pick(staff, h, id, cmd), back, false, null, c -> drawBackdrop(c, h));
+        UpgradeManager um = plugin.getUpgrades();
+        ui.openPowerCommands(staff, labelOf(id), "ORA " + um.getLevel(h.target, id) + "/" + um.maxLevel(id),
+                List.of("give", "remove", "set", "full", "reset"),
+                cmd -> pick(staff, h, id, cmd), back, c -> drawBackdrop(c, h));
     }
 
     private void pick(Player staff, Holder h, String id, String cmd) {
@@ -482,18 +484,28 @@ public final class UserProfileUpgrades implements Listener {
             case "give" -> {
                 if (cur >= max) {
                     fail(staff, "&c" + labelOf(id) + " e' gia' al livello massimo (" + max + ").");
+                    back.run();
                 } else {
-                    apply(staff, h, id, cur + 1, "give");
+                    ui.askNumber(staff, "aggiungi " + labelOf(id).toLowerCase(Locale.ROOT),
+                            "AGGIUNGI " + labelOf(id) + " " + cur + "/" + max, 1, max - cur,
+                            v -> {
+                                apply(staff, h, id, (int) Math.min(max, (long) um.getLevel(h.target, id) + v), "give");
+                                back.run();
+                            }, back);
                 }
-                back.run();
             }
             case "remove" -> {
                 if (cur <= 0) {
                     fail(staff, "&c" + labelOf(id) + " e' gia' a livello 0.");
+                    back.run();
                 } else {
-                    apply(staff, h, id, cur - 1, "remove");
+                    ui.askNumber(staff, "rimuovi " + labelOf(id).toLowerCase(Locale.ROOT),
+                            "RIMUOVI " + labelOf(id) + " " + cur + "/" + max, 1, cur,
+                            v -> {
+                                apply(staff, h, id, (int) Math.max(0, (long) um.getLevel(h.target, id) - v), "remove");
+                                back.run();
+                            }, back);
                 }
-                back.run();
             }
             case "set" -> ui.askNumber(staff, "set " + labelOf(id).toLowerCase(Locale.ROOT),
                     "SETTA " + labelOf(id) + " " + cur + "/" + max, 0, max,
