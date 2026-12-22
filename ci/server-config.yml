@@ -13,3 +13,10 @@ turni:
 deposito:
   ranks:
     player: 2
+# potenziamenti (GUI lanciapalle e profilo staff): sfondo disegnato come in produzione (U+3C03, largo 179 + 1), altrimenti nel CI si vedono icone senza modello
+upgrade-gui:
+  title:
+    text: "&f{shift:-15}\u3c03"
+    font: ""
+    widths:
+      "\u3c03": 179

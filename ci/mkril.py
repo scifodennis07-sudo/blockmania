@@ -22,63 +22,52 @@ def prep(cmd, wait=3.0):
     return [dict(do="closeall"), CON("execute as Tester at @s run tp @s 0.5 -60 8.5 180 12"), SL(1.0)] + CLR + [dict(do="cmd", text=cmd, wait=0.5, open=False), SL(wait)]
 def step(name, pre, acts): return dict(name=name, pre=pre, actions=acts, post=[], wait=2)
 
-setup = copy.deepcopy([s for s in audit["steps"] if s["name"] == "setup"][0])
+setup = dict(name="setup", wait=2, noshot=True, actions=[CON(c) for c in ("gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "time set 6000", "weather clear", "gamerule sendCommandFeedback false", "gamerule logAdminCommands false", "gamerule announceAdvancements false", "gamemode creative Tester", "recipe give Tester *")] + [SL(14)])
 # oggetti per il deposito (shift+click dall'inventario)
-setup["actions"] += [CON(c) for c in ("give Tester diamond_sword 1", "give Tester diamond 64", "give Tester emerald 32", "give Tester golden_apple 16",
+setup["actions"] = setup["actions"][:-1] + [CON(c) for c in ("give Tester diamond_sword 1", "give Tester diamond 64", "give Tester emerald 32", "give Tester golden_apple 16",
                                       "give Tester netherite_ingot 12", "give Tester bow 1", "give Tester name_tag 3")] + [SL(3)]
 steps = [setup]
+byname = {s["name"]: s for s in pc["steps"]}
+# popup comandi: qtyvar/qty per primi (un popup di conferma aperto impedisce di riaprirne altri); ridotto per ultimo + recupero
+for n in ("pc_qtyvar", "pc_qty", "pc_ban", "pc_regole", "pc_real", "pc_comandi", "pc_ridotto"):
+    steps.append(copy.deepcopy(byname[n]))
+steps.append(dict(name="recupero", wait=1, noshot=True, pre=[dict(do="closeall"), dict(do="closeall")], actions=[]))
 
-# ---- 1. profilo player pagina 2 (8 tasti: miniere, potenziamenti, deposito, chiavi | ricompense, pass, assegni, buoni)
-P2 = [("45", 45), ("46", 46), ("47", 47), ("48", 48), ("50", 50), ("51", 51), ("52", 52), ("53", 53)]
-acts = [GR("p1_tester_profilo"), S(6, hover=0.4, after=1.8), GR("p2_profilo_pagina2")]
-for nm, n in P2: acts += [Hv(n, hover=1.1), SH("p2_tip_slot%s" % nm)]
-steps.append(step("prof_tester_p2", prep("/adminmania userprofile Tester"), acts))
-acts = [GR("p1_drako_profilo"), S(6, hover=0.4, after=1.8), SH("p2_drako_profilo_pagina2"), Hv(47, hover=1.1), SH("p2_drako_tip_deposito")]
-steps.append(step("prof_drako_p2", prep("/adminmania userprofile DrakoBlu"), acts))
-# pulsanti della pagina 2: ognuno apre la sua GUI e poi si torna
-for nm, n in (("potenz", 46), ("deposito", 47), ("chiavi", 48), ("ricomp", 50), ("pass", 51), ("assegni", 52), ("buoni", 53), ("miniere", 45)):
-    steps.append(step("prof_p2_btn_" + nm, prep("/adminmania userprofile Tester"),
-                      [S(6, hover=0.4, after=1.6), S(n, hover=0.4, after=2.0), SH("p2btn_" + nm)]))
-
-# ---- 2. popup BAN/MUTE/WARN/regole/comandi/ridotto/quantita' (gui-popup-comandi)
-for s in pc["steps"]:
-    if s["name"] != "setup": steps.append(copy.deepcopy(s))
-
-# ---- 3. deposito
-d = [s for s in dep["steps"] if s["name"] != "setup" and not s["name"].startswith("profilo")]
-first = True
-for s in d:
-    s = copy.deepcopy(s)
-    if first:
-        s["pre"] = prep("/deposito 1")[:-2] + [dict(do="cmd", text="/deposito", wait=0.5, open=False), SL(3)]
-        s.pop("cmd", None); first = False
-    steps.append(s)
-
-# ---- 4. /bm items reale + popup quantita' (clic destro sulla prima scheda) + /adminmania items list
-steps.append(step("bm_items", prep("/bm items"), [GR("i0_bm_items"), S(9, button=3, hover=0.5, after=1.8), GR("i1_popup_qty"),
-                  S(34, hover=0.5, after=1.4), SH("i2_popup_p10")]))
-steps.append(step("bm_items_cat", prep("/bm items"), [S(6, hover=0.4, after=1.6), SH("i3_cat2"), S(47, hover=0.4, after=1.6), SH("i4_cat3"),
-                  S(49, hover=0.4, after=1.6), SH("i5_cat4"), S(51, hover=0.4, after=1.6), SH("i6_cat5"), S(53, hover=0.4, after=1.6), SH("i7_cat6")]))
-for s in gn["steps"]:
-    if s["name"] == "items": steps.append(copy.deepcopy(s))
-
-# ---- 5. miniere, regole, task, ticket, ricompense (livelli, pass, giornaliera)
-for s in audit["steps"]:
-    if s["name"] in ("08_mines", "11_rules", "12_task", "14_ticketp"): steps.append(copy.deepcopy(s))
-steps.append(step("mines_tester", prep("/mines"), [GR("m0_mines"), S(6, hover=0.4, after=1.5), SH("m1_mines2")]))
-for s in gn["steps"]:
-    if s["name"].startswith("rw"): steps.append(copy.deepcopy(s))
+# profilo player pagina 2 + potenziamenti staff (con titolo/sfondo del config di produzione, vedi server-config.yml)
+steps.append(step("prof_tester_p2", prep("/adminmania userprofile Tester"), [S(6, hover=0.4, after=1.8), GR("p2_profilo_pagina2"), Hv(47, hover=1.1), SH("p2_tip_deposito")]))
 steps.append(step("potenz_staff", prep("/adminmania userprofile Tester"), [S(6, hover=0.4, after=1.6), S(46, hover=0.4, after=2.0), GR("up0_potenziamenti_staff"),
                   S(51, hover=0.4, after=1.6), SH("up1_pagina_succ")]))
-json.dump({"player": "Tester", "steps": steps}, open(HERE + "/scenario-rilascio.json", "w"), indent=1)
-print("A passi", len(steps))
+steps.append(step("potenz_staff_livello", prep("/adminmania userprofile Tester"), [S(6, hover=0.4, after=1.6), S(46, hover=0.4, after=2.0), S(20, hover=0.4, after=1.8), GR("up2_popup_livello")]))
 
-# ---- lanciapalle
-ms = [dict(name="setup", wait=2, noshot=True, actions=[CON("gamerule doDaylightCycle false"), CON("time set 6000"), CON("weather clear"),
-        CON("gamerule sendCommandFeedback false"), CON("gamemode creative Tester"), SL(2)])]
-ms += [copy.deepcopy(s) for s in mani["steps"] if s["name"] in ("spawn", "dai_lanciapalle", "mano_lanciapalle", "munizioni")]
-ms.append(dict(name="lp_upgrade_gui", wait=2, gui=True, actions=[dict(do="click", n=1, button=3, gap=0.5), SL(2.0), GR("lp1_upgrade_gui"),
+# deposito (vault 1 e pagine bloccate)
+d = [s for s in dep["steps"] if s["name"] in ("apri_pagina1_vuota", "deposita_shift_click", "pagina3_bloccata", "pagina5_bloccata")]
+for i, s in enumerate(d):
+    s = copy.deepcopy(s)
+    if i == 0:
+        s["pre"] = prep("/deposito 1")[:-2] + [dict(do="cmd", text="/deposito", wait=0.5, open=False), SL(3)]
+        s.pop("cmd", None)
+    steps.append(s)
+
+# /adminmania items list (il vecchio /bm items rimanda li'): popup quantita' reale (note block con frecce varianti, e oggetto normale)
+steps.append(step("items_nb_qtyvar", prep("/adminmania items list"), [GR("ir0_items"), S(9, button=3, hover=0.5, after=2.0), GR("ir1_popup_notebloc"),
+                  S(43, hover=0.4, after=1.3), SH("ir2_popup_notebloc_freccia"), S(34, hover=0.4, after=1.3), SH("ir3_popup_notebloc_p10")]))
+steps.append(step("items_stick_qty", prep("/adminmania items list"), [S(47, hover=0.4, after=1.8), S(9, button=3, hover=0.5, after=2.0), GR("ir4_popup_stick"),
+                  S(34, hover=0.4, after=1.3), SH("ir5_popup_stick_p10")]))
+
+# miniere, regole, ricompense (livelli di piu' tipi, pass, giornaliera)
+steps.append(step("mines", prep("/mines"), [SH("m0_mines")]))
+steps.append(step("rules", prep("/adminmania rules"), [SH("d01_rules")]))
+steps.append(step("rw_main", prep("/bm ricompense"), [GR("w0_main")]))
+for n in (9, 18, 27, 36, 45, 14, 23, 32):
+    steps.append(step("rw_lv_%d" % n, prep("/bm ricompense"), [S(n, hover=0.4, after=2.0), SH("w1_livelli_slot%d" % n), SL(2.5), SH("w1_livelli_slot%d_bis" % n)]))
+steps.append(step("rw_pass", prep("/bm ricompense"), [S(50, hover=0.4, after=2.0), SH("w2_pass")]))
+steps.append(step("rw_day", prep("/bm ricompense"), [S(41, hover=0.4, after=2.0), SH("w3_daily")]))
+
+# lanciapalle: GUI potenziamenti (tasto sinistro), mano base, mira, sparo
+steps.append(dict(name="lp_chiudi", wait=1, noshot=True, pre=[dict(do="closeall")], actions=[]))
+steps += [copy.deepcopy(s) for s in mani["steps"] if s["name"] in ("dai_lanciapalle", "mano_lanciapalle", "munizioni")]
+steps.append(dict(name="lp_upgrade_gui", wait=2, gui=True, actions=[dict(do="click", n=1, button=1, gap=0.5), SL(2.5), GR("lp1_upgrade_gui"),
         S(51, hover=0.4, after=1.6), SH("lp2_upgrade_pag2"), S(47, hover=0.4, after=1.6), SH("lp3_upgrade_pag1"), dict(do="key", key="Escape", wait=1.0)]))
-ms += [copy.deepcopy(s) for s in mani["steps"] if s["name"] in ("mani_base", "mani_azioni", "mani_fine")]
-json.dump({"player": "Tester", "steps": ms}, open(HERE + "/scenario-rilascio-mani.json", "w"), indent=1)
-print("B passi", len(ms))
+steps += [copy.deepcopy(s) for s in mani["steps"] if s["name"] in ("mani_base", "mani_azioni", "mani_fine")]
+json.dump({"player": "Tester", "steps": steps}, open(HERE + "/scenario-rilascio.json", "w"), indent=1)
+print("passi", len(steps))
