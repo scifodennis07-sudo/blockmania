@@ -1609,7 +1609,28 @@ public final class UserProfileGui implements Listener {
      * (stesso sfondo dei popup di pageAction).
      */
     private java.util.function.Consumer<GuiTitle> popupBg(UUID target, int page) {
-        return g -> drawDimmedBackground(g, target, page);
+        return new ProfileBg(this, target, page);
+    }
+
+    /**
+     * Sfondo dei popup del profilo: scena della pagina a colori pieni + titolo (come prima). In piu' porta con se' target e pagina:
+     * i popup comandi (CmdPopups.bgOf) lo riconoscono e al posto della scena scurita usano scena + velo (veiledBackground).
+     */
+    static final class ProfileBg implements java.util.function.Consumer<GuiTitle> {
+        final UserProfileGui gui;
+        final UUID target;
+        final int page;
+
+        ProfileBg(UserProfileGui gui, UUID target, int page) {
+            this.gui = gui;
+            this.target = target;
+            this.page = page;
+        }
+
+        @Override
+        public void accept(GuiTitle g) {
+            gui.drawDimmedBackground(g, target, page);
+        }
     }
 
     private void staminaMenu(Player p, UUID target, int page) {
@@ -1718,17 +1739,35 @@ public final class UserProfileGui implements Listener {
         plugin.getProfileHistory().open(p, target, kind, 0, () -> back(p, target));
     }
 
+    /** Popup BAN / MUTE / WARN (CmdPopups.sanctions): AGGIUNGI -> scelta regola, RIMUOVI, RIDUCI (solo ban e mute); la "i" = cronologia. */
     private void sanctionMenu(Player p, UUID target, SanctionManager.Kind kind, int page) {
         if (!authorize(p, target, "sanctions", "see", 0)) {
             return;
         }
-        // mute e ban: solo add/remove/reduce (il reset si fa dalla cronologia); warn: add/remove/reset (reset sempre ultimo)
-        List<String> cmds = kind == SanctionManager.Kind.WARN ? List.of("add", "remove", "reset") : List.of("add", "remove", "reduce");
-        String label = kind.name().toLowerCase(java.util.Locale.ROOT);   // senza nick (e' gia' nel titolo): mai tagliato
-        plugin.getProfileUi().openCommands(p, label, cmds,
-                cmd -> Bukkit.getScheduler().runTask(plugin, () -> sanctionPick(p, target, kind, cmd, page)),
-                () -> back(p, target), true, () -> Bukkit.getScheduler().runTask(plugin, () -> openHistory(p, target, kind)),
-                popupBg(target, page));
+        CmdPopups.SanctView v = new CmdPopups.SanctView();
+        v.kind = kind.name();
+        v.bg = plugin.getCmdPopups().bgOf(popupBg(target, page));
+        v.status = () -> {
+            if (kind == SanctionManager.Kind.WARN) {
+                return "";
+            }
+            SanctionManager.Status st = statusOf(target, kind);
+            return st.active() ? "ATTIVO " + CmdPopups.leftText(st.endMs() - System.currentTimeMillis()) : "NESSUN " + kind.name() + " ATTIVO";
+        };
+        v.remainingMs = () -> {
+            if (kind == SanctionManager.Kind.WARN) {
+                return 0L;
+            }
+            SanctionManager.Status st = statusOf(target, kind);
+            return st.active() ? Math.max(1L, st.endMs() - System.currentTimeMillis()) : 0L;
+        };
+        v.warns = () -> plugin.getSanctions().warns(target);
+        v.add = () -> sanctionPick(p, target, kind, "add", page);
+        v.remove = () -> sanctionPick(p, target, kind, "remove", page);
+        v.reduce = cut -> reduceBy(p, target, kind, page, cut);
+        v.history = () -> Bukkit.getScheduler().runTask(plugin, () -> openHistory(p, target, kind));
+        v.back = () -> back(p, target);
+        plugin.getCmdPopups().sanctions(p, v);
     }
 
     private void sanctionPick(Player p, UUID target, SanctionManager.Kind kind, String cmd, int page) {
@@ -1741,14 +1780,10 @@ public final class UserProfileGui implements Listener {
             back(p, target);
             return;
         }
-        UserProfilePowers ui = plugin.getProfileUi();
-        Runnable cancel = () -> back(p, target);
-        switch (cmd) {
-            case "add" -> askRuleCode(p, target, kind, page);
-            case "reduce" -> reduceInfo(p, target, kind, page);
-            case "remove", "reset" -> ui.confirm(p, (cmd.equals("remove") ? "Togliere il " + k + " a " : "Azzerare i " + k + " di ")
-                    + nameOf(target) + "?", popupBg(target, page), () -> doSanction(p, target, kind, cmd, 0), cancel);
-            default -> back(p, target);
+        if (cmd.equals("add")) {
+            askRuleCode(p, target, kind, page);
+        } else {
+            doSanction(p, target, kind, cmd, 0);   // RIMUOVI: la conferma e' gia' il tasto CONFERMA del popup
         }
     }
 
@@ -1767,7 +1802,7 @@ public final class UserProfileGui implements Listener {
     }
 
     // ------------------------------------------------------------------
-    //  ONDATA 5 punto L: RIDUCI ban / mute = info, poi incudine col tempo che DEVE ANCORA FARE (H/D/M/S)
+    //  RIDUCI ban / mute dal popup (gui-popup-comandi): MINUTI / ORE / GIORNI e quanto togliere
     // ------------------------------------------------------------------
 
     private SanctionManager.Status statusOf(UUID target, SanctionManager.Kind kind) {
@@ -1779,80 +1814,31 @@ public final class UserProfileGui implements Listener {
         return ms > 10L * 365 * 86_400_000L ? "permanente" : SanctionManager.fmt(ms).trim();
     }
 
-    /** Info (durata totale, gia' scontato, quanto manca) in un popup, poi l'incudine. */
-    private void reduceInfo(Player p, UUID target, SanctionManager.Kind kind, int page) {
-        String k = kind.name().toLowerCase(java.util.Locale.ROOT);
-        SanctionManager.Status st = statusOf(target, kind);
-        if (!st.active()) {
-            GuiMsg.send(plugin, p, "&c" + nameOf(target) + " non ha un " + k + " attivo");
-            sanctionMenu(p, target, kind, page);
+    /** RIDUCI dal popup: toglie cutMs alla sanzione attiva (deve restarne almeno un po'). */
+    private void reduceBy(Player p, UUID target, SanctionManager.Kind kind, int page, long cut) {
+        if (!p.isOnline()) {
             return;
         }
-        long now = System.currentTimeMillis();
-        String text = k.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + k.substring(1) + " di " + nameOf(target) + ". Durata totale: "
-                + left(st.totalMs()) + ". Gia scontato: " + left(Math.max(0, now - st.startMs())) + ". Manca: " + left(st.endMs() - now) + ".";
-        plugin.getProfileUi().confirmOver(p, text, popupBg(target, page), () -> reduceAsk(p, target, kind, page),
-                () -> sanctionMenu(p, target, kind, page), null, "avanti", "indietro");
-    }
-
-    private void reduceAsk(Player p, UUID target, SanctionManager.Kind kind, int page) {
         String k = kind.name().toLowerCase(java.util.Locale.ROOT);
         SanctionManager.Status st = statusOf(target, kind);
-        if (!st.active()) {
-            sanctionMenu(p, target, kind, page);
-            return;
-        }
-        long now = System.currentTimeMillis();
-        List<String> info = List.of("&7durata totale: &f" + left(st.totalMs()),
-                "&7gia scontato: &f" + left(Math.max(0, now - st.startMs())),
-                "&7manca: &f" + left(st.endMs() - now));
-        UserProfilePowers ui = plugin.getProfileUi();
-        ui.anvilNote("Scrivi quanto tempo deve ancora fare.", "Formato H D M S, per esempio 10H o 2D.", info);
-        ui.askText(p, "tempo che deve ancora fare", "RIDUCI " + k.toUpperCase(java.util.Locale.ROOT), "", txt -> {
-            if (!p.isOnline()) {
-                return;
-            }
-            reduceApply(p, target, kind, page, txt == null ? "" : txt.trim().toLowerCase(java.util.Locale.ROOT));
-        }, () -> sanctionMenu(p, target, kind, page));
-    }
-
-    private void reduceApply(Player p, UUID target, SanctionManager.Kind kind, int page, String in) {
-        String k = kind.name().toLowerCase(java.util.Locale.ROOT);
-        SanctionManager.Status st = statusOf(target, kind);
-        if (!st.active()) {
-            sanctionMenu(p, target, kind, page);
-            return;
-        }
         long remaining = st.endMs() - System.currentTimeMillis();
-        long ms = in.isEmpty() ? -1 : in.equals("azzera") ? 0 : Rules.parseDurationMs(in);
-        String err = null;
-        if (ms == 0) {
-            err = "Per ridurre devi solo ridurre. Per togliere il " + k + " usa la sezione TOGLI";
-        } else if (ms == -1) {
-            err = "Formato non valido. Scrivi il tempo come 10H, 2D, 30M o 45S";
-        } else if (ms == -2) {
-            err = "Tempo troppo grande. Scrivi un tempo minore di quello che manca";
-        } else if (ms >= remaining) {
-            err = "Il tempo deve essere minore di quello che manca: " + left(remaining);
-        }
-        if (err != null) {
-            plugin.getProfileUi().confirmOver(p, err, popupBg(target, page), () -> reduceAsk(p, target, kind, page),
-                    () -> sanctionMenu(p, target, kind, page), null, "riprova", "indietro");
+        if (!st.active() || cut <= 0 || cut >= remaining) {
+            GuiMsg.send(plugin, p, "&cil tempo da togliere deve essere minore di quello che manca" + (st.active() ? ": " + left(remaining) : ""));
+            sanctionMenu(p, target, kind, page);
             return;
         }
         if (!authorize(p, target, "sanctions", "undo", 0)) {
             back(p, target);
             return;
         }
-        long cut = remaining - ms;
         SanctionManager sm = plugin.getSanctions();
         if (kind == SanctionManager.Kind.BAN) {
             sm.reduceBan(target, cut, p.getUniqueId());
         } else {
             sm.reduceMute(target, cut, p.getUniqueId());
         }
-        audit(p, "sanctions." + k + " reduce " + nameOf(target) + " resta " + (ms / 1000L) + "s");
-        GuiMsg.send(plugin, p, "&a" + k + " ridotto: a " + nameOf(target) + " restano " + left(ms));
+        audit(p, "sanctions." + k + " reduce " + nameOf(target) + " di " + (cut / 1000L) + "s, resta " + ((remaining - cut) / 1000L) + "s");
+        GuiMsg.send(plugin, p, "&a" + k + " ridotto: a " + nameOf(target) + " restano " + left(remaining - cut));
         plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
         back(p, target);
     }

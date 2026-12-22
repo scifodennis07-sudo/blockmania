@@ -505,21 +505,9 @@ public final class UserProfilePowers implements Listener {
             later(onMenu);
             return;
         }
-        List<String> ids = new ArrayList<>();
-        Map<String, Rules.Rule> byCode = new HashMap<>();
-        Map<String, String[]> info = new HashMap<>();
-        for (Rules.Rule r : sorted) {
-            ids.add(r.code());
-            byCode.put(r.code(), r);
-            String len = r.type() == Rules.Type.WARN ? "warn" : Rules.timeLabel(r);
-            info.put(r.code(), new String[]{"&f" + r.code() + " &7" + r.title(), "sanzione: &f" + len, "&eclicca per scegliere"});
-        }
-        openPicker(p, "regola " + kindLabel, ids, info, code -> {
-            Rules.Rule r = byCode.get(code);
-            if (r != null) {
-                ruleAsk(p, kindLabel, who, r, bg, onCancel, finalText, onDone);
-            }
-        }, onMenu, bg);
+        // scelta della regola: griglia 5x4 (CmdPopups.ruleList), un clic sulla regola la sceglie
+        plugin.getCmdPopups().ruleList(p, bg, kindLabel.toUpperCase(java.util.Locale.ROOT), sorted,
+                r -> ruleAsk(p, kindLabel, who, r, bg, onCancel, finalText, onDone), onMenu);
     }
 
     private void ruleAsk(Player p, String kindLabel, String who, Rules.Rule r, Consumer<GuiTitle> bg, Runnable onCancel,
