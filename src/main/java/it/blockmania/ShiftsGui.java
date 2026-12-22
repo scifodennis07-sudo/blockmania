@@ -57,7 +57,7 @@ public final class ShiftsGui implements Listener {
     private static final int NOW_ADV = 35;
     private static final int TAB_X = 147;     // tessere ESTERNO/INTERNO attive: x 147, advance reale 29
     private static final int TAB_ADV = 29;
-    /** Orari centrati nella cella: font tiny_y<N> per riga (N = ultima riga delle lettere = item + 4), centro x 31,5 (cx2 = 63). */
+    /** Orari centrati nella cella: font tiny_y<N> per riga (lettere N+1..N+5 + ombra: tiny_y37 = y38..42, centro cella y33..48), centro x 31,5 (cx2 = 63). */
     private static final String[] TIME_FONTS = Ondata4Glyphs.TURNI_TIME_FONTS;
     private static final int TIME_CX2 = 63;
     private static final String TIME_SHADOW = "&#444444";

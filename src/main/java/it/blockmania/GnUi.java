@@ -43,4 +43,117 @@ final class GnUi {
         int adv = plain.length() * 6;
         digits(plugin, g, plain, cx - (adv - 1) / 2, font);
     }
+
+    // ---------- testo piccolo (tiny) a quota fissa: font gnt_y<N> del pack (lettere alte 5 px da N+1 a N+5, ombra 1 px sotto) ----------
+    private static final char TINY = '\uf500';
+    private static final char TINY_SH = '\uf600';
+    private static final String PUNCT = "!?,.:'-/%()#+";
+    private static final int[] PUNCT_ADV = {2, 5, 3, 2, 2, 2, 4, 4, 6, 3, 3, 6, 4};
+
+    /** Solo i caratteri che il font tiny ha (lettere e cifre ASCII, punteggiatura), accenti tolti, spazi singoli. */
+    static String safe(String raw) {
+        String plain = java.text.Normalizer.normalize(raw == null ? "" : raw, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        StringBuilder sb = new StringBuilder();
+        for (char ch : plain.toCharArray()) {
+            sb.append(ch < 128 && (Character.isLetterOrDigit(ch) || PUNCT.indexOf(ch) >= 0) ? ch : ' ');
+        }
+        return sb.toString().replaceAll(" +", " ").trim();
+    }
+
+    static int tinyAdvance(String text) {
+        int total = 0;
+        for (char ch : text.toCharArray()) {
+            int pi = PUNCT.indexOf(ch);
+            total += pi >= 0 ? PUNCT_ADV[pi] : ch == ' ' ? 4 : (ch == 'i' || ch == 'I' || ch == '1') ? 4 : 6;
+        }
+        return total;
+    }
+
+    private static String letters(String text, char base) {
+        StringBuilder sb = new StringBuilder();
+        for (char ch : text.toCharArray()) {
+            sb.append(ch < 128 && (Character.isLetterOrDigit(ch) || PUNCT.indexOf(ch) >= 0) ? (char) (base + ch) : ' ');
+        }
+        return sb.toString();
+    }
+
+    /**
+     * Una riga di testo piccolo CENTRATA su cx (x immagine), con le lettere alte da y+1 a y+5 (font gnt_y<y>). color = codice colore
+     * ("&f", "&#535353"); shadow = ombra 1 px a destra (come topTitle). Il testo e' accorciato lettera per lettera se supera max px.
+     * Sempre dopo tutti i glifi del popup (stesso titolo, cursore reale): i font gnt_* hanno z-order di prima comparsa.
+     */
+    static void tiny(BlockMania plugin, GuiTitle g, String raw, int cx, int y, int max, String color, boolean shadow) {
+        String t = safe(raw);
+        while (tinyAdvance(t) > max && t.length() > 1) {
+            t = t.substring(0, t.length() - 1).trim();
+        }
+        if (t.isEmpty()) {
+            return;
+        }
+        String font = "minecraft:gnt_y" + y;
+        int st = cx - Math.max(0, tinyAdvance(t) - 1) / 2;
+        int off = 0;
+        for (String w : t.split(" ")) {
+            if (w.isEmpty()) {
+                continue;
+            }
+            int wa = tinyAdvance(w);
+            if (shadow) {
+                g.at(st + off + 1 + IMG, GuiTitle.shadowCode(plugin) + letters(w, TINY_SH), font, wa);
+            }
+            g.at(st + off + IMG, color + letters(w, TINY), font, wa);
+            off += wa + 4;
+        }
+    }
+
+    /** Come tiny(), ma con colore dell'ombra a scelta (es. "&#27779F" sotto un pulsante blu). */
+    static void tinyShadow(BlockMania plugin, GuiTitle g, String raw, int cx, int y, int max, String color, String shadowColor) {
+        String t = safe(raw);
+        while (tinyAdvance(t) > max && t.length() > 1) {
+            t = t.substring(0, t.length() - 1).trim();
+        }
+        if (t.isEmpty()) {
+            return;
+        }
+        tinyLeft(g, t, cx - Math.max(0, tinyAdvance(t) - 1) / 2, y, color, shadowColor);
+    }
+
+    /** Testo piccolo che INIZIA a x immagine (come L.draw_text delle proposte). shadowColor null = senza ombra. */
+    static void tinyLeft(GuiTitle g, String raw, int x, int y, String color, String shadowColor) {
+        String t = safe(raw);
+        if (t.isEmpty()) {
+            return;
+        }
+        String font = "minecraft:gnt_y" + y;
+        int off = 0;
+        for (String w : t.split(" ")) {
+            if (w.isEmpty()) {
+                continue;
+            }
+            int wa = tinyAdvance(w);
+            if (shadowColor != null) {
+                g.at(x + off + 1 + IMG, shadowColor + letters(w, TINY_SH), font, wa);
+            }
+            g.at(x + off + IMG, color + letters(w, TINY), font, wa);
+            off += wa + 4;
+        }
+    }
+
+    /** Come tiny(), centrato come L.draw_text_c(im, s, cx2, ...): x = (cx2 - larghezza visibile) / 2 (es. 189 = centro 94,5). */
+    static void tinyC2(BlockMania plugin, GuiTitle g, String raw, int cx2, int y, int max, String color, boolean shadow) {
+        String t = safe(raw);
+        while (tinyAdvance(t) > max && t.length() > 1) {
+            t = t.substring(0, t.length() - 1).trim();
+        }
+        if (t.isEmpty()) {
+            return;
+        }
+        tinyLeft(g, t, (cx2 - Math.max(0, tinyAdvance(t) - 1)) / 2, y, color, shadow ? GuiTitle.shadowCode(plugin) : null);
+    }
+
+    /** Larghezza esatta (px visibili) di un testo tiny: serve per scegliere la variante di targhetta / bottone. */
+    static int tinyWidth(String raw) {
+        String t = safe(raw);
+        return Math.max(0, tinyAdvance(t) - 1);
+    }
 }

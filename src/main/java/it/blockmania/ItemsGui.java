@@ -44,7 +44,17 @@ public final class ItemsGui implements Listener {
     /** Correzione dell'avanzamento: stessa degli altri testi delle GUI (centro 94, IMG -22 come Tickets). */
     private static final int IMG = -22;
 
-    private record Entry(ItemStack give, ItemStack show) {
+    /** l1/l2 = le due righe della targhetta (tiny), num = numero dell'oggetto (per i segnaposto). */
+    private record Entry(ItemStack give, ItemStack show, String l1, String l2, int num) {
+    }
+
+    /** G2: 12 schede (3 colonne x 4 righe) da 3 slot per pagina; scheda n = riga n/3, colonna n%3, slot dell'oggetto = 9 + 9*riga + 3*colonna. */
+    private static final int CARDS = 12;
+    /** Vecchio passo (36 per pagina): resta nel fondale scurito delle varianti. */
+    private static final int OLD_PER = 36;
+
+    private static int cardSlot(int n) {
+        return 9 + 9 * (n / 3) + 3 * (n % 3);
     }
 
     /** Serve a riconoscere la nostra GUI tra tutti gli inventari. */
@@ -169,7 +179,7 @@ public final class ItemsGui implements Listener {
             List<String> blockHint = c.contains(P + "block-lore") ? c.getStringList(P + "block-lore") : hint;
             for (int n = 1; n <= plugin.getMaxBlock(); n++) {
                 ItemStack give = plugin.createBlockItem(n);
-                out.add(new Entry(give, withHint(give, blockHint)));
+                out.add(new Entry(give, withHint(give, blockHint), "NOTE", String.valueOf(n), n));
             }
             return out;
         }
@@ -193,7 +203,7 @@ public final class ItemsGui implements Listener {
             }
             if (launcher != null) {
                 ItemStack give = plugin.createItem(launcher, player);
-                out.add(new Entry(give, withHint(give, hint)));
+                out.add(new Entry(give, withHint(give, hint), "LANCIA", "PALLE", cmd));
                 continue;
             }
             ItemStack give = new ItemStack(material);
@@ -215,7 +225,7 @@ public final class ItemsGui implements Listener {
             }
             LoreWrap.fix(showMeta);   // lore a capo, nome non troppo lungo
             show.setItemMeta(showMeta);
-            out.add(new Entry(give, show));
+            out.add(new Entry(give, show, "CMD", String.valueOf(cmd), cmd));
         }
         return out;
     }
@@ -234,7 +244,7 @@ public final class ItemsGui implements Listener {
     }
 
     private int perPage() {
-        return Math.max(1, slots("grid").size());
+        return CARDS;
     }
 
     // ---------- titolo ----------
@@ -242,7 +252,19 @@ public final class ItemsGui implements Listener {
     private Component title(int page, int pages, String categoryName, Holder holder) {
         var c = plugin.getConfig();
         GuiTitle t = new GuiTitle(plugin);
-        t.text(c.getString(P + "title.text", "&8oggetti"), c.getString(P + "title.font", ""), P + "title");
+        // G2: fondo nuovo (glifo proprio, cursore reale), tasto categoria premuto, 12 schede (o segnaposto), poi testi tiny
+        GnUi.glyph(t, "items.base");
+        if (holder != null && holder.category >= 0 && holder.category < 5) {
+            GnUi.glyph(t, "items.cat_on_" + (holder.category + 1));
+        }
+        if (holder != null) {
+            for (int n = 0; n < CARDS; n++) {
+                int idx = holder.page * CARDS + n;
+                GnUi.glyph(t, "items." + (idx < holder.entries.size() ? "card" : "vuota") + "_r" + (n / 3 + 1), 54 * (n % 3));
+            }
+            cardTexts(t, holder);
+        }
+        t.atComponent(t.cursor(), Component.empty(), -7);   // da qui il cursore e' 7 px indietro (convenzione IMG = -22)
         // nome della GUI centrato nella barra grigia in alto
         UpgradeManager.barTitle(plugin, t, categoryName == null || categoryName.isBlank() ? "OGGETTI"
                 : "OGGETTI " + categoryName, "OGGETTI");
@@ -255,6 +277,33 @@ public final class ItemsGui implements Listener {
                 c.getString(P + "title.number.font", ""));
         drawBlockGlyphs(t, holder);
         return t.build();
+    }
+
+    /** Righe della targhetta (tiny, 2 righe centrate): segnaposto = numero successivo in grigio. */
+    private void cardTexts(GuiTitle t, Holder holder) {
+        Entry last = holder.entries.isEmpty() ? null : holder.entries.get(holder.entries.size() - 1);
+        for (int n = 0; n < CARDS; n++) {
+            int idx = holder.page * CARDS + n;
+            int top = 50 + 18 * (n / 3);
+            int cx = 50 + 54 * (n % 3);
+            String l1;
+            String l2;
+            boolean ph = idx >= holder.entries.size();
+            if (!ph) {
+                Entry e = holder.entries.get(idx);
+                l1 = e.l1();
+                l2 = e.l2();
+            } else {
+                if (last == null) {
+                    continue;
+                }
+                l1 = last.l1().equals("LANCIA") ? "CMD" : last.l1();
+                l2 = String.valueOf(last.num() + (idx - holder.entries.size() + 1));
+            }
+            String col = ph ? "&#7F7F7F" : "&f";
+            GnUi.tinyShadow(plugin, t, l1, cx, top + 3, 34, col, ph ? null : GuiTitle.shadowCode(plugin));
+            GnUi.tinyShadow(plugin, t, l2, cx, top + 10, 34, col, ph ? null : GuiTitle.shadowCode(plugin));
+        }
     }
 
     /** True se questa pagina disegna i cubetti dei note block con il font. */
@@ -270,7 +319,7 @@ public final class ItemsGui implements Listener {
         if (!holder.glyphs) {
             return 0;
         }
-        int index = holder.page * perPage() + gridIndex;
+        int index = holder.page * CARDS + gridIndex;
         if (index >= holder.entries.size() || index + 1 > NB_GLYPHS) {
             return 0;
         }
@@ -281,10 +330,9 @@ public final class ItemsGui implements Listener {
         if (!holder.glyphs) {
             return;
         }
-        List<Integer> grid = slots("grid");
-        for (int i = 0; i < grid.size(); i++) {
+        for (int i = 0; i < CARDS; i++) {
             int block = glyphBlock(holder, i);
-            int slot = grid.get(i);
+            int slot = cardSlot(i);
             int row = slot / 9;
             if (block <= 0 || row < 1 || row > 4) {
                 continue;
@@ -315,7 +363,7 @@ public final class ItemsGui implements Listener {
      */
     void drawDimmedBackdrop(GuiTitle t, int number, int[] clip) {
         var c = plugin.getConfig();
-        int per = perPage();
+        int per = OLD_PER;
         int page = Math.max(0, (number - 1) / per);
         int pages = Math.max(1, (plugin.getMaxBlock() + per - 1) / per);
         // nome della lista nella barra grigia in alto: lo stesso di title() (testo e posizione), scurito come lo sfondo.
@@ -479,19 +527,21 @@ public final class ItemsGui implements Listener {
                     c.getStringList(P + "down.lore"), r), "down");
         }
 
-        // oggetti
-        List<Integer> grid = slots("grid");
-        int start = holder.page * grid.size();
-        for (int i = 0; i < grid.size(); i++) {
-            int index = start + i;
+        // oggetti: scheda n = oggetto nello slot 1 + 2 slot targhetta (stessa azione); i segnaposto restano vuoti
+        for (int n = 0; n < CARDS; n++) {
+            int index = holder.page * CARDS + n;
             if (index >= holder.entries.size()) {
                 break;
             }
             ItemStack show = holder.entries.get(index).show().clone();
-            if (glyphBlock(holder, i) > 0) {
-                show = ghost(show);   // il cubetto lo disegna il font nel titolo
+            int slot = cardSlot(n);
+            ItemStack label = ghost(show);
+            if (glyphBlock(holder, n) > 0) {
+                show = label;   // il cubetto lo disegna il font nel titolo
             }
-            put(inv, holder, grid.get(i), show, "give:" + index);
+            put(inv, holder, slot, show, "give:" + index);
+            put(inv, holder, slot + 1, label.clone(), "give:" + index);
+            put(inv, holder, slot + 2, label.clone(), "give:" + index);
         }
     }
 

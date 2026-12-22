@@ -353,7 +353,14 @@ rewards-gui:
         - ""
         - "&7stato: &8ritirato"
   daily:
-    coin: 25
+    coin: 25                    # premio base (usato se week-coins manca)
+    week-coins: [25, 30, 35, 40, 50, 60, 100]   # coin da lunedi' (1) a domenica (7)
+    grade-multipliers:          # moltiplicatore del grado piu' alto (permesso blockmania.daily.<grado>)
+      vip: 1.25
+      mvp: 1.5
+      deluxe: 1.75
+      elite: 2.0
+      royal: 2.5
     minutes: 30                 # minuti giocati (non AFK) prima di poter ritirare
     yes: "SI"
     no: "NO"

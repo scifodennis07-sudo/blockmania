@@ -128,10 +128,15 @@ public final class UserProfileGui implements Listener {
     private static final int[] S_MUTE = {11, 12, 13, 14};
     private static final int[] S_WARN = {15, 16, 17};
     private static final int[] S_BAN = {20, 21, 22, 23, 24, 25, 26};
-    private static final int[] S_UPG_A = {45, 46};
-    private static final int[] S_UPG_B = {47, 48};
-    private static final int[] S_RW_A = {50, 51};
-    private static final int[] S_RW_B = {52, 53};
+    // G1: pagina 2/2 = 8 tasti da 1 slot (miniere, potenziamenti, deposito, chiavi | ricompense, pass/exp, assegni, buoni)
+    private static final int[] S_UPG_A = {45};
+    private static final int[] S_UPG_B = {46};
+    private static final int[] S_DEP = {47};
+    private static final int[] S_KEY = {48};
+    private static final int[] S_RW_A = {50};
+    private static final int[] S_RW_B = {51};
+    private static final int[] S_CHK = {52};
+    private static final int[] S_VOU = {53};
     private static final int S_POWER = 44;
 
     // barra stamina: fascia libera tra le barre sanzioni (finiscono a y=85) e i box oggetti (iniziano a y=101), pixel dell'immagine
@@ -709,7 +714,12 @@ public final class UserProfileGui implements Listener {
         }
         expLore.add("");
         expLore.add("&eclicca per i comandi");
-        setAll(h, S_RW_B, pane("&5exp", expLore), "exp");
+        setAll(h, S_RW_B, pane("&5pass / exp", expLore), "exp");
+        List<String> soon = List.of("&7stato: &8in arrivo", "", "&eclicca per vedere");
+        setAll(h, S_DEP, pane("&6deposito", soon), "soon:deposito");
+        setAll(h, S_KEY, pane("&6chiavi", soon), "soon:chiavi");
+        setAll(h, S_CHK, pane("&6assegni", soon), "soon:assegni");
+        setAll(h, S_VOU, pane("&6buoni", soon), "soon:buoni");
     }
 
     /** Riga per il player offline: l'azione funziona lo stesso, si applica al suo prossimo accesso (R-OFF). */
@@ -1217,6 +1227,10 @@ public final class UserProfileGui implements Listener {
                 return;
             }
             itemMenu(p, target, it, page);
+        } else if (action.startsWith("soon:")) {
+            if (!right) {
+                plugin.getGnTest().openSoon(p, target, action.substring(5), page, () -> back(p, target));
+            }
         } else if (action.equals("mines") || action.equals("upg") || action.equals("rw") || action.equals("exp")) {
             if (right) {
                 return;
