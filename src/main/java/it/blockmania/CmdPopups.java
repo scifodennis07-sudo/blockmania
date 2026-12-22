@@ -535,6 +535,7 @@ public final class CmdPopups implements Listener {
 
     private static final List<String> KNOWN = List.of("give", "remove", "set", "full", "infinite", "reset");
     private static final List<String> SMALL = List.of("give", "remove", "set", "reset");
+    private static final List<String> NUMBERED = List.of("give", "remove", "set");
     private static final List<String> VERBS = List.of("AGGIUNGI", "RIMUOVI", "SETTA", "IMPOSTA");
 
     /** Cosa serve al popup comandi: bg gia' pronto (bgOf), barra, riga di stato ("ORA 12/20"), comandi disponibili e callback. */
@@ -622,9 +623,13 @@ public final class CmdPopups implements Listener {
                 : "&eclicca per vedere la cronologia", sp.history == null ? null : () -> leave(h, sp.history));
         for (String id : ids) {
             if (sp.cmds.contains(id)) {
-                bind(h, pop, id, cmdColor(id) + cmdName(id).toLowerCase(Locale.ROOT), "&eclicca per scegliere", () -> {
+                boolean num = NUMBERED.contains(id);
+                bind(h, pop, id, cmdColor(id) + cmdName(id).toLowerCase(Locale.ROOT), num ? "&eclicca per scegliere il numero" : "&eclicca per scegliere", () -> {
                     s.sel = id;
                     drawCommands(p, s);
+                    if (num) {
+                        sp.onPick.accept(id);   // il chiamante risponde con askNumber: il popup si estende qui sul posto (numberFromSession)
+                    }
                 });
             } else {
                 bind(h, pop, id, "&8" + cmdName(id).toLowerCase(Locale.ROOT), "&7non disponibile qui", () -> {
@@ -636,6 +641,11 @@ public final class CmdPopups implements Listener {
         bind(h, pop, "ok", "&aconferma", s.sel == null ? "&7scegli prima un comando" : "&eclicca per confermare", () -> {
             if (s.sel == null) {
                 GuiMsg.send(plugin, p, "&7scegli prima un comando");
+                h.fired = false;
+                return;
+            }
+            if (NUMBERED.contains(s.sel)) {
+                sp.onPick.accept(s.sel);   // di nuovo la richiesta del numero (la prima non ha avuto risposta: es. messaggio di errore)
                 h.fired = false;
                 return;
             }
@@ -662,7 +672,12 @@ public final class CmdPopups implements Listener {
             }
         }
         long start = s.sel.equals("set") && cur >= 0 ? cur : 1;
-        drawNumber(p, s, barText, min, max, Math.max(min, Math.min(max, start)), onOk);
+        long v = Math.max(min, Math.min(max, start));
+        if (NUMBERED.contains(s.sel)) {
+            drawExt(p, s, barText, min, max, v, onOk);
+        } else {
+            drawNumber(p, s, barText, min, max, v, onOk);
+        }
         return true;
     }
 
@@ -687,6 +702,58 @@ public final class CmdPopups implements Listener {
 
     private static String rangeText(long min, long max) {
         return max >= Integer.MAX_VALUE ? "DA " + min + " IN SU" : "DA " + min + " A " + max;
+    }
+
+    /**
+     * Popup comandi ESTESO sul posto (1.97.4): sotto AGGIUNGI / RIMUOVI / IMPOSTA c'e' il numero (-10 -1 [numero] +1 +10, il numero si scrive),
+     * poi INDIETRO (torna ai comandi) e CONFERMA. Gli altri comandi (MAXA, INFINITO, AZZERA) si scelgono tornando indietro.
+     */
+    private void drawExt(Player p, Session s, String barText, long min, long max, long value, LongConsumer onOk) {
+        String pop = "cmdnum";
+        CmdSpec sp = s.spec;
+        GuiTitle g = new GuiTitle(plugin);
+        sp.bg.draw.accept(g);
+        GnUi.glyph(g, "cp.cmdnum");
+        for (String id : NUMBERED) {
+            if (!sp.cmds.contains(id)) {
+                GnUi.glyph(g, "cpf.cmdnum." + id);
+            }
+        }
+        GnUi.glyph(g, "cpo.cmdnum." + s.sel);
+        title(g, pop, sp.title);
+        tinyC2(g, rangeText(min, max), 244, GnCmdLayout.row(pop, "rng"), 68, DARK, null);
+        tinyC2(g, captionOf(barText, sp.title), 189, GnCmdLayout.row(pop, "cap"), 118, DARK, null);
+        numberInField(g, pop, value);
+        H h = holder(g, sp.bg);
+        h.session = s;
+        s.again = () -> drawCommands(p, s);
+        Consumer<Long> redraw = v -> drawExt(p, s, barText, min, max, v, onOk);
+        bind(h, pop, "x", "&cindietro", "&eclicca per tornare indietro", () -> leave(h, sp.onBack));
+        bind(h, pop, "back", "&cindietro", "&eclicca per tornare ai comandi", () -> {
+            s.sel = null;
+            drawCommands(p, s);
+        });
+        bind(h, pop, "info", "&einformazioni", List.of("&7valori: &f" + rangeText(min, max).toLowerCase(Locale.ROOT), "&7clicca il numero per scriverlo"), null);
+        for (String id : NUMBERED) {
+            if (!sp.cmds.contains(id)) {
+                bind(h, pop, id, "&8" + cmdName(id).toLowerCase(Locale.ROOT), "&7non disponibile qui", null);
+            } else if (id.equals(s.sel)) {
+                bind(h, pop, id, cmdColor(id) + cmdName(id).toLowerCase(Locale.ROOT), "&7scelto", null);
+            } else {
+                bind(h, pop, id, cmdColor(id) + cmdName(id).toLowerCase(Locale.ROOT), "&eclicca per cambiare comando", () -> {
+                    s.sel = id;
+                    sp.onPick.accept(id);   // il chiamante risponde con askNumber (altro minimo/massimo): il popup si ridisegna qui
+                });
+            }
+        }
+        bind(h, pop, "m10", "&c-10", null, () -> redraw.accept(Math.max(min, value - 10)));
+        bind(h, pop, "m1", "&c-1", null, () -> redraw.accept(Math.max(min, value - 1)));
+        bind(h, pop, "p1", "&a+1", null, () -> redraw.accept(Math.min(max, addSat(value, 1))));
+        bind(h, pop, "p10", "&a+10", null, () -> redraw.accept(Math.min(max, addSat(value, 10))));
+        bind(h, pop, "num", "&f" + value, List.of("&7" + rangeText(min, max).toLowerCase(Locale.ROOT), "", "&eclicca per scrivere il numero"),
+                () -> drawWrite(p, sp.bg, min, max, String.valueOf(value), v -> redraw.accept(v), () -> redraw.accept(value)));
+        bind(h, pop, "ok", "&aconferma", "&eclicca per confermare", () -> leave(h, () -> onOk.accept(value)));
+        show(p, h);
     }
 
     private void drawNumber(Player p, Session s, String barText, long min, long max, long value, LongConsumer onOk) {

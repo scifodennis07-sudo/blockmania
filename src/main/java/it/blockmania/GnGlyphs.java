@@ -194,6 +194,7 @@ final class GnGlyphs {
         r("cp.scrivi", "minecraft:gn_cp_pop", 0xE408, 169);
         r("cp.qty", "minecraft:gn_cp_pop", 0xE409, 169);
         r("cp.qtyvar", "minecraft:gn_cp_pop", 0xE40A, 169);
+        r("cp.cmdnum", "minecraft:gn_cp_pop", 0xE40B, 169);
         r("cpo.sanzioni.add", "minecraft:gn_cp_ovl", 0xE400, 87);
         r("cpo.sanzioni.remove", "minecraft:gn_cp_ovl", 0xE401, 159);
         r("cpo.sanzioni.riduci", "minecraft:gn_cp_ovl", 0xE402, 159);
@@ -219,6 +220,9 @@ final class GnGlyphs {
         r("cpo.ridotto.remove", "minecraft:gn_cp_ovl", 0xE416, 159);
         r("cpo.ridotto.set", "minecraft:gn_cp_ovl", 0xE417, 87);
         r("cpo.ridotto.reset", "minecraft:gn_cp_ovl", 0xE418, 159);
+        r("cpo.cmdnum.give", "minecraft:gn_cp_ovl", 0xE419, 87);
+        r("cpo.cmdnum.remove", "minecraft:gn_cp_ovl", 0xE41A, 159);
+        r("cpo.cmdnum.set", "minecraft:gn_cp_ovl", 0xE41B, 87);
         r("cpc.r0.blu", "minecraft:gn_cp_cell_r0", 0xE400, 69);
         r("cpc.r0.rosso", "minecraft:gn_cp_cell_r0", 0xE401, 69);
         r("cpc.r0.arancione", "minecraft:gn_cp_cell_r0", 0xE402, 69);
@@ -252,6 +256,9 @@ final class GnGlyphs {
         r("cpf.ridotto.remove", "minecraft:gn_cp_off", 0xE407, 159);
         r("cpf.ridotto.set", "minecraft:gn_cp_off", 0xE408, 87);
         r("cpf.ridotto.reset", "minecraft:gn_cp_off", 0xE409, 159);
+        r("cpf.cmdnum.give", "minecraft:gn_cp_off", 0xE40A, 87);
+        r("cpf.cmdnum.remove", "minecraft:gn_cp_off", 0xE40B, 159);
+        r("cpf.cmdnum.set", "minecraft:gn_cp_off", 0xE40C, 87);
         r("items.velo", "minecraft:gn_items_velo", 0xE400, 186);
     }
 }
