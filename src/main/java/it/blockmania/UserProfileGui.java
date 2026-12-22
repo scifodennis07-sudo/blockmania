@@ -64,8 +64,8 @@ public final class UserProfileGui implements Listener {
     /** Pagina 1 unificata: stessi slot dello staffprofile pag1: barra grado 27-32, pezzetti rank 36-41, pannello 3x2 (33,34,35 / 42,43,44). */
     // ONDATA 5 punto I: la STAMINA sta nella STESSA posizione della pagina 2 (riga 3, y91, fissa); tutto il resto scende di una riga.
     private static final boolean P1_V5 = Ondata5Glyphs.USER_P1_STAMINA_ON_TOP;
-    private static final int[] S_U_GRADE = P1_V5 ? new int[]{36, 37, 38, 39, 40, 41} : new int[]{27, 28, 29, 30, 31, 32};
-    private static final int[] S_U_RANKS = P1_V5 ? new int[]{45, 46, 47, 48, 49, 50} : new int[]{36, 37, 38, 39, 40, 41};
+    private static final int[] S_U_GRADE = P1_V5 ? new int[]{36, 37, 38, 39, 40} : new int[]{27, 28, 29, 30, 31};
+    private static final int[] S_U_RANKS = P1_V5 ? new int[]{45, 46, 47, 48, 49} : new int[]{36, 37, 38, 39, 40};
     private static final int[] S_U_RESET = P1_V5 ? new int[]{42} : new int[]{33};
     private static final int[] S_U_HIST = P1_V5 ? new int[]{43} : new int[]{34};
     private static final int[] S_U_PEXA = P1_V5 ? new int[]{44} : new int[]{35};
@@ -140,10 +140,10 @@ public final class UserProfileGui implements Listener {
     private static final int S_POWER = 44;
 
     // barra stamina: fascia libera tra le barre sanzioni (finiscono a y=85) e i box oggetti (iniziano a y=101), pixel dell'immagine
-    private static final int STA_X = 18;       // bordo sinistro (contorno)
-    private static final int STA_W = 148;      // larghezza totale col contorno -> x 18..165
-    private static final int STA_Y = 91;       // bordo alto (contorno)
-    private static final int STA_H = 5;        // altezza totale col contorno -> y 91..95 (contorno 1 px + riempimento 3 px)
+    private static final int STA_X = 22;       // bordo sinistro (contorno)
+    private static final int STA_W = 148;      // larghezza totale col contorno -> x 22..169 (centro 95,5 = centro del contenuto 14..177)
+    private static final int STA_Y = 92;       // bordo alto (contorno)
+    private static final int STA_H = 5;        // altezza totale col contorno -> y 92..96 (contorno 1 px + riempimento 3 px)
     private static final int C_STA_FILL = 0xFFD83A;
     private static final int C_STA_EDGE = 0x2B2B2B;
     private static final int C_STA_EMPTY = 0x555555;
