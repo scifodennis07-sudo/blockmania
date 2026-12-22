@@ -414,6 +414,26 @@ public final class UserProfilePowers implements Listener {
         return (m != null && m.owns(p)) || (u != null && u.owns(p)) || (r != null && r.owns(p));
     }
 
+    /**
+     * Popup comandi nuovo (AGGIUNGI RIMUOVI IMPOSTA MAXA INFINITO AZZERA, selezione blu + CONFERMA). status = riga "ORA 12/20" (puo' essere vuota).
+     * Se tra i comandi c'e' qualcosa che il popup non conosce (es. setuses) resta il popup vecchio.
+     */
+    public void openPowerCommands(Player staff, String label, String status, List<String> cmds, Consumer<String> onPick, Runnable onBack,
+                                  Consumer<GuiTitle> background) {
+        if (!CmdPopups.supports(cmds)) {
+            openCommands(staff, label, cmds, onPick, onBack, false, null, background);
+            return;
+        }
+        CmdPopups.CmdSpec sp = new CmdPopups.CmdSpec();
+        sp.bg = plugin.getCmdPopups().bgOf(background);
+        sp.title = label == null ? "" : label.toUpperCase(java.util.Locale.ROOT);
+        sp.status = status == null ? "" : status;
+        sp.cmds = List.copyOf(cmds);
+        sp.onPick = onPick;
+        sp.onBack = onBack;
+        plugin.getCmdPopups().commands(staff, sp);
+    }
+
     /** Popup comandi a 3 icone per pagina, con frecce che scorrono. */
     public void openCommands(Player staff, String label, List<String> cmds, Consumer<String> onPick, Runnable onBack,
                              boolean historyButton, Runnable onHistory) {
@@ -533,6 +553,9 @@ public final class UserProfilePowers implements Listener {
 
     /** Come sopra, ma barText e' il testo scritto nella barra grigia in alto (es. "SETTA STANDARD 1/20"). */
     public void askNumber(Player staff, String title, String barText, long min, long max, LongConsumer onOk, Runnable onCancel) {
+        if (plugin.getCmdPopups().numberFromSession(staff, barText, min, max, onOk)) {
+            return;
+        }
         AnvilSession s = new AnvilSession();
         s.title = title == null ? "numero" : title;
         s.barText = barText == null ? s.title : barText;
@@ -694,6 +717,9 @@ public final class UserProfilePowers implements Listener {
      * pieni, advance reale 186: lo scurisce confirmOver) invece del profilo principale; fallback null = profilo principale.
      */
     public void confirm(Player staff, String text, Consumer<GuiTitle> fallback, Runnable onYes, Runnable onNo) {
+        if (plugin.getCmdPopups().confirmFromSession(staff, text, onYes)) {
+            return;
+        }
         String cur = "";
         Consumer<GuiTitle> bg0 = null;
         boolean cmds = false;

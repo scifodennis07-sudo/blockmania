@@ -188,6 +188,10 @@ final class GnGlyphs {
         r("cp.warn", "minecraft:gn_cp_pop", 0xE402, 169);
         r("cp.numero", "minecraft:gn_cp_pop", 0xE403, 169);
         r("cp.lista", "minecraft:gn_cp_pop", 0xE404, 169);
+        r("cp.completo", "minecraft:gn_cp_pop", 0xE405, 169);
+        r("cp.ridotto", "minecraft:gn_cp_pop", 0xE406, 169);
+        r("cp.conferma", "minecraft:gn_cp_pop", 0xE407, 169);
+        r("cp.scrivi", "minecraft:gn_cp_pop", 0xE408, 169);
         r("cpo.sanzioni.add", "minecraft:gn_cp_ovl", 0xE400, 97);
         r("cpo.sanzioni.remove", "minecraft:gn_cp_ovl", 0xE401, 161);
         r("cpo.sanzioni.riduci", "minecraft:gn_cp_ovl", 0xE402, 161);
@@ -203,6 +207,16 @@ final class GnGlyphs {
         r("cpo.warn.t1", "minecraft:gn_cp_ovl", 0xE40C, 89);
         r("cpo.warn.t2", "minecraft:gn_cp_ovl", 0xE40D, 120);
         r("cpo.warn.t3", "minecraft:gn_cp_ovl", 0xE40E, 152);
+        r("cpo.completo.give", "minecraft:gn_cp_ovl", 0xE40F, 97);
+        r("cpo.completo.remove", "minecraft:gn_cp_ovl", 0xE410, 161);
+        r("cpo.completo.set", "minecraft:gn_cp_ovl", 0xE411, 97);
+        r("cpo.completo.full", "minecraft:gn_cp_ovl", 0xE412, 161);
+        r("cpo.completo.infinite", "minecraft:gn_cp_ovl", 0xE413, 97);
+        r("cpo.completo.reset", "minecraft:gn_cp_ovl", 0xE414, 161);
+        r("cpo.ridotto.give", "minecraft:gn_cp_ovl", 0xE415, 97);
+        r("cpo.ridotto.remove", "minecraft:gn_cp_ovl", 0xE416, 161);
+        r("cpo.ridotto.set", "minecraft:gn_cp_ovl", 0xE417, 97);
+        r("cpo.ridotto.reset", "minecraft:gn_cp_ovl", 0xE418, 161);
         r("cpc.r0.blu", "minecraft:gn_cp_cell_r0", 0xE400, 59);
         r("cpc.r0.rosso", "minecraft:gn_cp_cell_r0", 0xE401, 59);
         r("cpc.r0.arancione", "minecraft:gn_cp_cell_r0", 0xE402, 59);
@@ -225,5 +239,16 @@ final class GnGlyphs {
         r("cpc.r3.viola", "minecraft:gn_cp_cell_r3", 0xE404, 59);
         r("cpm.tacca_piena", "minecraft:gn_cp_misc", 0xE400, 55);
         r("cpm.tacca_vuota", "minecraft:gn_cp_misc", 0xE401, 55);
+        r("cpm.cursore", "minecraft:gn_cp_misc", 0xE402, 2);
+        r("cpf.completo.give", "minecraft:gn_cp_off", 0xE400, 95);
+        r("cpf.completo.remove", "minecraft:gn_cp_off", 0xE401, 159);
+        r("cpf.completo.set", "minecraft:gn_cp_off", 0xE402, 95);
+        r("cpf.completo.full", "minecraft:gn_cp_off", 0xE403, 159);
+        r("cpf.completo.infinite", "minecraft:gn_cp_off", 0xE404, 95);
+        r("cpf.completo.reset", "minecraft:gn_cp_off", 0xE405, 159);
+        r("cpf.ridotto.give", "minecraft:gn_cp_off", 0xE406, 95);
+        r("cpf.ridotto.remove", "minecraft:gn_cp_off", 0xE407, 159);
+        r("cpf.ridotto.set", "minecraft:gn_cp_off", 0xE408, 95);
+        r("cpf.ridotto.reset", "minecraft:gn_cp_off", 0xE409, 159);
     }
 }
