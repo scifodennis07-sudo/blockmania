@@ -145,6 +145,32 @@
    ]
   },
   {
+   "name": "api_deposit_live",
+   "wait": 2,
+   "gui": true,
+   "actions": [
+    {
+     "do": "con",
+     "text": "deposito aggiungi Tester emerald 40",
+     "wait": 0.4
+    },
+    {
+     "do": "con",
+     "text": "deposito aggiungi Tester diamond 100",
+     "wait": 0.4
+    },
+    {
+     "do": "con",
+     "text": "deposito aggiungi Tester shulker_shell 8",
+     "wait": 0.4
+    },
+    {
+     "do": "sleep",
+     "s": 1.5
+    }
+   ]
+  },
+  {
    "name": "pagina2_sbloccata_vuota",
    "wait": 1,
    "gui": true,
