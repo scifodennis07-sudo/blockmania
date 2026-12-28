@@ -1614,8 +1614,11 @@ shops:
 
 # Ologramma sopra lo stand (compare solo a chi lo guarda)
 hologram:
-  range: 5                     # da quanti blocchi si vede
-  height: 2.4                  # altezza sopra lo stand
+  range: 5                     # (vecchia chiave, non piu' usata: vedi look-range)
+  height: 2.4                  # (vecchia chiave, non piu' usata: la scritta sta sopra la macchinetta, vedi above-machine)
+  look-range: 6                # la scritta compare solo se il mirino e' sulla macchinetta, fino a tanti blocchi
+  look-width: 1.2              # larghezza (blocchi) dell'area di mira della macchinetta; l'altezza e' shops.<tipo>.altezza-macchinetta
+  above-machine: 0.15          # distanza (blocchi) fra la cima della macchinetta e la prima riga di scritta (la scritta sale da li')
   update-ticks: 5              # ogni quanti tick si aggiorna (20 tick = 1 secondo)
 
 # ----------------------------------------------------------------------

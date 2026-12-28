@@ -637,20 +637,60 @@ public final class ShopManager implements Listener {
     //  Ologramma: compare solo a chi guarda lo stand
     // ------------------------------------------------------------------
 
+    /** Altezza del modello della macchinetta (blocchi): la scritta spunta sopra e la mira usa questa altezza. */
+    double machineHeight(String type) {
+        double def = "sell".equals(type) ? 1.6 : 2.05;
+        return cfg().getDouble("shops." + type + ".altezza-macchinetta", def);
+    }
+
+    /** Lo stand che il giocatore guarda: il mirino deve stare sul corpo della macchinetta (scatola larga/alta quanto il modello). */
+    private ArmorStand lookedShop(Player player, double range, double width) {
+        Location eye = player.getEyeLocation();
+        org.bukkit.util.Vector dir = eye.getDirection();
+        ArmorStand best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (Entity e : player.getNearbyEntities(range + 1, range + 1, range + 1)) {
+            if (!(e instanceof ArmorStand stand)) {
+                continue;
+            }
+            String type = shopType(stand);
+            if (type == null) {
+                continue;
+            }
+            Location l = stand.getLocation();
+            double h = machineHeight(type);
+            org.bukkit.util.BoundingBox box = new org.bukkit.util.BoundingBox(l.getX() - width / 2, l.getY(), l.getZ() - width / 2,
+                    l.getX() + width / 2, l.getY() + h, l.getZ() + width / 2);
+            RayTraceResult hit = box.rayTrace(eye.toVector(), dir, range);
+            if (hit == null) {
+                continue;
+            }
+            double d = hit.getHitPosition().distance(eye.toVector());
+            if (d >= bestDist) {
+                continue;
+            }
+            RayTraceResult wall = player.getWorld().rayTraceBlocks(eye, dir, d, FluidCollisionMode.NEVER, true);
+            if (wall != null) {
+                continue;   // un blocco sta in mezzo
+            }
+            best = stand;
+            bestDist = d;
+        }
+        return best;
+    }
+
     private void updateHolograms() {
-        double range = cfg().getDouble("hologram.range", 5);
-        double height = cfg().getDouble("hologram.height", 2.4);
+        double range = cfg().getDouble("hologram.look-range", 6);
+        double width = cfg().getDouble("hologram.look-width", 1.2);
+        double gap = cfg().getDouble("hologram.above-machine", 0.15);
 
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             ArmorStand target = null;
             String type = null;
             if (player.hasPermission("blockmania.use")) {
-                RayTraceResult hit = player.getWorld().rayTrace(player.getEyeLocation(),
-                        player.getEyeLocation().getDirection(), range, FluidCollisionMode.NEVER,
-                        true, 0.2, e -> e instanceof ArmorStand a && shopType(a) != null);
-                if (hit != null && hit.getHitEntity() instanceof ArmorStand stand) {
-                    target = stand;
-                    type = shopType(stand);
+                target = lookedShop(player, range, width);
+                if (target != null) {
+                    type = shopType(target);
                 }
             }
 
@@ -670,7 +710,8 @@ public final class ShopManager implements Listener {
             }
             Component text = hologramText(player, type);
             if (current == null) {
-                Location at = target.getLocation().add(0, height, 0);
+                // il testo parte dal punto e va verso l'alto: sta sopra la cima della macchinetta
+                Location at = target.getLocation().add(0, machineHeight(type) + gap, 0);
                 TextDisplay display = at.getWorld().spawn(at, TextDisplay.class, d -> {
                     d.setVisibleByDefault(false);
                     d.setPersistent(false);
