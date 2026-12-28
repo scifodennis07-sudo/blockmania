@@ -1618,6 +1618,7 @@ hologram:
   height: 2.4                  # (vecchia chiave, non piu' usata: la scritta sta sopra la macchinetta, vedi above-machine)
   look-range: 6                # la scritta compare solo se il mirino e' sulla macchinetta, fino a tanti blocchi
   look-width: 1.2              # larghezza (blocchi) dell'area di mira della macchinetta; l'altezza e' shops.<tipo>.altezza-macchinetta
+  wide-click: true             # il click destro vale su tutto il corpo della macchinetta (area look-width x altezza), non solo sulla scatola stretta dello stand
   above-machine: 0.15          # distanza (blocchi) fra la cima della macchinetta e la prima riga di scritta (la scritta sale da li')
   update-ticks: 5              # ogni quanti tick si aggiorna (20 tick = 1 secondo)
 
