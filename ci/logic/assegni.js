@@ -20,6 +20,7 @@ const sticks = () => bot.inventory.items().filter(i => i.name === 'stick').reduc
 async function cmd(c, w = 1200) { chat = []; bars = []; bot.chat(c); await sleep(w) }
 async function num(c, who) {   // "<player> ha <n> <stat>"
   await cmd(c, 1200)
+  console.log('SEE> ' + c + ' => ' + JSON.stringify(chat))
   const txt = chat.join('\n').normalize('NFKD')
   let m = txt.match(new RegExp(who + '\\s+ha\\s+(\\d+)', 'i'))
   if (!m) m = txt.match(/(\d+)\D*$/)
@@ -53,7 +54,7 @@ async function run() {
   // ---- B) uso col tasto destro, tutti i tipi ----
   for (const [tipo, label, min, max, see, zero] of TIPI) {
     await cmd('/clear ' + name, 600)
-    if (zero) await cmd(zero, 800)
+    if (zero) { await cmd(zero, 800); console.log('ZERO> ' + zero + ' => ' + JSON.stringify(chat)) }
     const before = see ? await num(see, name) : null
     await cmd(`/adminmania items cheque ${tipo} 1 ${name}`, 1200)
     check(`assegno ${tipo}: ricevuto come oggetto`, sticks() === 1, `oggetti=${sticks()}`)
