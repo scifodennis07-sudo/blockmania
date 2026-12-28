@@ -1087,6 +1087,7 @@ public final class UserProfileGui implements Listener {
         }
         lore.add("");
         lore.add("&eclicca per i comandi");
+        lore.add("&eclic destro per gli utilizzi");
         return pane("&6colpo potenziato", lore);
     }
 
@@ -1237,6 +1238,9 @@ public final class UserProfileGui implements Listener {
         } else if (action.startsWith("item:")) {
             PlayerCounters.Item it = PlayerCounters.Item.valueOf(action.substring(5));
             if (right) {
+                if (it == PlayerCounters.Item.POWER_CHARGES) {
+                    itemMenu(p, target, PlayerCounters.Item.POWER_USES, page);
+                }
                 return;
             }
             itemMenu(p, target, it, page);
@@ -1946,11 +1950,8 @@ public final class UserProfileGui implements Listener {
         if (cmds.isEmpty()) {
             return;
         }
-        if (it == PlayerCounters.Item.POWER_CHARGES && !cmds.contains("setuses")) {
-            // pulsante per settare i colpi sparabili con un colpo potenziato; il reset resta sempre ultimo
-            int ri = cmds.indexOf("reset");
-            cmds.add(ri < 0 ? cmds.size() : ri, "setuses");
-        }
+        // colpo potenziato: i comandi stanno nel popup nuovo (give/remove/set/full/reset); gli utilizzi (POWER_USES: set/reset)
+        // si aprono con il click DESTRO sull'oggetto, nel popup ridotto nuovo (niente piu' popup vecchio userprofile-15/16)
         if (cmds.remove("reset")) {
             cmds.add("reset");
         }
