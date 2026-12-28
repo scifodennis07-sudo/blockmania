@@ -174,7 +174,7 @@ public final class ProfilePopups {
         }
         cp().title(g, pop, barTitle, 84);
         cp().tinyC2(g, gradeName(grade) + ": DURATA IN GIORNI", 189, GnCmdLayout.row(pop, "cap1"), 124, CmdPopups.DARK, null);
-        cp().tinyC2(g, perm ? "PERMANENTE: NESSUNA SCADENZA" : "SCADE IL " + endDate(days), 189, GnCmdLayout.row(pop, "cap2"), 124, CmdPopups.DARK, null);
+        cp().tinyC2(g, perm ? "SENZA SCADENZA" : "SCADE IL " + endDate(days), 189, GnCmdLayout.row(pop, "cap2"), 124, CmdPopups.DARK, null);
         cp().numberInField(g, pop, days);
         CmdPopups.H h = cp().holder(g, bg);
         Consumer<Integer> redraw = nd -> vipDuration(p, bg, barTitle, grade, who, new Duration(false, nd), onOk, onBack);
@@ -216,7 +216,7 @@ public final class ProfilePopups {
     public void vipMod(Player p, CmdPopups.Bg bg, VipModSpec s) {
         String pop = "vipmod";
         boolean perm = s.expiry <= 0;
-        String state = gradeName(s.grade) + (perm ? " PERMANENTE" : " SCADE IL " + dateOf(s.expiry));
+        String state = gradeName(s.grade) + (perm ? " PERMANENTE" : " - " + dateOf(s.expiry));
         GuiTitle g = new GuiTitle(plugin);
         bg.draw.accept(g);
         GnUi.glyph(g, "cp.vipmod");
@@ -263,7 +263,7 @@ public final class ProfilePopups {
             }
         }
         cp().title(g, pop, "RANK SPECIALI", 84);
-        cp().tinyC2(g, "CLICCA PER ASSEGNARE O TOGLIERE", 189, GnCmdLayout.row(pop, "cap"), 124, CmdPopups.DARK, null);
+        cp().tinyC2(g, "CLICCA: ASSEGNA O TOGLI", 189, GnCmdLayout.row(pop, "cap"), 124, CmdPopups.DARK, null);
         cp().tinyC2(g, on == 0 ? "NESSUN RANK ATTIVO" : on == 1 ? "1 RANK ATTIVO" : on + " RANK ATTIVI", 189, GnCmdLayout.row(pop, "stato"), 124, CmdPopups.DARK, null);
         CmdPopups.H h = cp().holder(g, bg);
         cp().bind(h, pop, "x", "&cindietro", "&eclicca per tornare al profilo", () -> cp().leave(h, onBack));
