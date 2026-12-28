@@ -20,7 +20,7 @@ import java.util.function.Function;
 /**
  * Popup lista della cronologia del profilo (movimenti, sanzioni, acquisti), sistema nuovo velo + popup + overlay (CmdPopups, popup "cronolista"
  * di tools/popup_griglia.py): griglia 7x3 di celle-slot (oggetti veri o icone), X e INDIETRO, tasto blu FILTRO (sinistro = filtro precedente,
- * destro = successivo, Q = cerca), frecce pagina in basso con N/M. Le icone delle righe sono i glifi gia' nel pack (font ico_r1..3).
+ * destro = successivo, shift+destro = cerca), frecce pagina in basso con N/M. Le icone delle righe sono i glifi gia' nel pack (font ico_r1..3).
  * Non e' live: i dati sono quelli del momento dell'apertura (o del cambio filtro / pagina).
  */
 public final class ProfileLists {
@@ -58,7 +58,7 @@ public final class ProfileLists {
         int filterIdx;
         int page;
         List<Row> rows = new ArrayList<>();
-        /** Filtro avanzato (Q sul filtro): testo cercato in nome e lore delle voci; vale finche' la lista resta aperta. */
+        /** Filtro avanzato (shift+destro sul filtro): testo cercato in nome e lore delle voci; vale finche' la lista resta aperta. */
         String search;
     }
 
@@ -283,7 +283,7 @@ public final class ProfileLists {
             fl.add("&7cerca: &f" + s.search);
         }
         fl.add("");
-        fl.add(s.filters.size() > 1 ? "&esinistro su &8| &edestro giù &8| &eQ cerca" : "&eQ cerca");
+        fl.add(s.filters.size() > 1 ? "&esinistro su &8| &edestro giù &8| &f" + KeyIcons.SHIFT_RIGHT + "&e cerca" : "&f" + KeyIcons.SHIFT_RIGHT + "&e cerca");
         cp.bindTyped(h, POP, "filtro", "&bfiltra per", fl, ct -> filterClick(s, h, ct));
         cp.bind(h, POP, "prev", "&7pagina precedente", "&eclicca per scorrere", () -> redraw(s, s.page - 1));
         cp.bind(h, POP, "next", "&7pagina successiva", "&eclicca per scorrere", () -> redraw(s, s.page + 1));
@@ -309,8 +309,8 @@ public final class ProfileLists {
 
     private void filterClick(Session s, CmdPopups.H h, ClickType fc) {
         Player p = s.staff;
-        if (fc == ClickType.DROP || fc == ClickType.CONTROL_DROP) {
-            // Q = filtro avanzato: testo da cercare (vuoto = toglie la ricerca); resta finche' la lista e' aperta
+        if (fc == ClickType.SHIFT_RIGHT) {
+            // shift + destro = filtro avanzato: testo da cercare (vuoto = toglie la ricerca); resta finche' la lista e' aperta
             h.chosen = true;
             final int fi = s.filterIdx;
             plugin.getProfileUi().askText(p, "cerca nella lista (testo o nick, vuoto = tutto)", "CERCA",

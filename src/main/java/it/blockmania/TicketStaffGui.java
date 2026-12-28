@@ -35,7 +35,7 @@ import java.util.function.Consumer;
  * Schermata principale a "biglietti" (grafica originale, diversa da TaskGui): APERTI (biglietto grande), MIEI (biglietto
  * verticale), CHIUSI e RESOCONTO (blu); ogni pulsante apre il popup lista U+E119 sopra la schermata scurita (titolo "TICKET"
  * identico, solo scurito; inventario chiaro; numero pagina sempre, anche 1/1). Niente sezione valutazioni.
- * Filtro: sinistro = su, destro = giu', Q = cerca (#numero, codice o nick; sparisce chiudendo la GUI).
+ * Filtro: sinistro = su, destro = giu', shift+destro = cerca (#numero, codice o nick; sparisce chiudendo la GUI).
  * Ticket nelle liste: sinistro = apre la chat (ticket-3, l'indietro torna alla stessa lista/filtro/pagina), destro = profilo
  * del player, shift + click = prendi in carico (con conferma, solo ticket aperti non tuoi). Niente si elimina.
  * La logica resta in Tickets (viste di sola lettura StaffTicket / StaffLogLine e azioni take / openChatFrom).
@@ -118,7 +118,7 @@ public final class TicketStaffGui implements Listener {
         final Map<Integer, Runnable> actions = new HashMap<>();
         final Map<Integer, Runnable> rightActions = new HashMap<>();   // click destro (se manca vale actions)
         final Map<Integer, Runnable> shiftActions = new HashMap<>();   // shift + click (prendi in carico)
-        final Map<Integer, Runnable> dropActions = new HashMap<>();    // Q: solo sul filtro (cerca)
+        final Map<Integer, Runnable> dropActions = new HashMap<>();    // shift+destro: solo sul filtro (cerca)
         /** Sfondo (colori pieni, advance reale) dei popup aperti da questo pannello. null = solo la schermata TICKET. */
         Consumer<GuiTitle> under;
         /** Popup (lista): chiuso con ESC/E si riapre, si esce solo dai pulsanti. */
@@ -712,7 +712,7 @@ public final class TicketStaffGui implements Listener {
 
     /**
      * Popup lista sopra la schermata TICKET scurita (titolo "TICKET" identico, scurito). Filtro: sinistro = su, destro = giu',
-     * Q = cerca (#numero, codice o nick) che si aggiunge in fondo, gia' selezionato. X = indietro alla schermata principale.
+     * shift+destro = cerca (#numero, codice o nick) che si aggiunge in fondo, gia' selezionato. X = indietro alla schermata principale.
      */
     private void listPanel(Player p, String kind, List<Filter> filters, int fi, int page, List<Row> rows, Reopen reopen) {
         List<String> fl = new ArrayList<>();
@@ -723,7 +723,7 @@ public final class TicketStaffGui implements Listener {
             fl.add("&7" + filters.get(fi).hint());
         }
         fl.add("");
-        fl.add(filters.size() > 1 ? "&esinistro su &8| &edestro giù &8| &eQ cerca" : "&eQ cerca per ticket o nick");
+        fl.add(filters.size() > 1 ? "&esinistro su &8| &edestro giù &8| &f" + KeyIcons.SHIFT_RIGHT + "&e cerca" : "&f" + KeyIcons.SHIFT_RIGHT + "&e cerca per ticket o nick");
         int n = filters.size();
         Runnable up = n > 1 ? () -> {
             reopen.open(Math.floorMod(fi - 1, n), 0);
@@ -797,7 +797,7 @@ public final class TicketStaffGui implements Listener {
     }
 
     // ------------------------------------------------------------------
-    //  Ricerca (Q sul filtro)
+    //  Ricerca (shift+destro sul filtro)
     // ------------------------------------------------------------------
 
     private List<Adv> adv(Player p, String kind) {
@@ -1139,8 +1139,9 @@ public final class TicketStaffGui implements Listener {
         int slot = event.getRawSlot();
         ClickType click = event.getClick();
         Runnable action;
-        if (click == ClickType.DROP || click == ClickType.CONTROL_DROP) {
-            action = h.dropActions.get(slot);   // Q: solo sul filtro (cerca)
+        Runnable alt = click == ClickType.SHIFT_RIGHT ? h.dropActions.get(slot) : null;   // shift + destro: azione speciale (cerca / elimina)
+        if (alt != null) {
+            action = alt;
         } else if (click.isShiftClick()) {
             action = h.shiftActions.get(slot);  // shift + click: prendi in carico (altrove niente)
         } else if (click.isRightClick() && h.rightActions.containsKey(slot)) {

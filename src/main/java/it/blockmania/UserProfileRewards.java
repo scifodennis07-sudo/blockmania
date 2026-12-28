@@ -245,7 +245,7 @@ public final class UserProfileRewards implements Listener {
             return;
         }
         if (event.getClick() == ClickType.DROP || event.getClick() == ClickType.CONTROL_DROP) {
-            return;   // Q non fa niente: il reset e' un click normale e poi c'e' la conferma
+            return;   // shift+destro non fa niente: il reset e' un click normale e poi c'e' la conferma
         }
         plugin.guiClick(p);
         if (act.equals("yes")) {

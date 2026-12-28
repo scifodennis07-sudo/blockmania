@@ -178,7 +178,7 @@ public final class UserProfileGui implements Listener {
         /** Aperto da un'altra GUI con un "indietro" (open con back): la X si chiama "indietro" e torna li'. */
         private boolean back;
         private final Map<Integer, String> actions = new HashMap<>();
-        /** Chi guarda e se e' admin o piu' (Q sulla testa = cambio nick). */
+        /** Chi guarda e se e' admin o piu' (shift+destro sulla testa = cambio nick). */
         private UUID staff;
         private boolean admin;
 
@@ -787,11 +787,11 @@ public final class UserProfileGui implements Listener {
         String vip = sr.vipOf(target);
         long exp = sr.vipExpiry(target);
         List<String> vl = new ArrayList<>();
-        vl.add("&7grado: &f" + (vip == null ? "PLAYER" : "VIP"));
+        vl.add("&7grado: &f" + ProfilePopups.gradeName(vip));
         if (vip != null) {
             vl.add("&7scadenza: &f" + (exp > 0 ? DATE.format(Instant.ofEpochMilli(exp)) : "permanente"));
         }
-        setAll(h, S_U_GRADE, pane(vip == null ? "&fPLAYER" : "&6VIP", vl), null);
+        setAll(h, S_U_GRADE, pane(vip == null ? "&fPLAYER" : ProfilePopups.gradeColor(vip) + ProfilePopups.gradeName(vip), vl), null);
 
         List<String> ranks = orderedRanks(sr.ranksOf(target));
         int n = Math.min(4, ranks.size());
@@ -817,8 +817,8 @@ public final class UserProfileGui implements Listener {
         setAll(h, S_U_RESET, pane("&bresetta", linesWith(List.of("&7scegli: &fplayer o sanzioni"), off, "&eclicca per scegliere")), "b_reset");
         setAll(h, S_U_HIST, pane("&9cronologia", linesWith(List.of("&7scegli: &fmovimenti, sanzioni, acquisti"), off, "&eclicca per scegliere")), "b_hist");
         setAll(h, S_U_PEXA, pane("&dpexa staff", linesWith(List.of("&7gradi: &fstaff, co-founder e founder"), off, "&eclicca per scegliere il grado")), "pexa");
-        setAll(h, S_U_VIPADD, pane("&6aggiungi vip", linesWith(List.of("&7scegli: &fa tempo o permanente"), off, "&eclicca per aggiungere")), "vip_add");
-        setAll(h, S_U_VIPMOD, pane("&6modifica vip", linesWith(List.of("&7azioni: &f+ giorni, - giorni, rimuovi"), off, "&eclicca per scegliere")), "vip_mod");
+        setAll(h, S_U_VIPADD, pane("&6aggiungi vip", linesWith(List.of("&7rank: &fVIP, MVP, DELUXE, ELITE, ROYAL", "&7durata: &fgiorni o permanente"), off, "&eclicca per aggiungere")), "vip_add");
+        setAll(h, S_U_VIPMOD, pane("&6modifica vip", linesWith(List.of("&7azioni: &fcambia rank, giorni, rimuovi"), off, "&eclicca per scegliere")), "vip_mod");
         setAll(h, S_U_RANKS_BTN, pane("&drank speciali", linesWith(List.of("&7rank: &fyoutuber, streamer, booster, partner"), off, "&eclicca per scegliere")), "ranks");
     }
 
@@ -836,13 +836,13 @@ public final class UserProfileGui implements Listener {
         String vip = sr.vipOf(target);
         long exp = sr.vipExpiry(target);
         List<String> vl = new ArrayList<>();
-        vl.add("&7grado: &f" + (vip == null ? "PLAYER" : "VIP"));
+        vl.add("&7grado: &f" + ProfilePopups.gradeName(vip));
         if (vip != null) {
             vl.add("&7scadenza: &f" + (exp > 0 ? DATE.format(Instant.ofEpochMilli(exp)) : "permanente"));
         }
         vl.add("");
         vl.add("&7modifica: &fpagina 3");
-        setAll(h, S_VIP, pane(vip == null ? "&fPLAYER" : "&6VIP", vl), null);
+        setAll(h, S_VIP, pane(vip == null ? "&fPLAYER" : ProfilePopups.gradeColor(vip) + ProfilePopups.gradeName(vip), vl), null);
 
         List<String> ranks = sr.ranksOf(target);
         int n = ranks.size();
@@ -976,14 +976,14 @@ public final class UserProfileGui implements Listener {
             lore.add("&7staff: &asì");
         }
         boolean sp = hasStaffProfile(target);
-        // ONDATA 4 punto 10: STESSI comandi e STESSA lore dello staffprofile: riga "clicca" in alto, Q sotto
+        // ONDATA 4 punto 10: STESSI comandi e STESSA lore dello staffprofile: riga "clicca" in alto, shift+destro sotto
         if (sp || admin) {
             lore.add("");
             if (sp) {
                 lore.add("&eclicca per aprire il profilo staff");
             }
             if (admin) {
-                lore.add("&eQ per cambiare nick");
+                lore.add("&f" + KeyIcons.SHIFT_RIGHT + "&e per cambiare nick");
             }
         }
         return lore;
@@ -1175,8 +1175,8 @@ public final class UserProfileGui implements Listener {
             return;
         }
         org.bukkit.event.inventory.ClickType ct = event.getClick();
-        boolean drop = ct == org.bukkit.event.inventory.ClickType.DROP || ct == org.bukkit.event.inventory.ClickType.CONTROL_DROP;
-        // Q solo sulla testa (cambio nick); le eliminazioni stanno nei popup (Q li'); tutto il resto non risponde a Q
+        boolean drop = ct == org.bukkit.event.inventory.ClickType.SHIFT_RIGHT;
+        // shift+destro solo sulla testa (cambio nick); le eliminazioni stanno nei popup (shift+destro li'); tutto il resto non risponde a shift+destro
         if (drop && !action.equals("head")) {
             return;
         }
@@ -1522,7 +1522,7 @@ public final class UserProfileGui implements Listener {
 
     /**
      * RANK SPECIALI (YOUTUBER, STREAMER, BOOSTER, PARTNER): un riquadro per rank, colorato se attivo. Un click su un rank non attivo lo ASSEGNA subito
-     * (permanente: nessuna durata); su un rank attivo chiede conferma e lo TOGLIE. Nessun tasto Q.
+     * (permanente: nessuna durata); su un rank attivo chiede conferma e lo TOGLIE. Nessun tasto speciale.
      */
     private void ranksMenu(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again) {
         if (!authorize(p, target, "profile", "edit", 0)) {

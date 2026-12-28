@@ -70,7 +70,7 @@ public final class CmdPopups implements Listener {
     static final class H implements InventoryHolder {
         Inventory inv;
         final Map<Integer, Runnable> actions = new HashMap<>();
-        /** Azioni che vogliono sapere QUALE click (sinistro / destro / Q): es. il filtro delle liste. */
+        /** Azioni che vogliono sapere QUALE click (sinistro / destro / shift+destro): es. il filtro delle liste. */
         final Map<Integer, Consumer<ClickType>> typed = new HashMap<>();
         boolean chosen;       // premuto un tasto che porta via: da qui la chiusura e' voluta (R-ESC)
         boolean fired;        // anti doppio click
@@ -216,7 +216,7 @@ public final class CmdPopups implements Listener {
         }
     }
 
-    /** Come bind, ma l'azione riceve il tipo di click (sinistro, destro, Q): solo per i tasti che ne hanno bisogno (filtro delle liste). */
+    /** Come bind, ma l'azione riceve il tipo di click (sinistro, destro, shift+destro): solo per i tasti che ne hanno bisogno (filtro delle liste). */
     void bindTyped(H h, String popup, String id, String name, Object lore, Consumer<ClickType> action) {
         List<String> lines = new ArrayList<>();
         if (lore instanceof String one) {
@@ -973,8 +973,7 @@ public final class CmdPopups implements Listener {
         }
         ClickType ct = event.getClick();
         Consumer<ClickType> typed = h.typed.get(event.getRawSlot());
-        boolean drop = ct == ClickType.DROP || ct == ClickType.CONTROL_DROP;
-        if (!ct.isLeftClick() && !ct.isRightClick() && !(typed != null && drop)) {
+        if (!ct.isLeftClick() && !ct.isRightClick()) {
             return;
         }
         Runnable action = typed != null ? () -> typed.accept(ct) : h.actions.get(event.getRawSlot());

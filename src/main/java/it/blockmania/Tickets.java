@@ -1296,7 +1296,7 @@ public final class Tickets implements Listener {
         restoreInventory(p);
         seeFace(p);
         UUID id = p.getUniqueId();
-        listSearch.remove(id);   // la ricerca (Q) della lista vale finche' la lista resta aperta
+        listSearch.remove(id);   // la ricerca (shift+destro) della lista vale finche' la lista resta aperta
         Holder h = new Holder("main");
         Ticket last = lastTicketOf(id);
 
@@ -1509,7 +1509,7 @@ public final class Tickets implements Listener {
             fl.add(filter == FILTERS.length ? "&a» cerca: " + search : "&8cerca: " + search);
         }
         fl.add("");
-        fl.add("&esinistro su &8| &edestro giù &8| &eQ cerca");
+        fl.add("&esinistro su &8| &edestro giù &8| &f" + KeyIcons.SHIFT_RIGHT + "&e cerca");
         put(h, 6, pane("&bfiltra per", fl), "filter");
         put(h, 7, pane("&bfiltra per", fl), "filter");
         put(h, 38, pane("&7pagina precedente", List.of("&7pagina: &f" + (page + 1) + "&8/&f" + pages)), "page:-1");
@@ -1535,7 +1535,7 @@ public final class Tickets implements Listener {
         open(p, h);
     }
 
-    /** Ricerca (Q sul filtro) della lista "i miei ticket" e dei link: per player, sparisce chiudendo il popup. */
+    /** Ricerca (shift+destro sul filtro) della lista "i miei ticket" e dei link: per player, sparisce chiudendo il popup. */
     private final Map<UUID, String> listSearch = new HashMap<>();
     private final Map<UUID, String> linkSearch = new HashMap<>();
     private static final String L_BAR_FONT_TINY3 = "minecraft:tiny3";
@@ -1799,7 +1799,7 @@ public final class Tickets implements Listener {
         scroll = Math.max(0, Math.min(scroll, maxScroll));
         t.read.put(id, t.msgs.size());
         chatScroll.put(id, scroll);
-        linkSearch.remove(id);   // la ricerca (Q) dei link vale finche' il popup dei link resta aperto
+        linkSearch.remove(id);   // la ricerca (shift+destro) dei link vale finche' il popup dei link resta aperto
 
         Holder h = new Holder("chat");
         h.ticketId = ticketId;
@@ -2289,7 +2289,7 @@ public final class Tickets implements Listener {
             fl.add(filter == LINK_FILTERS.length ? "&a» cerca: " + ls : "&8cerca: " + ls);
         }
         fl.add("");
-        fl.add("&esinistro su &8| &edestro giù &8| &eQ cerca");
+        fl.add("&esinistro su &8| &edestro giù &8| &f" + KeyIcons.SHIFT_RIGHT + "&e cerca");
         put(h, 16, pane("&bfiltra per", fl), "linkfilter");
         for (int i = 0; i < 21; i++) {
             int idx = page * 21 + i;
@@ -2664,8 +2664,8 @@ public final class Tickets implements Listener {
             action = "links";
         }
         if ((action.equals("filter") || action.equals("linkfilter"))
-                && (event.getClick() == ClickType.DROP || event.getClick() == ClickType.CONTROL_DROP)) {
-            handle(p, h, action.equals("filter") ? "search:list" : "search:links");   // Q sul filtro = cerca
+                && event.getClick() == ClickType.SHIFT_RIGHT) {
+            handle(p, h, action.equals("filter") ? "search:list" : "search:links");   // shift+destro sul filtro = cerca
             return;
         }
         if (action.equals("filter") || action.equals("linkfilter") || action.equals("tagfilter") || action.equals("mode")) {
@@ -2723,7 +2723,7 @@ public final class Tickets implements Listener {
             openList(p, 0, 0);
         } else if (action.startsWith("filter:")) {
             int d = Integer.parseInt(action.substring(7));
-            int nf = FILTERS.length + (listSearch.containsKey(id) ? 1 : 0);   // l'ultima voce e' la ricerca (Q)
+            int nf = FILTERS.length + (listSearch.containsKey(id) ? 1 : 0);   // l'ultima voce e' la ricerca (shift+destro)
             openList(p, 0, Math.floorMod(h.filter + d, nf));
         } else if (action.equals("search:list")) {
             int pg = h.page;
@@ -2788,7 +2788,7 @@ public final class Tickets implements Listener {
             openLinks(p, t, 0);
         } else if (action.startsWith("linkfilter:")) {
             int d = Integer.parseInt(action.substring(11));
-            int nf = LINK_FILTERS.length + (linkSearch.containsKey(id) ? 1 : 0);   // l'ultima voce e' la ricerca (Q)
+            int nf = LINK_FILTERS.length + (linkSearch.containsKey(id) ? 1 : 0);   // l'ultima voce e' la ricerca (shift+destro)
             openLinks(p, t, 0, Math.floorMod(h.filter + d, nf));
         } else if (action.equals("search:links")) {
             int pg = h.page;

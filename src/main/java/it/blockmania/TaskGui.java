@@ -39,9 +39,9 @@ import java.util.function.IntConsumer;
  * (solo nell'anteprima: una task salvata non si allunga, si possono solo togliere ordini non completati). Cliccando "prendi" o un ramo lo staffer PRENDE IN CARICO l'ordine
  * (StaffTasks.take: bossbar con timer 5 minuti, le azioni le fa a mano con userprofile / adminmania).
  * Tutti gli item usano le icone del pack (blockmania:task_*, ItemMeta.setItemModel); nomi e lore passano da LoreWrap.
- * Popup: si chiudono solo con conferma/annulla (gli altri click non fanno niente). ELIMINARE si fa SOLO col tasto Q (sempre
- * con conferma): Q su una task nella lista o sul pulsante della cartella = elimina la task (solo creatore o admin+), Q su un
- * ordine = toglilo, Q sul "+" dell'anteprima o su "crea task" = butta l'anteprima. Niente altri tasti/pulsanti per eliminare.
+ * Popup: si chiudono solo con conferma/annulla (gli altri click non fanno niente). ELIMINARE si fa SOLO col tasto shift+destro (sempre
+ * con conferma): shift+destro su una task nella lista o sul pulsante della cartella = elimina la task (solo creatore o admin+), shift+destro su un
+ * ordine = toglilo, shift+destro sul "+" dell'anteprima o su "crea task" = butta l'anteprima. Niente altri tasti/pulsanti per eliminare.
  * Sfondo dei popup = schermata task scurita, col titolo "TASK" (scurito) nella barra in alto: i popup non scrivono il
  * proprio titolo. Il popup "continuare in chat?" quando
  * l'incudine e' piena e' quello generico di UserProfilePowers.askText. Niente istruzioni in chat: i suggerimenti sono
@@ -178,7 +178,7 @@ public final class TaskGui implements Listener {
         int reopens;    // quante volte e' stato riaperto dopo ESC (limite di sicurezza)
         final Map<Integer, Runnable> actions = new HashMap<>();
         final Map<Integer, Runnable> rightActions = new HashMap<>();   // click destro (se manca vale actions)
-        final Map<Integer, Runnable> dropActions = new HashMap<>();    // tasto Q: solo dove previsto
+        final Map<Integer, Runnable> dropActions = new HashMap<>();    // tasto shift+destro: solo dove previsto
         /** Sfondo (colori pieni, advance reale) dei popup aperti da questo pannello: schermata task + pannello. null = solo la schermata task. */
         Consumer<GuiTitle> under;
 
@@ -191,7 +191,7 @@ public final class TaskGui implements Listener {
     private record Opt(String key, String label, List<String> lore) {
     }
 
-    /** Voce di una lista o cella di una cartella: item, click sinistro, destro e Q (null = niente). */
+    /** Voce di una lista o cella di una cartella: item, click sinistro, destro e shift+destro (null = niente). */
     private record Row(ItemStack item, Runnable left, Runnable right, Runnable drop) {
         Row(ItemStack item, Runnable left, Runnable right) {
             this(item, left, right, null);
@@ -206,7 +206,7 @@ public final class TaskGui implements Listener {
     }
 
     /**
-     * Filtro avanzato (Q sul pulsante filtro): una task (taskId) oppure un player (uuid e/o nome, quello piu' simile a
+     * Filtro avanzato (shift+destro sul pulsante filtro): una task (taskId) oppure un player (uuid e/o nome, quello piu' simile a
      * quanto scritto). Vive finche' la GUI task resta aperta (i popup non contano), poi sparisce.
      */
     private record Adv(String label, String taskId, UUID player, String name) {
@@ -416,7 +416,7 @@ public final class TaskGui implements Listener {
             put(h, S_CREATE, pane("&acrea task", List.of(
                     "&7anteprima: &f" + d.orders.size() + " ordini",
                     "",
-                    "&eclicca per riprendere &8| &cQ elimina")), () -> {
+                    "&eclicca per riprendere &8| &f" + KeyIcons.SHIFT_RIGHT + "&c elimina")), () -> {
                 openPreview(p, 0);
             });
             for (int s : S_CREATE) {
@@ -658,7 +658,7 @@ public final class TaskGui implements Listener {
             }
             int orderIdx = oi;
             List<Row> cells = new ArrayList<>();
-            // cella testo: sinistro = riscrivi, Q = togli l'ordine dall'anteprima (con conferma)
+            // cella testo: sinistro = riscrivi, shift+destro = togli l'ordine dall'anteprima (con conferma)
             List<String> tl = new ArrayList<>();
             tl.add("&7tipo: &f" + typeLabel(o.type()));
             tl.add("&7frase: &f" + clean(o.text()));
@@ -669,7 +669,7 @@ public final class TaskGui implements Listener {
                 tl.add("&c" + why);
             }
             tl.add("");
-            tl.add("&eclicca per riscrivere &8| &cQ toglie");
+            tl.add("&eclicca per riscrivere &8| &f" + KeyIcons.SHIFT_RIGHT + "&c toglie");
             String color = u ? "&e" : o.type() == StaffTasks.OrderType.CUSTOM ? "&d" : "&a";
             cells.add(new Row(icon(o.type() == StaffTasks.OrderType.CUSTOM ? "task_custom" : "task_testo",   // foglio (viola se custom): il "?" solo sui rami/azioni incerti
                     color + "ordine " + (oi + 1), tl), () -> {
@@ -708,7 +708,7 @@ public final class TaskGui implements Listener {
         List<String> btnLore = new ArrayList<>();
         btnLore.add("&7ordini: &f" + d.orders.size() + (unsure > 0 ? " &8(&e" + unsure + " da chiarire&8)" : ""));
         btnLore.add("");
-        btnLore.add("&eclicca per scrivere &8| &cQ elimina");
+        btnLore.add("&eclicca per scrivere &8| &f" + KeyIcons.SHIFT_RIGHT + "&c elimina");
         Runnable add = () -> {
             d.replace = -1;
             askSentence(p, "");
@@ -736,7 +736,7 @@ public final class TaskGui implements Listener {
         boolean ready = !d.orders.isEmpty() && unsure == 0 && !noReason;
         extra.put(F_RIGHT, new Row(pane(ready ? "&asalva" : "&8salva", ready ? List.of("&eclicca per salvare")
                 : List.of("&7manca: &cparti gialle o motivo")), save, null));
-        // X = indietro: l'anteprima resta (si riprende da "crea task"); si butta solo con Q (sul "+" o su "crea task")
+        // X = indietro: l'anteprima resta (si riprende da "crea task"); si butta solo con shift+destro (sul "+" o su "crea task")
         Holder h = folder(p, "anteprima", fp, pg, pages.size(), pgn -> {
             openPreview(p, pgn);
         }, () -> {
@@ -754,7 +754,7 @@ public final class TaskGui implements Listener {
         }
     }
 
-    /** Q su "crea task" o sul "+" dell'anteprima: butta l'anteprima (con conferma). onNo = torna dove eri. */
+    /** shift+destro su "crea task" o sul "+" dell'anteprima: butta l'anteprima (con conferma). onNo = torna dove eri. */
     private void confirmDropDraft(Player p, Runnable onNo) {
         if (!drafts.containsKey(p.getUniqueId())) {
             onNo.run();
@@ -996,7 +996,7 @@ public final class TaskGui implements Listener {
                 lore.add("&7puoi prendere: &f" + can + (can == 1 ? " ordine" : " ordini"));
             }
             lore.add("");
-            lore.add("&eclicca per aprire" + (del ? "  &8|  &cQ per eliminare" : ""));
+            lore.add("&eclicca per aprire" + (del ? "  &8|  &f" + KeyIcons.SHIFT_RIGHT + "&c per eliminare" : ""));
             String id = k.id();
             Runnable back = () -> {
                 openList(p, fi, page);
@@ -1198,12 +1198,12 @@ public final class TaskGui implements Listener {
         List<FolderPage> pages = layout(blocks);
         int pg = Math.max(0, Math.min(page, pages.size() - 1));
         // task salvata: niente "+" (gli ordini si aggiungono solo nell'anteprima); il pulsante verde mostra le info.
-        // Creatore o admin+ (canDelete): SOLO Q = elimina la task (sul pulsante) / togli l'ordine (sulla cella testo).
+        // Creatore o admin+ (canDelete): SOLO shift+destro = elimina la task (sul pulsante) / togli l'ordine (sulla cella testo).
         boolean del = k.status() != StaffTasks.Status.ELIMINATA && t.canDelete(p, k);
         List<String> btnLore = folderLore(k, StaffTasks.counts(k));
         if (del) {
             btnLore.add("");
-            btnLore.add("&cQ per eliminare la task");
+            btnLore.add("&f" + KeyIcons.SHIFT_RIGHT + "&c per eliminare la task");
         }
         Runnable delete = del ? () -> {
             confirmDelete(p, taskId, back, self);
@@ -1257,11 +1257,11 @@ public final class TaskGui implements Listener {
                 customPopup(p, bgHere(p), self);
             };
         }
-        // togliere un ordine non completato: solo creatore o admin+, SOLO col tasto Q (con conferma)
+        // togliere un ordine non completato: solo creatore o admin+, SOLO col tasto shift+destro (con conferma)
         Runnable removeOrder = null;
         if (!done && !deleted && t.canDelete(p, k)) {
             tl.add("");
-            tl.add("&cQ per togliere");
+            tl.add("&f" + KeyIcons.SHIFT_RIGHT + "&c per togliere");
             removeOrder = () -> {
                 confirmRemoveOrder(p, k.id(), o.id(), oi + 1, self);
             };
@@ -1770,7 +1770,7 @@ public final class TaskGui implements Listener {
      * Popup cartella (U+E11E) sopra la schermata task scurita (titolo in alto = "TASK" scurito, niente titolo del popup):
      * barre unite dietro le celle (font task_row), celle, X, pulsante verde, frecce pagina e celle extra (slot 37/43).
      * btns = pulsanti disegnati motivazione/salva dell'anteprima (font task_btn; salva grigio se !saveReady).
-     * Ritorna l'holder (per aggiungere azioni Q).
+     * Ritorna l'holder (per aggiungere azioni shift+destro).
      */
     private Holder folder(Player p, String barText, FolderPage fp, int pg, int pages, IntConsumer reopenPage,
                           Runnable onBack, String backName, List<String> backLore, ItemStack button, Runnable btnLeft,
@@ -1920,7 +1920,7 @@ public final class TaskGui implements Listener {
     }
 
     /**
-     * Popup lista. Pulsante filtro: click sinistro = filtro precedente (su), destro = successivo (giu'), Q = filtro avanzato
+     * Popup lista. Pulsante filtro: click sinistro = filtro precedente (su), destro = successivo (giu'), shift+destro = filtro avanzato
      * (incudine: codice task o nick, vedi askAdvanced) che si aggiunge in fondo ai filtri, gia' selezionato.
      * kind = chiave dei filtri avanzati di questa lista ("list", "trash", "log", "done").
      */
@@ -1934,7 +1934,7 @@ public final class TaskGui implements Listener {
             fl.add("&7" + filters.get(fi).hint());
         }
         fl.add("");
-        fl.add(filters.size() > 1 ? "&esinistro su &8| &edestro giù &8| &eQ cerca" : "&eQ cerca per task o nick");
+        fl.add(filters.size() > 1 ? "&esinistro su &8| &edestro giù &8| &f" + KeyIcons.SHIFT_RIGHT + "&e cerca" : "&f" + KeyIcons.SHIFT_RIGHT + "&e cerca per task o nick");
         int n = filters.size();
         Runnable up = n > 1 ? () -> {
             reopen.open(Math.floorMod(fi - 1, n), 0);
@@ -2002,7 +2002,7 @@ public final class TaskGui implements Listener {
     }
 
     // ------------------------------------------------------------------
-    //  Filtri avanzati (Q sul pulsante filtro)
+    //  Filtri avanzati (shift+destro sul pulsante filtro)
     // ------------------------------------------------------------------
 
     private List<Adv> adv(Player p, String kind) {
@@ -2033,7 +2033,7 @@ public final class TaskGui implements Listener {
     }
 
     /**
-     * Q sul pulsante filtro: incudine (con "continua in chat" di askText) per il codice di una task ("#4" o "4") o il nick di
+     * shift+destro sul pulsante filtro: incudine (con "continua in chat" di askText) per il codice di una task ("#4" o "4") o il nick di
      * un utente/staffer (anche scritto male: il piu' simile tra i conosciuti). Riuscito = filtro in fondo e onAdded.
      */
     private void askAdvanced(Player p, String kind, Runnable onBack, Runnable onAdded) {
@@ -2368,8 +2368,9 @@ public final class TaskGui implements Listener {
         int slot = event.getRawSlot();
         ClickType click = event.getClick();
         Runnable action;
-        if (click == ClickType.DROP || click == ClickType.CONTROL_DROP) {
-            action = h.dropActions.get(slot);   // Q: solo dove previsto (elimina task)
+        Runnable alt = click == ClickType.SHIFT_RIGHT ? h.dropActions.get(slot) : null;   // shift + destro: azione speciale (cerca / elimina)
+        if (alt != null) {
+            action = alt;
         } else if (click.isRightClick() && h.rightActions.containsKey(slot)) {
             action = h.rightActions.get(slot);
         } else if (click.isLeftClick() || click.isRightClick()) {
