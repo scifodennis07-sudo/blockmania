@@ -247,13 +247,15 @@ public final class ProfileLists implements Listener {
         lore.add("&7da: &f" + (e.byName() == null || e.byName().isBlank() ? "sistema" : clean(e.byName())));
         lore.add("&7quando: &f" + date(e.time()));
         if (e.durationMs() > 0) {
-            lore.add("&7durata: &f" + duration(e.durationMs()));
+            lore.add("REDUCE".equals(action) ? "&7ridotto di: &f" : "EXTEND".equals(action) ? "&7esteso di: &f" : "&7durata: &f" + duration(e.durationMs()));
         }
-        if (e.reason() != null && !e.reason().isBlank()) {
-            lore.add("&7motivo: &f" + clean(e.reason()));
+        String why = SanctionManager.reasonText(e);
+        if (!why.isBlank()) {
+            lore.add("&7motivo: &f" + clean(why));
         }
-        if (e.note() != null && !e.note().isBlank()) {
-            lore.add("&7nota: &f" + clean(e.note()));
+        String staffMsg = SanctionManager.staffNote(e);
+        if (!staffMsg.isBlank()) {
+            lore.add("&7nota: &f" + staffMsg);   // codici & tradotti in colore dal chiamante
         }
         return item(mat, color + kind + " &7- " + color + label, lore);
     }

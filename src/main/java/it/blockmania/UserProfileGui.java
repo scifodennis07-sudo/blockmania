@@ -369,7 +369,7 @@ public final class UserProfileGui implements Listener {
         if (left <= 0) {
             return 0;
         }
-        double frac = Math.min(1.0, left / (double) st.totalMs());
+        double frac = SanctionMath.fraction(st.endMs(), System.currentTimeMillis(), st.totalMs());   // pieno = durata iniziale, riempimento = rimanente
         return Math.max(1, Math.min(n, (int) Math.ceil(frac * n)));
     }
 
@@ -1004,7 +1004,7 @@ public final class UserProfileGui implements Listener {
                 lore.add("&7mancano: &fpermanente");
             } else {
                 lore.add("&7mancano: &f" + dur(Math.max(0, st.endMs() - now)));
-                lore.add("&7durata: &f" + dur(st.totalMs()));
+                lore.add("&7durata: &f" + dur(st.totalMs()) + " &8(iniziale)");
             }
             if (fromWarns) {
                 lore.add("&7causa: &54 warn");
@@ -1839,8 +1839,8 @@ public final class UserProfileGui implements Listener {
         String k = kind.name().toLowerCase(java.util.Locale.ROOT);
         SanctionManager.Status st = statusOf(target, kind);
         long remaining = st.endMs() - System.currentTimeMillis();
-        if (!st.active() || cut <= 0 || cut >= remaining) {
-            GuiMsg.send(plugin, p, "&cil tempo da togliere deve essere minore di quello che manca" + (st.active() ? ": " + left(remaining) : ""));
+        if (!st.active() || cut <= 0) {
+            GuiMsg.send(plugin, p, "&cnessuna sanzione attiva da ridurre");
             sanctionMenu(p, target, kind, page);
             return;
         }
@@ -1849,13 +1849,15 @@ public final class UserProfileGui implements Listener {
             return;
         }
         SanctionManager sm = plugin.getSanctions();
-        if (kind == SanctionManager.Kind.BAN) {
-            sm.reduceBan(target, cut, p.getUniqueId());
+        SanctionManager.ReduceResult rr = kind == SanctionManager.Kind.BAN
+                ? sm.reduceBan(target, cut, p.getUniqueId()) : sm.reduceMute(target, cut, p.getUniqueId());
+        if (rr == SanctionManager.ReduceResult.REVOKED) {
+            audit(p, "sanctions." + k + " reduce " + nameOf(target) + " di " + (cut / 1000L) + "s: revocato (rimanevano " + (remaining / 1000L) + "s)");
+            GuiMsg.send(plugin, p, "&e" + k + " revocato: la riduzione (" + left(cut) + ") supera il tempo rimasto (" + left(remaining) + ") a " + nameOf(target));
         } else {
-            sm.reduceMute(target, cut, p.getUniqueId());
+            audit(p, "sanctions." + k + " reduce " + nameOf(target) + " di " + (cut / 1000L) + "s, resta " + ((remaining - cut) / 1000L) + "s");
+            GuiMsg.send(plugin, p, "&a" + k + " ridotto: a " + nameOf(target) + " restano " + left(remaining - cut) + " (durata iniziale " + left(st.totalMs()) + ")");
         }
-        audit(p, "sanctions." + k + " reduce " + nameOf(target) + " di " + (cut / 1000L) + "s, resta " + ((remaining - cut) / 1000L) + "s");
-        GuiMsg.send(plugin, p, "&a" + k + " ridotto: a " + nameOf(target) + " restano " + left(remaining - cut));
         plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
         back(p, target);
     }

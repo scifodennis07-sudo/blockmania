@@ -379,13 +379,15 @@ public final class UserProfileHistory implements Listener {
         lore.add(plugin.text("&7da: &f" + (e.byName() == null || e.byName().isBlank() ? "sistema" : e.byName())));
         lore.add(plugin.text("&7quando: &f" + date(e.time())));
         if (e.durationMs() > 0) {
-            lore.add(plugin.text("&7durata: &f" + duration(e.durationMs())));
+            lore.add(plugin.text("REDUCE".equals(action) ? "&7ridotto di: &f" : "EXTEND".equals(action) ? "&7esteso di: &f" : "&7durata: &f" + duration(e.durationMs())));
         }
-        if (e.reason() != null && !e.reason().isBlank()) {
-            lore.add(plugin.text("&7motivo: &f" + e.reason().replace('&', ' ')));
+        String why = SanctionManager.reasonText(e);
+        if (!why.isBlank()) {
+            lore.add(plugin.text("&7motivo: &f" + why.replace('&', ' ')));
         }
-        if (e.note() != null && !e.note().isBlank()) {
-            lore.add(plugin.text("&7nota: &f" + e.note().replace('&', ' ')));
+        String staffMsg = SanctionManager.staffNote(e);
+        if (!staffMsg.isBlank()) {
+            lore.add(plugin.text("&7nota: &f" + staffMsg));   // codici & tradotti in colore da plugin.text
         }
         lore.add(plugin.text(" "));
         lore.add(plugin.text("&eclicca per eliminare (poi conferma)"));
