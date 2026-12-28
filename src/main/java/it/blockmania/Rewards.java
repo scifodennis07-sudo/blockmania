@@ -1806,6 +1806,22 @@ public final class Rewards implements Listener {
     }
 
     /** Azzera la giornaliera: giorni, ritiro di oggi e minuti di oggi (offline: in coda fino al login). */
+    /** Sblocca la giornaliera di oggi: porta i minuti giocati oggi alla soglia (default nel codice: dailyMinutes). Ritorna il motivo del rifiuto o null. */
+    public String unlockDaily(UUID target) {
+        if (dailyClaimedToday(target)) {
+            return "ha gia' ritirato la giornaliera di oggi";
+        }
+        if (dailyReady(target)) {
+            return "e' gia' ritirabile";
+        }
+        if (isAfk(target)) {
+            return "e' in AFK (il ritiro non e' possibile da AFK)";
+        }
+        setCnt(target, "rw_daydate", (int) today());
+        setCnt(target, "rw_daymin", Math.max(minutesToday(target), dailyMinutes()));
+        return null;
+    }
+
     public void resetDaily(UUID target) {
         for (String k : new String[] {"rw_days", "rw_dayclaim", "rw_daydate", "rw_daymin", "rw_wkmask", "rw_wkstart"}) {
             setCnt(target, k, 0);

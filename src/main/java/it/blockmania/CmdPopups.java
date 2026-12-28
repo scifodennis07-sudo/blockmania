@@ -612,6 +612,9 @@ public final class CmdPopups implements Listener {
         CMD_POPS.put("ridotto", SMALL);
         CMD_POPS.put("cmdstam", List.of("set", "full", "infinite", "reset"));
         CMD_POPS.put("cmdset", List.of("set", "reset"));
+        CMD_POPS.put("liv", List.of("give", "remove", "set", "infinite", "reset"));   // livelli staff: DAI / TOGLI livello, numero scritto a mano
+        CMD_POPS.put("passv", List.of("unlock", "set", "reset"));                      // pass staff
+        CMD_POPS.put("dailyv", List.of("unlock", "reset"));                            // giornaliera staff
     }
 
     /** Nome della variante che ha ESATTAMENTE questi comandi (qualsiasi ordine), null se non esiste. */
@@ -639,6 +642,7 @@ public final class CmdPopups implements Listener {
             case "set" -> "IMPOSTA";
             case "full" -> "MAXA";
             case "infinite" -> "INFINITO";
+            case "unlock" -> "SBLOCCA";
             case "reset" -> "AZZERA";
             default -> "";
         };
@@ -651,6 +655,7 @@ public final class CmdPopups implements Listener {
             case "set" -> "&9";
             case "full" -> "&e";
             case "infinite" -> "&d";
+            case "unlock" -> "&e";
             default -> "&6";
         };
     }
@@ -688,7 +693,7 @@ public final class CmdPopups implements Listener {
                 : "&eclicca per vedere la cronologia", sp.history == null ? null : () -> leave(h, sp.history));
         for (String id : ids) {   // solo i comandi disponibili hanno un tasto (1.99.1: niente tasti grigi)
             boolean num = NUMBERED.contains(id);
-            bind(h, pop, id, cmdColor(id) + cmdName(id).toLowerCase(Locale.ROOT), num ? "&eclicca per scegliere il numero" : "&eclicca per scegliere", () -> {
+            bind(h, pop, id, cmdColor(id) + (pop.equals("liv") && (id.equals("give") || id.equals("remove")) ? (id.equals("give") ? "dai livello" : "togli livello") : cmdName(id).toLowerCase(Locale.ROOT)), num ? "&eclicca per scegliere il numero" : "&eclicca per scegliere", () -> {
                 s.sel = id;
                 drawCommands(p, s);
                 if (num) {
