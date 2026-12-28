@@ -133,12 +133,12 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
         return "players." + id + "." + cat + "." + type;
     }
 
-    public int count(UUID id, String cat, String type) {
-        return Math.max(0, yml.getInt(path(id, cat, type), 0));
+    public long count(UUID id, String cat, String type) {
+        return Math.max(0L, yml.getLong(path(id, cat, type), 0L));
     }
 
-    public int total(UUID id, String cat) {
-        int sum = 0;
+    public long total(UUID id, String cat) {
+        long sum = 0;
         for (String t : types(cat)) {
             sum += count(id, cat, t);
         }
@@ -146,8 +146,9 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
     }
 
     /** Somma delta (anche negativo, mai sotto zero) e torna il nuovo valore. */
-    public int add(UUID id, String cat, String type, int delta) {
-        int now = (int) Math.max(0L, Math.min(Integer.MAX_VALUE, (long) count(id, cat, type) + delta));
+    public long add(UUID id, String cat, String type, long delta) {
+        long cur = count(id, cat, type);
+        long now = delta > 0 && cur > Long.MAX_VALUE - delta ? Long.MAX_VALUE : Math.max(0L, cur + delta);
         yml.set(path(id, cat, type), now == 0 ? null : now);
         dirty = true;
         return now;
@@ -299,65 +300,113 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
 
     // ------------------------------------------------------------------ conto -> item
 
-    /** Esito di withdraw: pezzi consegnati e se (almeno uno) e' finito nel deposito. */
-    public record Out(int done, boolean vault) { }
+    /** Esito di una consegna: pezzi consegnati, se (almeno uno) e' finito nel deposito, pezzi rimasti nel conto (senza spazio). */
+    public record Out(long done, boolean vault, long conto) {
+        public Out(long done, boolean vault) {
+            this(done, vault, 0L);
+        }
+    }
 
     /**
-     * Toglie dal conto fino a n pezzi e li consegna come ITEM al player: online inventario -> deposito -> a terra, offline solo deposito
-     * (se manca spazio si ferma e il resto resta nel conto).
+     * Toglie dal conto fino a n pezzi e li consegna come ITEM al player: online inventario -> deposito, offline solo deposito
+     * (se manca spazio si ferma e il resto resta nel conto). Serve il saldo: e' il RITIRA del player, non il DAI dello staff.
      */
-    public Out withdraw(UUID target, String cat, String type, int n) {
-        int want = Math.min(Math.min(n, count(target, cat, type)), MAX_PER_CLICK);
+    public Out withdraw(UUID target, String cat, String type, long n) {
+        long want = Math.min(Math.min(n, count(target, cat, type)), MAX_PER_CLICK);
         if (want <= 0) {
             return new Out(0, false);
         }
+        Out out = deliverQty(target, cat, type, want);
+        if (out.done() > 0) {
+            add(target, cat, type, -out.done());
+        }
+        return out;
+    }
+
+    /**
+     * DAI dello staff: consegna qty pezzi (long, anche enorme) a stack, SENZA guardare cosa ha il player (nessun controllo di saldo:
+     * quello serve solo a togliere). Dove non c'e' posto (inventario + deposito pieni, tetto assegni.max-consegna) il resto va
+     * nel conto del player: ritirabile con /assegni ritira. Non perde mai niente.
+     */
+    public Out give(UUID target, String cat, String type, long qty) {
+        if (qty <= 0 || !types(cat).contains(type)) {
+            return new Out(0, false);
+        }
+        long cap = Math.max(1, cfg().getLong("assegni.max-consegna", 4096));
+        Out out = deliverQty(target, cat, type, Math.min(qty, cap));
+        long rest = qty - out.done();
+        if (rest > 0) {
+            add(target, cat, type, rest);
+        }
+        return new Out(out.done(), out.vault(), rest);
+    }
+
+    private Out deliverQty(UUID target, String cat, String type, long want) {
         Player online = Bukkit.getPlayer(target);
-        int done = 0;
-        boolean vault = false;
+        long done = 0;
+        boolean[] vault = {false};
         if (cat.equals(BUONI)) {
-            for (int i = 0; i < want; i++) {
+            for (long i = 0; i < want; i++) {
                 String id = newVoucherId(target, type);
-                ItemStack it = voucherItem(type, id);
-                int r = deliver(target, online, it);
-                if (r < 0) {
+                int r = deliverPart(target, online, voucherItem(type, id), vault);
+                if (r <= 0) {
                     yml.set("buoni-emessi." + id, null);   // non consegnato: l'ID non esiste
                     break;
                 }
-                vault |= r == 1;
                 done++;
             }
         } else {
-            int left = want;
+            long left = want;
             while (left > 0) {
-                int chunk = Math.min(64, left);
+                int chunk = (int) Math.min(64, left);
                 ItemStack it = cat.equals(CHIAVI) ? keyItem(type, chunk) : chequeItem(type, chunk);
                 if (it == null) {
                     break;
                 }
-                int r = deliver(target, online, it);
-                if (r < 0) {
+                int r = deliverPart(target, online, it, vault);
+                done += r;
+                left -= r;
+                if (r < chunk) {
                     break;
                 }
-                vault |= r == 1;
-                done += chunk;
-                left -= chunk;
             }
         }
-        if (done > 0) {
-            add(target, cat, type, -done);
+        dirty = true;
+        if (vault[0] && online != null) {
+            online.sendMessage(plugin.text(cfg().getString("deposito.messages.pending",
+                    "&6DEPOSITO: &finventario pieno, un oggetto e' stato messo nel tuo deposito (/deposito)")));
         }
-        return new Out(done, vault);
+        return new Out(done, vault[0]);
     }
 
-    /** 0 = inventario (o a terra), 1 = deposito, -1 = non consegnato (offline senza spazio nel deposito). */
-    private int deliver(UUID target, Player online, ItemStack it) {
+    /** Pezzi consegnati davvero (0..amount): inventario, poi deposito. Mai a terra. Offline solo deposito (tutto o niente). */
+    private int deliverPart(UUID target, Player online, ItemStack it, boolean[] vault) {
         if (it == null) {
-            return -1;
+            return 0;
         }
+        int amt = it.getAmount();
         if (online != null) {
-            return plugin.getVault().giveOrDeposit(online, it) ? 1 : 0;
+            int rest = 0;
+            ItemStack left = null;
+            for (ItemStack r : online.getInventory().addItem(it.clone()).values()) {
+                rest += r.getAmount();
+                left = r;
+            }
+            if (rest == 0) {
+                return amt;
+            }
+            left.setAmount(rest);
+            if (plugin.getVault().deposit(target, left)) {
+                vault[0] = true;
+                return amt;
+            }
+            return amt - rest;
         }
-        return plugin.getVault().deposit(target, it) ? 1 : -1;
+        if (plugin.getVault().deposit(target, it)) {
+            vault[0] = true;
+            return amt;
+        }
+        return 0;
     }
 
     // ------------------------------------------------------------------ premi
@@ -490,8 +539,17 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
 
     /** /bm conto &lt;chiave|buono|assegno&gt; &lt;tipo&gt; [n] [giocatore] (n negativo = toglie dal conto). */
     public void adminConto(CommandSender sender, String[] args) {
+        contoOrDai(sender, args, false);
+    }
+
+    /** /bm dai &lt;chiave|buono|assegno&gt; &lt;tipo&gt; [n] [giocatore]: consegna n pezzi come oggetti (stack, deposito); nessun controllo di saldo. */
+    public void adminDai(CommandSender sender, String[] args) {
+        contoOrDai(sender, args, true);
+    }
+
+    private void contoOrDai(CommandSender sender, String[] args, boolean dai) {
         if (args.length < 3) {
-            GuiMsg.send(plugin, sender, "&7uso: &f/adminmania items conto <chiave|buono|assegno> <tipo> [n] [giocatore]");
+            GuiMsg.send(plugin, sender, "&7uso: &f/adminmania items " + (dai ? "dai" : "conto") + " <chiave|buono|assegno> <tipo> [n] [giocatore]");
             return;
         }
         String cat = parseCat(args[1]);
@@ -504,10 +562,10 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
             GuiMsg.send(plugin, sender, "&ctipo sconosciuto: &f" + args[2] + " &7(" + String.join(", ", types(cat)) + ")");
             return;
         }
-        int n = 1;
+        long n = 1;
         if (args.length > 3) {
             try {
-                n = Integer.parseInt(args[3]);
+                n = Long.parseLong(args[3]);
             } catch (NumberFormatException ex) {
                 GuiMsg.send(plugin, sender, "&cquantita non valida: &f" + args[3]);
                 return;
@@ -531,8 +589,23 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
             GuiMsg.send(plugin, sender, "&cdalla console scrivi il giocatore");
             return;
         }
-        int before = count(target, cat, tipo);
-        int now = add(target, cat, tipo, n);
+        if (dai) {
+            if (n <= 0) {
+                GuiMsg.send(plugin, sender, "&cdai: la quantita deve essere almeno 1 (per togliere usa &f/adminmania items conto ... -n&c)");
+                return;
+            }
+            Out out = give(target, cat, tipo, n);
+            GuiMsg.send(plugin, sender, "&7dati &f" + n + " " + catName(cat) + " " + label(cat, tipo).toLowerCase(Locale.ROOT) + " &7a &f" + name
+                    + " &8(" + out.done() + " come oggetti" + (out.vault() ? ", parte nel deposito" : "")
+                    + (out.conto() > 0 ? ", " + out.conto() + " nel conto" : "") + ")");
+            Player got = Bukkit.getPlayer(target);
+            if (got != null && !got.equals(sender)) {
+                GuiMsg.sendTiny(plugin, got, "&7hai ricevuto &f" + n + " " + catName(cat) + " " + label(cat, tipo).toLowerCase(Locale.ROOT));
+            }
+            return;
+        }
+        long before = count(target, cat, tipo);
+        long now = add(target, cat, tipo, n);
         GuiMsg.send(plugin, sender, "&7" + catName(cat) + " &f" + label(cat, tipo).toLowerCase(Locale.ROOT) + " &7di &f" + name + "&7: &f" + before + " &7-> &f" + now);
         Player on = Bukkit.getPlayer(target);
         if (on != null && n > 0 && !on.equals(sender)) {
@@ -572,13 +645,13 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
             return true;
         }
         String tipo = args[1].toLowerCase(Locale.ROOT);
-        int n = 1;
+        long n = 1;
         if (args.length > 2) {
             if (args[2].equalsIgnoreCase("tutte") || args[2].equalsIgnoreCase("tutti") || args[2].equalsIgnoreCase("all")) {
                 n = MAX_PER_CLICK;
             } else {
                 try {
-                    n = Math.max(1, Integer.parseInt(args[2]));
+                    n = Math.max(1L, Long.parseLong(args[2]));
                 } catch (NumberFormatException ex) {
                     GuiMsg.sendTiny(plugin, p, "&cquantita non valida");
                     return true;

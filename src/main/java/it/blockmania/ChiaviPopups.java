@@ -29,6 +29,11 @@ public final class ChiaviPopups {
         Runnable back;
     }
 
+    /** Celle tipo disegnate dal popup assegni (item0..item6). */
+    private static final int MAX_CELLS = 7;
+    /** Tetto della quantita' scritta (18 cifre stanno in un long). */
+    private static final long MAX_QTY = 999_999_999_999_999_999L;
+
     private final BlockMania plugin;
 
     public ChiaviPopups(BlockMania plugin) {
@@ -55,6 +60,9 @@ public final class ChiaviPopups {
         CmdPopups cp = plugin.getCmdPopups();
         String pop = st.cat;
         List<String> types = cb.types(pop);
+        if (types.size() > MAX_CELLS) {
+            types = types.subList(0, MAX_CELLS);   // il popup disegna 7 celle (grafica non toccata): gli altri tipi restano dallo staff (/adminmania items)
+        }
         if (types.isEmpty()) {
             GuiMsg.sendTiny(plugin, viewer, "&cnessun tipo configurato per " + pop);
             st.back.run();
@@ -62,8 +70,8 @@ public final class ChiaviPopups {
         }
         st.sel = Math.max(0, Math.min(st.sel, types.size() - 1));
         String type = types.get(st.sel);
-        int have = cb.count(st.target, pop, type);
-        st.qty = Math.max(1, Math.min(st.qty, Math.max(1, have)));
+        long have = cb.count(st.target, pop, type);
+        st.qty = Math.max(1L, st.qty);   // quantita = numero di pezzi DA DARE (scritta col tastierino, anche enorme): niente tetto "ne ha"
         long qty = st.qty;
 
         GuiTitle g = new GuiTitle(plugin);
@@ -79,7 +87,7 @@ public final class ChiaviPopups {
         cp.bind(h, pop, "x", "&cindietro", "&eclicca per tornare al profilo", () -> cp.leave(h, st.back));
         cp.bind(h, pop, "back", "&cindietro", "&eclicca per tornare al profilo", () -> cp.leave(h, st.back));
         cp.bind(h, pop, "info", "&einformazioni", List.of("&7di: &f" + nameOf(st.target),
-                "&7scegli il tipo e quanti ne vuoi", "&7dai: li consegna come oggetti", "&7(inventario, se pieno deposito)"), null);
+                "&7scegli il tipo e quanti ne vuoi", "&7dai: li consegna come oggetti", "&7(inventario, se pieno deposito, resto nel conto)"), null);
         for (int i = 0; i < types.size(); i++) {
             final int idx = i;
             String t = types.get(i);
@@ -87,8 +95,8 @@ public final class ChiaviPopups {
             if (shown == null) {
                 continue;
             }
-            int c = cb.count(st.target, pop, t);
-            shown.setAmount(Math.max(1, Math.min(64, c)));
+            long c = cb.count(st.target, pop, t);
+            shown.setAmount((int) Math.max(1L, Math.min(64L, c)));
             ItemMeta m = shown.getItemMeta();
             List<Component> base = m.lore();
             List<Component> lore = new ArrayList<>();
@@ -110,14 +118,14 @@ public final class ChiaviPopups {
                 });
             }
         }
-        long max = Math.max(1, have);
+        long max = MAX_QTY;
         cp.bind(h, pop, "m10", "&c-10", null, () -> redraw(viewer, st, Math.max(1, qty - 10)));
         cp.bind(h, pop, "m1", "&c-1", null, () -> redraw(viewer, st, Math.max(1, qty - 1)));
         cp.bind(h, pop, "p1", "&a+1", null, () -> redraw(viewer, st, Math.min(max, qty + 1)));
         cp.bind(h, pop, "p10", "&a+10", null, () -> redraw(viewer, st, Math.min(max, qty + 10)));
-        cp.bind(h, pop, "num", "&f" + qty, List.of("&7da 1 a " + max, "", "&eclicca per scrivere il numero"),
+        cp.bind(h, pop, "num", "&f" + qty, List.of("&7da 1 in su", "", "&eclicca per scrivere il numero"),
                 () -> cp.drawWrite(viewer, st.bg, 1, max, String.valueOf(qty), v -> redraw(viewer, st, v), () -> draw(viewer, st)));
-        cp.bind(h, pop, "ok", "&adai", have > 0 ? "&eclicca per consegnare &f" + qty : "&7non ne ha", () -> give(viewer, st, type));
+        cp.bind(h, pop, "ok", "&adai", "&eclicca per dare &f" + qty, () -> give(viewer, st, type));
         cp.show(viewer, h);
     }
 
@@ -126,26 +134,22 @@ public final class ChiaviPopups {
         draw(viewer, st);
     }
 
+    /** DAI: aggiunge SEMPRE (nessun controllo su cosa ha il player: quello serve solo a togliere). */
     private void give(Player viewer, State st, String type) {
         ChiaviBuoni cb = plugin.getChiaviBuoni();
         String who = nameOf(st.target);
-        if (cb.count(st.target, st.cat, type) <= 0) {
-            GuiMsg.sendTiny(plugin, viewer, "&c" + who + " non ha " + cb.label(st.cat, type).toLowerCase(Locale.ROOT));
-            draw(viewer, st);
-            return;
-        }
-        ChiaviBuoni.Out out = cb.withdraw(st.target, st.cat, type, (int) Math.min(st.qty, ChiaviBuoni.MAX_PER_CLICK));
-        if (out.done() == 0) {
-            GuiMsg.sendTiny(plugin, viewer, "&cnessuna consegna: " + who + " non ha spazio (deposito pieno o non sbloccato)");
+        ChiaviBuoni.Out out = cb.give(st.target, st.cat, type, st.qty);
+        String lab = cb.label(st.cat, type).toLowerCase(Locale.ROOT);
+        if (out.done() == 0 && out.conto() == 0) {
+            GuiMsg.sendTiny(plugin, viewer, "&cnessuna consegna: tipo non valido");
         } else {
             boolean online = Bukkit.getPlayer(st.target) != null;
-            GuiMsg.sendTiny(plugin, viewer, "&7consegnati &f" + out.done() + " " + ChiaviBuoni.catName(st.cat) + " "
-                    + cb.label(st.cat, type).toLowerCase(Locale.ROOT) + " &7a &f" + who
-                    + (out.vault() ? " &8(" + (online ? "inventario pieno: nel deposito" : "offline: nel deposito") + ")" : ""));
+            GuiMsg.sendTiny(plugin, viewer, "&7dati &f" + st.qty + " " + ChiaviBuoni.catName(st.cat) + " " + lab + " &7a &f" + who
+                    + " &8(" + out.done() + " come oggetti" + (out.vault() ? (online ? ", parte nel deposito" : ", offline: deposito") : "")
+                    + (out.conto() > 0 ? ", " + out.conto() + " nel conto: /" + ChiaviBuoni.catName(st.cat) + " ritira" : "") + ")");
             Player on = Bukkit.getPlayer(st.target);
             if (on != null && !on.equals(viewer)) {
-                GuiMsg.sendTiny(plugin, on, "&7hai ricevuto &f" + out.done() + " " + ChiaviBuoni.catName(st.cat) + " "
-                        + cb.label(st.cat, type).toLowerCase(Locale.ROOT));
+                GuiMsg.sendTiny(plugin, on, "&7hai ricevuto &f" + st.qty + " " + ChiaviBuoni.catName(st.cat) + " " + lab);
             }
         }
         draw(viewer, st);
