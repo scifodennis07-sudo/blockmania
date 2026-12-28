@@ -23,7 +23,7 @@ async function num(c, who) {   // "<player> ha <n> <stat>"
   console.log('SEE> ' + c + ' => ' + JSON.stringify(chat))
   const txt = chat.join('\n').normalize('NFKD')
   let m = txt.match(new RegExp(who + '\\s+ha\\s+(\\d+)', 'i'))
-  if (!m) m = txt.match(/(\d+)\D*$/)
+  if (!m) m = txt.match(/\s(\d+)(?:\/\d+)?\s+\S+\s*$/)
   if (!m) console.log('SEE? ' + JSON.stringify(chat))
   return m ? Number(m[1]) : null
 }
