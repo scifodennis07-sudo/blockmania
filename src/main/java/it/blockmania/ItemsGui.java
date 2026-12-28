@@ -752,8 +752,10 @@ public final class ItemsGui implements Listener {
         ItemStack item = template.clone();
         item.setAmount(Math.max(1, amount));
         Map<Integer, ItemStack> leftover = player.getInventory().addItem(item);
-        for (ItemStack extra : leftover.values()) {
-            player.getWorld().dropItem(player.getLocation(), extra);
+        for (ItemStack extra : leftover.values()) {   // inventario pieno: prima il deposito (come per gli altri give), poi a terra
+            if (plugin.getVault() == null || !plugin.getVault().deposit(player.getUniqueId(), extra)) {
+                player.getWorld().dropItem(player.getLocation(), extra);
+            }
         }
         ItemMeta meta = template.getItemMeta();
         String name;
