@@ -110,6 +110,7 @@ public final class BlockEdit implements Listener {
         event.setCancelled(true);
         Player player = event.getPlayer();
         if (!player.hasPermission("blockmania.build")) {
+            plugin.noPermission(player, "blockmania.build");
             return;
         }
         Block block = event.getClickedBlock();

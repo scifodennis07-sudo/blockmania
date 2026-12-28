@@ -1864,7 +1864,7 @@ public final class Rewards implements Listener {
     /** /bm ricompense <exp|livello|tipi> ...  (args[0] = "ricompense"). */
     public void admin(CommandSender sender, String[] args) {
         if (!sender.hasPermission("blockmania.stats")) {
-            plugin.sendCommand(sender, "no-permission");
+            plugin.noPermission(sender, "blockmania.stats");
             return;
         }
         if (args.length < 2) {

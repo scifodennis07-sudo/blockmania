@@ -451,7 +451,7 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
     private void openKey(Player p, ItemStack item, String tipo) {
         ConfigurationSection prize = cfg().getConfigurationSection("chiavi." + tipo + ".premio");
         if (!KEY_TYPES.contains(tipo) || prize == null) {
-            GuiMsg.sendTiny(plugin, p, "&cquesta chiave non e' valida");
+            GuiMsg.sendTiny(plugin, p, "&cchiave non aperta: il tipo " + tipo + " non ha un premio configurato, la chiave resta tua. Avvisa lo staff");
             return;
         }
         consume(p, item);
@@ -467,12 +467,12 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
         ConfigurationSection prize = tipo == null ? null : cfg().getConfigurationSection("buoni.tipi." + tipo + ".premio");
         if (!yml.contains(b) || yml.getBoolean(b + ".usato", false)) {
             consume(p, item);   // copia / buono gia' incassato: ritirato senza premio
-            GuiMsg.sendTiny(plugin, p, "&cquesto buono non e' piu' valido (gia' usato o copiato)");
+            GuiMsg.sendTiny(plugin, p, "&cbuono rifiutato: e' gia' stato incassato o e' una copia, quindi non vale niente. Se pensi sia un errore avvisa lo staff");
             plugin.getLogger().warning("Buono " + id + " non valido usato da " + p.getName());
             return;
         }
         if (prize == null) {
-            GuiMsg.sendTiny(plugin, p, "&cquesto buono non ha un premio configurato");
+            GuiMsg.sendTiny(plugin, p, "&cbuono non incassato: il tipo " + tipo + " non ha un premio configurato, il buono resta tuo. Avvisa lo staff");
             return;
         }
         yml.set(b + ".usato", true);          // PRIMA si segna usato, poi si paga: un solo incasso per ID
@@ -546,7 +546,7 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player p)) {
-            GuiMsg.send(plugin, sender, "&csolo in gioco");
+            GuiMsg.send(plugin, sender, "&cquesto comando si usa solo in gioco: da console non hai un inventario dove ricevere l'oggetto");
             return true;
         }
         String cat = parseCat(label);
@@ -580,13 +580,13 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
                 try {
                     n = Math.max(1, Integer.parseInt(args[2]));
                 } catch (NumberFormatException ex) {
-                    GuiMsg.sendTiny(plugin, p, "&cquantita non valida");
+                    GuiMsg.sendTiny(plugin, p, "&cquantita non valida: " + args[2] + ". Scrivi un numero intero maggiore di 0 oppure 'tutte'");
                     return true;
                 }
             }
         }
         Out out = withdraw(id, cat, tipo, n);
-        GuiMsg.sendTiny(plugin, p, out.done() == 0 ? "&cnon ne hai: " + label(cat, tipo).toLowerCase(Locale.ROOT)
+        GuiMsg.sendTiny(plugin, p, out.done() == 0 ? "&cnon puoi ritirare: nel tuo conto non hai nessuna " + label(cat, tipo).toLowerCase(Locale.ROOT) + " (ne ritiri solo quante ne possiedi)"
                 : "&7ritirati &f" + out.done() + " " + catName(cat) + " " + label(cat, tipo).toLowerCase(Locale.ROOT)
                 + (out.vault() ? " &8(inventario pieno: nel deposito)" : ""));
         return true;

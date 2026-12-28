@@ -80,7 +80,7 @@ public final class VaultGui implements Listener, CommandExecutor {
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (args.length >= 3 && (args[0].equalsIgnoreCase("aggiungi") || args[0].equalsIgnoreCase("give"))) {
             if (sender instanceof Player sp && !isStaff(sp)) {
-                sender.sendMessage(plugin.text(msg("no-permission", "&cNon puoi usare il deposito")));
+                sender.sendMessage(plugin.text(msg("no-permission", "&cNon puoi usare il deposito: ti manca il permesso blockmania.vault. Chiedi a un admin di darlo al tuo grado")));
                 return true;
             }
             return addCommand(sender, args);
@@ -90,7 +90,7 @@ public final class VaultGui implements Listener, CommandExecutor {
             return true;
         }
         if (!p.hasPermission("blockmania.vault")) {
-            p.sendMessage(plugin.text(msg("no-permission", "&cNon puoi usare il deposito")));
+            p.sendMessage(plugin.text(msg("no-permission", "&cNon puoi usare il deposito: ti manca il permesso blockmania.vault. Chiedi a un admin di darlo al tuo grado")));
             return true;
         }
         int page = lastPage.getOrDefault(p.getUniqueId(), 0);
@@ -105,7 +105,7 @@ public final class VaultGui implements Listener, CommandExecutor {
                     op = cached;
                 }
                 if (op == null) {
-                    p.sendMessage(plugin.text(msg("unknown-player", "&cGiocatore sconosciuto: &f") + a));
+                    p.sendMessage(plugin.text(msg("unknown-player", "&cGiocatore sconosciuto: controlla di aver scritto bene il nick, non e' mai entrato nel server: &f") + a));
                     return true;
                 }
                 target = op.getUniqueId();
@@ -136,7 +136,7 @@ public final class VaultGui implements Listener, CommandExecutor {
         }
         boolean ok = vaults.deposit(op.getUniqueId(), new ItemStack(m, n));
         sender.sendMessage(plugin.text(ok ? "&aMesso nel deposito di &f" + args[1] + "&a: &f" + n + " " + m.name().toLowerCase(java.util.Locale.ROOT)
-                : "&cNessuno spazio nei vault sbloccati di &f" + args[1]));
+                : "&cNessuno spazio libero nei vault sbloccati di &f" + args[1] + "&c: nulla consegnato, fai liberare un vault o sbloccane un altro"));
         return true;
     }
 
@@ -151,7 +151,7 @@ public final class VaultGui implements Listener, CommandExecutor {
     /** Apertura dal profilo (pulsante DEPOSITO): solo staff; la X torna al profilo. */
     public void openForStaff(Player staff, UUID target, Runnable back) {
         if (!isStaff(staff)) {
-            staff.sendMessage(plugin.text(msg("no-permission", "&cNon puoi usare il deposito")));
+            staff.sendMessage(plugin.text(msg("no-permission", "&cNon puoi usare il deposito: ti manca il permesso blockmania.vault. Chiedi a un admin di darlo al tuo grado")));
             return;
         }
         open(staff, target, lastPage.getOrDefault(staff.getUniqueId(), 0), back);

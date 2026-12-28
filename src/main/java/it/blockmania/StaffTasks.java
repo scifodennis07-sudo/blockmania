@@ -1087,7 +1087,7 @@ public final class StaffTasks implements Listener {
         if (staff.isOp() || isAdmin(staff)) {
             return true;
         }
-        GuiMsg.send(plugin, staff, "&cnon hai questa azione in carico");
+        GuiMsg.send(plugin, staff, "&cnon puoi usarla: questa azione non e' in carico a te (l'ha presa un altro staff o e' gia' chiusa)");
         plugin.playConfiguredSound(staff.getLocation(), "message-sounds.error");
         return false;
     }

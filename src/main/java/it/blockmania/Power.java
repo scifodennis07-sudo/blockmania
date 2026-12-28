@@ -260,12 +260,13 @@ public final class Power implements Listener {
             return false;
         }
         if (charges(player) <= 0) {
-            plugin.send(player, "power-locked");
+            plugin.sendDefault(player, "power-deny-locked", "Attacco potenziato non disponibile: hai 0 cariche, te ne serve almeno 1");
             return false;
         }
         double cost = shotCost(player);
         if (stamina(player) < cost - 0.001) {
-            plugin.send(player, "power-no-stamina");
+            plugin.sendDefault(player, "power-deny-stamina", "Stamina insufficiente: hai %have% e ne servono %need%, aspetta che si ricarichi",
+                    "%have%", String.valueOf((int) Math.floor(stamina(player))), "%need%", String.valueOf((int) Math.ceil(cost)));
             return false;
         }
         setCharges(player, charges(player) - 1);

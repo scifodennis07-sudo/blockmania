@@ -3053,6 +3053,7 @@ public final class Tickets implements Listener {
             return true;
         }
         if (!p.hasPermission("blockmania.use")) {
+            plugin.noPermission(p, "blockmania.use");
             return true;
         }
         if (args.length >= 1 && args[0].equalsIgnoreCase("linkannulla")) {

@@ -70,7 +70,7 @@ public final class NickChange {
             }
         };
         if (!isAdmin(p, admin)) {
-            GuiMsg.send(p, admin, "&cil cambio nick lo possono fare solo gli admin");
+            GuiMsg.send(p, admin, "&cil cambio nick lo possono fare solo gli admin: il tuo account non ha quel grado");
             back.run();
             return;
         }
@@ -125,7 +125,7 @@ public final class NickChange {
                         return;
                     }
                     if (!isAdmin(p, admin)) {   // il grado puo' essere cambiato mentre il popup era aperto
-                        GuiMsg.send(p, admin, "&cil cambio nick lo possono fare solo gli admin");
+                        GuiMsg.send(p, admin, "&cil cambio nick lo possono fare solo gli admin: il tuo account non ha quel grado");
                         back.run();
                         return;
                     }

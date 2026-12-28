@@ -175,7 +175,7 @@ public final class PauseGui implements Listener {
         String t = text == null ? "" : text.trim();
         int min = Math.max(1, plugin.getConfig().getInt("turni.pausa.motivo-minimo", 3));
         if (t.length() < min) {
-            GuiMsg.send(plugin, p, "&cscrivi il motivo della pausa.");
+            GuiMsg.send(plugin, p, "&cpausa non avviata: serve un motivo di almeno " + min + " caratteri. Scrivilo in chat.");
             plugin.playConfiguredSound(p.getLocation(), "message-sounds.error");
             asking.put(id, System.currentTimeMillis() + ASK_MS);
             finish(p);

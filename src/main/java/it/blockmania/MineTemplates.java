@@ -913,6 +913,7 @@ public final class MineTemplates implements Listener {
                 return;
             }
             if (!player.hasPermission("blockmania.build")) {
+                plugin.noPermission(player, "blockmania.build");
                 return;
             }
             Region r = regionAt(block, 1);
@@ -943,6 +944,7 @@ public final class MineTemplates implements Listener {
         Session s = sessions.get(player.getUniqueId());
         if (s == null) {
             if (!player.hasPermission("blockmania.build")) {
+                plugin.noPermission(player, "blockmania.build");
                 return;
             }
             for (Region r : regions()) {
@@ -1542,7 +1544,7 @@ public final class MineTemplates implements Listener {
                 return;
             }
             if (t == null) {
-                plugin.send(p, "mine-unavailable", "%mine%", String.valueOf(mine));
+                plugin.sendDefault(p, "mine-deny-unavailable", "La miniera %mine% non e' ancora pronta: lo staff non l'ha ancora creata, riprova piu' tardi", "%mine%", String.valueOf(mine));
                 plugin.playConfiguredSound(p.getLocation(), "mines-gui.sounds.error");
                 return;
             }
@@ -1553,7 +1555,7 @@ public final class MineTemplates implements Listener {
     private void proceedEnter(Player player, Template t, int mine) {
         World w = world();
         if (w == null) {
-            plugin.send(player, "mine-unavailable", "%mine%", String.valueOf(mine));
+            plugin.sendDefault(player, "mine-deny-unavailable", "La miniera %mine% non e' ancora pronta: lo staff non l'ha ancora creata, riprova piu' tardi", "%mine%", String.valueOf(mine));
             return;
         }
         UUID id = player.getUniqueId();
@@ -1632,7 +1634,7 @@ public final class MineTemplates implements Listener {
                 return;
             }
             if (t == null) {
-                plugin.send(p, "mine-unavailable", "%mine%", String.valueOf(mine));
+                plugin.sendDefault(p, "mine-deny-unavailable", "La miniera %mine% non e' ancora pronta: lo staff non l'ha ancora creata, riprova piu' tardi", "%mine%", String.valueOf(mine));
                 return;
             }
             proceedVisit(p, owner, t, mine);
@@ -1642,7 +1644,7 @@ public final class MineTemplates implements Listener {
     private void proceedVisit(Player visitor, UUID owner, Template t, int mine) {
         World w = world();
         if (w == null) {
-            plugin.send(visitor, "mine-unavailable", "%mine%", String.valueOf(mine));
+            plugin.sendDefault(visitor, "mine-deny-unavailable", "La miniera %mine% non e' ancora pronta: lo staff non l'ha ancora creata, riprova piu' tardi", "%mine%", String.valueOf(mine));
             return;
         }
         UUID vid = visitor.getUniqueId();

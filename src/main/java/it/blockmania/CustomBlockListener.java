@@ -70,7 +70,7 @@ public final class CustomBlockListener implements Listener {
         Player player = event.getPlayer();
         if (!player.hasPermission("blockmania.break")) {
             event.setCancelled(true);
-            plugin.send(player, "cannot-break");
+            plugin.noPermission(player, "blockmania.break");
             return;
         }
         event.setDropItems(false);
