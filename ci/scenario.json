@@ -1,0 +1,284 @@
+{
+ "_doc": "macchinette: altezza, scritta, texture",
+ "player": "Tester",
+ "steps": [
+  {
+   "name": "spawn",
+   "wait": 4
+  },
+  {
+   "name": "setup",
+   "pre": [
+    {
+     "do": "con",
+     "text": "time set day",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule doDaylightCycle false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "weather clear",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamemode creative Tester",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "fill -12 -60 0 20 -50 20 air",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "kill @e[type=armor_stand]",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "summon armor_stand -8.5 -60 10.5 {Invisible:1b,NoGravity:1b,Rotation:[180f,0f],equipment:{head:{id:\"minecraft:feather\",count:1,components:{\"minecraft:custom_model_data\":{floats:[7000f]}}}}}",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock -6 -60 10 red_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock -6 -59 10 white_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock -6 -58 10 red_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock -6 -57 10 white_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "summon armor_stand -4.5 -60 10.5 {Invisible:1b,NoGravity:1b,Rotation:[180f,0f],equipment:{head:{id:\"minecraft:feather\",count:1,components:{\"minecraft:custom_model_data\":{floats:[7001f]}}}}}",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock -2 -60 10 red_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock -2 -59 10 white_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock -2 -58 10 red_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock -2 -57 10 white_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "summon armor_stand 0.5 -60 10.5 {Invisible:1b,NoGravity:1b,Rotation:[180f,0f],equipment:{head:{id:\"minecraft:feather\",count:1,components:{\"minecraft:custom_model_data\":{floats:[7002f]}}}}}",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock 2 -60 10 red_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock 2 -59 10 white_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock 2 -58 10 red_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock 2 -57 10 white_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "summon armor_stand 4.5 -60 10.5 {Invisible:1b,NoGravity:1b,Rotation:[180f,0f],equipment:{head:{id:\"minecraft:feather\",count:1,components:{\"minecraft:custom_model_data\":{floats:[7003f]}}}}}",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock 6 -60 10 red_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock 6 -59 10 white_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock 6 -58 10 red_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock 6 -57 10 white_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "summon armor_stand 8.5 -60 10.5 {Invisible:1b,NoGravity:1b,Rotation:[180f,0f],equipment:{head:{id:\"minecraft:feather\",count:1,components:{\"minecraft:custom_model_data\":{floats:[7010f]}}}}}",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock 10 -60 10 red_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock 10 -59 10 white_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock 10 -58 10 red_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock 10 -57 10 white_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "summon armor_stand 12.5 -60 10.5 {Invisible:1b,NoGravity:1b,Rotation:[180f,0f],equipment:{head:{id:\"minecraft:feather\",count:1,components:{\"minecraft:custom_model_data\":{floats:[7999f]}}}}}",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock 14 -60 10 red_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock 14 -59 10 white_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock 14 -58 10 red_wool",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "setblock 14 -57 10 white_wool",
+     "wait": 0.3
+    }
+   ],
+   "wait": 3
+  },
+  {
+   "name": "riga_A",
+   "pre": [
+    {
+     "do": "con",
+     "text": "tp Tester -3.5 -60 3.5 0 0",
+     "wait": 0.3
+    }
+   ],
+   "wait": 3
+  },
+  {
+   "name": "riga_B",
+   "pre": [
+    {
+     "do": "con",
+     "text": "tp Tester 8.5 -60 3.5 0 0",
+     "wait": 0.3
+    }
+   ],
+   "wait": 3
+  },
+  {
+   "name": "scritta_ammo",
+   "pre": [
+    {
+     "do": "con",
+     "text": "tp Tester -7.5 -60 5.5 0 6",
+     "wait": 0.3
+    }
+   ],
+   "wait": 3
+  },
+  {
+   "name": "scritta_su_nascosta",
+   "pre": [
+    {
+     "do": "con",
+     "text": "tp Tester -7.5 -60 5.5 0 -50",
+     "wait": 0.3
+    }
+   ],
+   "wait": 3
+  },
+  {
+   "name": "scritta_sell",
+   "pre": [
+    {
+     "do": "con",
+     "text": "tp Tester 8.5 -60 5.5 0 6",
+     "wait": 0.3
+    }
+   ],
+   "wait": 3
+  },
+  {
+   "name": "cestino_vicino",
+   "pre": [
+    {
+     "do": "con",
+     "text": "tp Tester 8.5 -60 7.5 0 10",
+     "wait": 0.3
+    }
+   ],
+   "wait": 3
+  },
+  {
+   "name": "macchinetta_vicino",
+   "pre": [
+    {
+     "do": "con",
+     "text": "tp Tester -7.5 -60 7.0 0 2",
+     "wait": 0.3
+    }
+   ],
+   "wait": 3
+  },
+  {
+   "name": "macchinetta_lato",
+   "pre": [
+    {
+     "do": "con",
+     "text": "tp Tester -12.5 -60 10.5 -90 0",
+     "wait": 0.3
+    }
+   ],
+   "wait": 3
+  }
+ ]
+}
