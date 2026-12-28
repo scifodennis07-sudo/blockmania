@@ -32,7 +32,10 @@
    "name": "reset",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -212,7 +215,10 @@
    "name": "cronologia",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -392,7 +398,10 @@
    "name": "viprank_aggiungi",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -572,7 +581,10 @@
    "name": "viprank_tooltip_royal",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -758,7 +770,10 @@
    "name": "viprank_modifica_attuale",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -938,7 +953,10 @@
    "name": "vipdurata_30",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -1118,7 +1136,10 @@
    "name": "vipdurata_piu10",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -1305,7 +1326,10 @@
    "name": "vipdurata_permanente",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -1485,7 +1509,10 @@
    "name": "vipdurata_scrivi",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -1672,7 +1699,10 @@
    "name": "vipmod",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -1852,7 +1882,10 @@
    "name": "vipmod_tooltip_rank",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -2038,7 +2071,10 @@
    "name": "rankspec",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -2218,7 +2254,10 @@
    "name": "rankspec_tooltip",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -2404,7 +2443,10 @@
    "name": "cronolista",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -2584,7 +2626,10 @@
    "name": "cronolista_pag2",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -2771,7 +2816,10 @@
    "name": "cronolista_filtro",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -2958,7 +3006,10 @@
    "name": "cronolista_tooltip_voce",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -3144,7 +3195,10 @@
    "name": "ruoli",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -3324,7 +3378,10 @@
    "name": "ruoli_freccia",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -3511,7 +3568,10 @@
    "name": "conferma_rank",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -3691,7 +3751,10 @@
    "name": "numero_giorni",
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     },
     {
      "do": "con",
@@ -3873,7 +3936,10 @@
    "noshot": true,
    "pre": [
     {
-     "do": "reset"
+     "do": "reset",
+     "slots": [
+      0
+     ]
     }
    ]
   }
