@@ -366,18 +366,48 @@ public final class ShopManager implements Listener {
         if (event.getHand() != EquipmentSlot.HAND) {
             return;
         }
+        handleClick(event.getPlayer(), event.getRightClicked(), type);
+    }
+
+    /**
+     * Click destro "largo": la scatola dell'armor stand e' stretta (0.5), la macchinetta e' larga 1 e alta ~2.
+     * Se il mirino e' sul corpo della macchinetta ma fuori dalla scatola dello stand, il click vale lo stesso.
+     */
+    @EventHandler
+    public void onWideClick(PlayerInteractEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND || !cfg().getBoolean("hologram.wide-click", true)
+                || (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK)) {
+            return;
+        }
         Player player = event.getPlayer();
+        ItemStack inHand = event.getItem();
+        for (String t : types()) {
+            if (matches(inHand, t)) {
+                return;   // la piuma del negozio serve a piazzarlo
+            }
+        }
+        ArmorStand stand = lookedShop(player, Math.min(4.5, cfg().getDouble("hologram.look-range", 6)),
+                cfg().getDouble("hologram.look-width", 1.2));
+        String type = stand == null ? null : shopType(stand);
+        if (type == null) {
+            return;
+        }
+        event.setCancelled(true);
+        handleClick(player, stand, type);
+    }
+
+    private void handleClick(Player player, Entity stand, String type) {
         // shift + destro a mano vuota (solo con blockmania.shop.edit): toglie il negozio, ma solo se ripetuto sullo
         // stesso stand entro 5 secondi (conferma: eliminare non avviene mai con un solo click)
         if (player.isSneaking() && player.hasPermission("blockmania.shop.edit")
                 && player.getInventory().getItemInMainHand().getType().isAir()) {
             long now = System.currentTimeMillis();
             PendingRemove pr = pendingRemove.get(player.getUniqueId());
-            if (pr != null && pr.stand().equals(event.getRightClicked().getUniqueId()) && now <= pr.until()) {
+            if (pr != null && pr.stand().equals(stand.getUniqueId()) && now <= pr.until()) {
                 pendingRemove.remove(player.getUniqueId());
-                removeShop(player, event.getRightClicked(), type);
+                removeShop(player, stand, type);
             } else {
-                pendingRemove.put(player.getUniqueId(), new PendingRemove(event.getRightClicked().getUniqueId(), now + REMOVE_CONFIRM_MS));
+                pendingRemove.put(player.getUniqueId(), new PendingRemove(stand.getUniqueId(), now + REMOVE_CONFIRM_MS));
                 plugin.send(player, "shop-remove-confirm", "%shop%", type);
             }
             return;
@@ -386,7 +416,7 @@ public final class ShopManager implements Listener {
             return;
         }
         if (type.equals("sell")) {
-            startSale(player, event.getRightClicked());
+            startSale(player, stand);
         } else {
             buyAmmo(player, type);
         }
