@@ -472,7 +472,7 @@ public final class UserProfileHistory implements Listener {
         if (slot == SLOT_RESET || slot == SLOT_RESET2) {
             ClickType rc = event.getClick();
             if (rc == ClickType.DROP || rc == ClickType.CONTROL_DROP) {
-                return;   // Q non fa niente: il reset e' un click normale e poi c'e' la conferma
+                return;   // shift+destro non fa niente: il reset e' un click normale e poi c'e' la conferma
             }
             plugin.guiClick(p);
             final UUID target = s.target;
@@ -516,7 +516,7 @@ public final class UserProfileHistory implements Listener {
         }
         ClickType ct = event.getClick();
         if (!ct.isLeftClick() && !ct.isRightClick()) {
-            return;   // click normale (non Q): togliere la voce ha comunque la conferma
+            return;   // click normale (non shift+destro): togliere la voce ha comunque la conferma
         }
         plugin.guiClick(p);
         final long entryId = id;

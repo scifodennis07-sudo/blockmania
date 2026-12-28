@@ -11,7 +11,7 @@ import java.util.UUID;
 /**
  * Popup "cambia grado / ruolo" (PEX) del profilo utente e staff, sistema nuovo velo + popup + overlay (CmdPopups, popup "ruoli" di
  * tools/popup_griglia.py): freccia, barra col grado (le barre ruolo-1..11 del pack, stessi pixel), freccia, N/M, INDIETRO / CONFERMA.
- * Parte dal primo grado indicato; le frecce scorrono, CONFERMA assegna con StaffRoles.set, INDIETRO / X tornano. Nessun tasto Q.
+ * Parte dal primo grado indicato; le frecce scorrono, CONFERMA assegna con StaffRoles.set, INDIETRO / X tornano. Nessun tasto speciale.
  */
 public final class RoleGui {
 

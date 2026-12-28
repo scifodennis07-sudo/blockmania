@@ -59,7 +59,7 @@ import java.util.function.Consumer;
  * Ogni GUI aperta da qui riceve un "back": la sua X torna alla staffboard sulla stessa pagina.
  * Popup (lista teste, resoconto, andamento, sistema) sopra la staffboard scurita col titolo "STAFFBOARD" identico, solo
  * piu' scuro; l'inventario non si scurisce (drawDimmed). Si chiudono solo con i loro pulsanti (ESC li riapre).
- * Q = filtro avanzato / cerca; in questa GUI non si elimina niente. Sospeso = non e' staff.
+ * shift+destro = filtro avanzato / cerca; in questa GUI non si elimina niente. Sospeso = non e' staff.
  */
 public final class StaffBoard implements Listener {
 
@@ -274,7 +274,7 @@ public final class StaffBoard implements Listener {
 
     private final BlockMania plugin;
     private final Map<UUID, Integer> lastPage = new HashMap<>();
-    /** Filtri avanzati (Q) per player e per lista ("online", "staff", "log"): spariscono alla chiusura vera. */
+    /** Filtri avanzati (shift+destro) per player e per lista ("online", "staff", "log"): spariscono alla chiusura vera. */
     private final Map<UUID, Map<String, List<Filter>>> advFilters = new HashMap<>();
     private final NamespacedKey seenTask;
     private final NamespacedKey seenStaff;
@@ -713,7 +713,7 @@ public final class StaffBoard implements Listener {
                 "&7da prendere: &f" + tk[0],
                 "&7non letti nei tuoi: &f" + tk[1],
                 "",
-                "&esinistro apri &8| &edestro da prendere &8| &eQ cerca"), () -> {
+                "&esinistro apri &8| &edestro da prendere &8| &f" + KeyIcons.SHIFT_RIGHT + "&e cerca"), () -> {
             plugin.getTicketStaffGui().open(p, backTo(p, pg));
         }, () -> {
             plugin.getTicketStaffGui().openSection(p, "open", backTo(p, pg));
@@ -771,7 +771,7 @@ public final class StaffBoard implements Listener {
                 "&7online: &f" + online,
                 "&7staff online: &f" + staffOnline,
                 "",
-                "&esinistro apri &8| &eQ cerca"), () -> {
+                "&esinistro apri &8| &f" + KeyIcons.SHIFT_RIGHT + "&e cerca"), () -> {
             openOnline(p, pg, 0, 0);
         }, null, () -> {
             askFilter(p, "online", () -> {
@@ -833,7 +833,7 @@ public final class StaffBoard implements Listener {
                 "&7annunci: &f" + announcements().size(),
                 "&7nuovi: &f" + newAnn,
                 "",
-                admin ? "&esinistro apri &8| &eQ nuovo annuncio" : "&esinistro apri"), () -> {
+                admin ? "&esinistro apri &8| &f" + KeyIcons.SHIFT_RIGHT + "&e nuovo annuncio" : "&esinistro apri"), () -> {
             markSeen(p, seenAnn);
             openAnnouncements(p, 0);
         }, null, admin ? () -> {
@@ -881,7 +881,7 @@ public final class StaffBoard implements Listener {
                 "&7sospensioni che finiscono entro 24 ore: &f" + sc[1],
                 "&7cambi di grado nuovi: &f" + sc[2],
                 "",
-                "&esinistro apri &8| &eQ cerca"), () -> {
+                "&esinistro apri &8| &f" + KeyIcons.SHIFT_RIGHT + "&e cerca"), () -> {
             markSeen(p, seenStaff);
             openStaffList(p, 0, 0);
         }, null, () -> {
@@ -899,7 +899,7 @@ public final class StaffBoard implements Listener {
                 "",
                 "&7azioni negate oggi non viste: &f" + denied,
                 "",
-                "&esinistro andamento &8| &edestro resoconto &8| &eQ cerca"), () -> {
+                "&esinistro andamento &8| &edestro resoconto &8| &f" + KeyIcons.SHIFT_RIGHT + "&e cerca"), () -> {
             openTrend(p);
         }, () -> {
             markSeen(p, seenDenied);
@@ -1490,7 +1490,7 @@ public final class StaffBoard implements Listener {
     /** Soglia generosa del popup dei simili; se nessuno la raggiunge si scende a SIM_FALLBACK (meglio troppi che "nessun risultato"). */
     private static final double SIM_MIN = 0.40;
     private static final double SIM_FALLBACK = 0.22;
-    /** Filtri Q (online / staff): nome abbastanza simile. */
+    /** Filtri shift+destro (online / staff): nome abbastanza simile. */
     private static final double SIM_FILTER = 0.45;
     /** Scelta di un solo player dal nick scritto male (ticket): serve un nome davvero vicino. */
     private static final double SIM_PICK = 0.60;
@@ -1752,7 +1752,7 @@ public final class StaffBoard implements Listener {
         return roles != null && roles.knownStaff().contains(id);
     }
 
-    /** Q sul pulsante filtro (o sulla riga): cerca un nick (o s-id); il filtro si aggiunge in fondo, gia' selezionato. */
+    /** shift+destro sul pulsante filtro (o sulla riga): cerca un nick (o s-id); il filtro si aggiunge in fondo, gia' selezionato. */
     private void askFilter(Player p, String kind, Runnable onBack, java.util.function.IntConsumer onAdded, int baseCount) {
         plugin.getProfileUi().askText(p, "nick o s-id", "CERCA", "", text -> {
             String q = text == null ? "" : text.trim();
@@ -2346,7 +2346,7 @@ public final class StaffBoard implements Listener {
     // ==================================================================
 
     /**
-     * Popup lista: X = onBack; pulsante blu = filtri (sinistro su, destro giu', Q = search) oppure, se blueItem non e'
+     * Popup lista: X = onBack; pulsante blu = filtri (sinistro su, destro giu', shift+destro = search) oppure, se blueItem non e'
      * null, un'azione sola (es. "CERCA ANCORA"); griglia 7x3 di voci; frecce con il numero pagina sempre presente.
      */
     private void listPopup(Player p, int pg, String bar, List<Filter> filters, int fi, int page, List<Entry> rows, Reopen reopen,
@@ -2420,8 +2420,8 @@ public final class StaffBoard implements Listener {
                 fl.add(i == fi ? "&a» " + filters.get(i).label() : "&8" + filters.get(i).label());
             }
             fl.add("");
-            fl.add(n > 1 ? (search != null ? "&esinistro su &8| &edestro giù &8| &eQ cerca" : "&esinistro su &8| &edestro giù")
-                    : "&eQ cerca");
+            fl.add(n > 1 ? (search != null ? "&esinistro su &8| &edestro giù &8| &f" + KeyIcons.SHIFT_RIGHT + "&e cerca" : "&esinistro su &8| &edestro giù")
+                    : "&f" + KeyIcons.SHIFT_RIGHT + "&e cerca");
             put(h, L_BTN, pane("&bfiltra per", fl), n > 1 ? () -> {
                 reopen.open(Math.floorMod(fi - 1, n), 0);
             } : null);
@@ -2701,8 +2701,9 @@ public final class StaffBoard implements Listener {
         int slot = event.getRawSlot();
         ClickType click = event.getClick();
         Runnable action;
-        if (click == ClickType.DROP || click == ClickType.CONTROL_DROP) {
-            action = h.dropActions.get(slot);
+        Runnable alt = click == ClickType.SHIFT_RIGHT ? h.dropActions.get(slot) : null;   // shift + destro: azione speciale (cerca / elimina)
+        if (alt != null) {
+            action = alt;
         } else if (click.isRightClick() && h.rightActions.containsKey(slot)) {
             action = h.rightActions.get(slot);
         } else if (click.isLeftClick()) {
