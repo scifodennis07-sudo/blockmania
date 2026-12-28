@@ -2221,6 +2221,19 @@ items-gui:
       center: 73
 
 # ----------------------------------------------------------------------
+#  GRADI VIP (profilo > AGGIUNGI VIP / MODIFICA VIP): vip, mvp, deluxe, elite, royal (vault del deposito 1..5, moltiplicatori ricompense).
+#  Il grado vale subito dentro il plugin (deposito, ricompense giornaliere, tag VIP). Comandi di console OPZIONALI per un permission plugin:
+#  on-grant quando il player riceve il grado, on-remove quando lo perde o cambia (%player% = nick). Vuoti = nessun comando.
+#  Esempio:  mvp: { on-grant: ["lp user %player% parent add mvp"], on-remove: ["lp user %player% parent remove mvp"] }
+# ----------------------------------------------------------------------
+vip-grades:
+  vip: { on-grant: [], on-remove: [] }
+  mvp: { on-grant: [], on-remove: [] }
+  deluxe: { on-grant: [], on-remove: [] }
+  elite: { on-grant: [], on-remove: [] }
+  royal: { on-grant: [], on-remove: [] }
+
+# ----------------------------------------------------------------------
 #  DEPOSITO (vault): /deposito  (alias /deposit, /vault). Ogni vault e' una pagina da 36 slot.
 #  Quanti vault puo' usare un player dipende dal grado: il massimo tra quelli che ha. Le pagine non possedute si vedono
 #  lo stesso con il lucchetto BLOCCATO ("contatta lo staff per sbloccare il bottino").

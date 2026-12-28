@@ -62,6 +62,7 @@ public final class BlockMania extends JavaPlugin {
     private GnTest gnTest;
     private ChiaviBuoni chiaviBuoni;
     private ChiaviPopups chiaviPopups;
+    private ProfilePopups profilePopups;
     private CmdPopups cmdPopups;
     private VaultManager vault;
     private VaultGui vaultGui;
@@ -265,6 +266,7 @@ public final class BlockMania extends JavaPlugin {
         chiaviBuoni.start();
         getServer().getPluginManager().registerEvents(chiaviBuoni, this);
         chiaviPopups = new ChiaviPopups(this);
+        profilePopups = new ProfilePopups(this);
         for (String cn : new String[]{"chiavi"}) {
             PluginCommand cc = getCommand(cn);
             if (cc != null) {
@@ -289,7 +291,7 @@ public final class BlockMania extends JavaPlugin {
         getServer().getPluginManager().registerEvents(rulesGui, this);
         rulePopups = new RulePopups(this, rules, profileUi);
         getServer().getPluginManager().registerEvents(rulePopups, this);
-        getProfileLists();   // crea ProfileLists (il costruttore registra il Listener)
+        getProfileLists();   // crea ProfileLists (popup cronologia: usa CmdPopups, nessun Listener proprio)
         ruleDetailGui = new RuleDetailGui(this, rules, profileUi);
         getServer().getPluginManager().registerEvents(ruleDetailGui, this);
         // GUI regole staff (/adminmania staffrules): istanze proprie collegate tra loro
@@ -311,7 +313,6 @@ public final class BlockMania extends JavaPlugin {
         nametags.start();
         getServer().getPluginManager().registerEvents(playerIds, this);
         roleGui = new RoleGui(this);
-        getServer().getPluginManager().registerEvents(roleGui, this);
         // GUI task staff (/adminmania task): dopo profileUi, staffRoles e staffTasks
         taskGui = new TaskGui(this);
         getServer().getPluginManager().registerEvents(taskGui, this);
@@ -911,6 +912,10 @@ public final class BlockMania extends JavaPlugin {
 
     public ChiaviPopups getChiaviPopups() {
         return chiaviPopups;
+    }
+
+    public ProfilePopups getProfilePopups() {
+        return profilePopups;
     }
 
     public GnTest getGnTest() {

@@ -1281,18 +1281,18 @@ public final class UserProfileGui implements Listener {
                 open(p, target, page);
             }
         });
-        Consumer<GuiTitle> bg = g -> drawDimmedBackground(g, target, page);
-        UserProfilePowers ui = plugin.getProfileUi();
+        // i popup del profilo usano velo + popup trasparente + overlay (CmdPopups, ProfilePopups): sfondo = ProfileBg
+        Consumer<GuiTitle> bg = popupBg(target, page);
+        CmdPopups.Bg pbg = plugin.getCmdPopups().bgOf(bg);
+        ProfilePopups pp = plugin.getProfilePopups();
+        Runnable reopen = () -> Bukkit.getScheduler().runTask(plugin, () -> {
+            if (p.isOnline()) {
+                pageAction(p, target, action, page);   // torna al popup di scelta (reset / cronologia)
+            }
+        });
         switch (action) {
-            case "b_reset" -> ui.choose(p, UserProfilePowers.Panel.RESET, "RESETTA", List.of(
-                            new UserProfilePowers.Choice("reset_player", "reset player", "azzera tutto tranne le sanzioni", true),
-                            new UserProfilePowers.Choice("reset_sanc", "reset sanzioni", "azzera mute, ban, warn e cronologia", true)),
-                    bg, cmd -> Bukkit.getScheduler().runTask(plugin, () -> resetPick(p, target, cmd, bg, again)), null, again);
-            case "b_hist" -> ui.choose(p, UserProfilePowers.Panel.HISTORY, "CRONOLOGIA", List.of(
-                            new UserProfilePowers.Choice("hist_moves", "movimenti", "miniere, negozi, ticket..."),
-                            new UserProfilePowers.Choice("hist_sanc", "sanzioni", "warn, mute e ban"),
-                            new UserProfilePowers.Choice("hist_buys", "acquisti", "acquisti del player")),
-                    bg, cmd -> Bukkit.getScheduler().runTask(plugin, () -> histPick(p, target, cmd, bg, again)), null, again);
+            case "b_reset" -> pp.reset(p, pbg, nameOf(target), cmd -> resetPick(p, target, cmd, bg, again, reopen), again);
+            case "b_hist" -> pp.history(p, pbg, nameOf(target), cmd -> histPick(p, target, cmd, bg, reopen), again);
             case "pexa" -> plugin.getRoleGui().open(p, target, bg, again);
             case "vip_add" -> vipAdd(p, target, bg, again);
             case "vip_mod" -> vipMod(p, target, bg, again);
@@ -1301,15 +1301,25 @@ public final class UserProfileGui implements Listener {
         }
     }
 
-    private void resetPick(Player p, UUID target, String cmd, Consumer<GuiTitle> bg, Runnable again) {
+    /** Conferma col popup "conferma" del sistema nuovo (velo + popup): title nella barra, text nelle righe; no = onNo. */
+    private void confirmPopup(Player p, Consumer<GuiTitle> bg, String title, String text, Runnable yes, Runnable no) {
+        plugin.getCmdPopups().confirm(p, plugin.getCmdPopups().bgOf(bg), title, text, () -> {
+            if (p.isOnline()) {
+                yes.run();
+            }
+        }, () -> {
+            if (p.isOnline()) {
+                no.run();
+            }
+        });
+    }
+
+    private void resetPick(Player p, UUID target, String cmd, Consumer<GuiTitle> bg, Runnable again, Runnable reopen) {
         if (cmd.equals("reset_player")) {
             if (!authorize(p, target, "profile", "reset", 0)) {
                 return;
             }
-            plugin.getProfileUi().confirmOver(p, "Resettare il player " + nameOf(target) + "?", bg, () -> Bukkit.getScheduler().runTask(plugin, () -> {
-                if (!p.isOnline()) {
-                    return;
-                }
+            confirmPopup(p, bg, "RESET PLAYER", "Resettare il player " + nameOf(target) + "?", () -> {
                 if (!authorize(p, target, "profile", "reset", 0)) {
                     again.run();
                     return;
@@ -1326,15 +1336,12 @@ public final class UserProfileGui implements Listener {
                 GuiMsg.send(plugin, p, "&aplayer " + nameOf(target) + " resettato" + (summary == null || summary.isBlank() ? "" : ": &7" + summary));
                 plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
                 again.run();
-            }), again);
+            }, reopen);
         } else {
             if (!authorize(p, target, "sanctions", "undo", 0)) {
                 return;
             }
-            plugin.getProfileUi().confirmOver(p, "Resettare le sanzioni di " + nameOf(target) + "?", bg, () -> Bukkit.getScheduler().runTask(plugin, () -> {
-                if (!p.isOnline()) {
-                    return;
-                }
+            confirmPopup(p, bg, "RESET SANZIONI", "Resettare le sanzioni di " + nameOf(target) + "?", () -> {
                 if (!authorize(p, target, "sanctions", "undo", 0)) {
                     again.run();
                     return;
@@ -1345,25 +1352,25 @@ public final class UserProfileGui implements Listener {
                 GuiMsg.send(plugin, p, "&asanzioni di " + nameOf(target) + " resettate");
                 plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
                 again.run();
-            }), again);
+            }, reopen);
         }
     }
 
-    private void histPick(Player p, UUID target, String cmd, Consumer<GuiTitle> bg, Runnable again) {
+    private void histPick(Player p, UUID target, String cmd, Consumer<GuiTitle> bg, Runnable back) {
         switch (cmd) {
             case "hist_moves" -> {
                 if (authorize(p, target, "profile", "see", 0)) {
-                    plugin.getProfileLists().openMovements(p, target, bg, again);
+                    plugin.getProfileLists().openMovements(p, target, bg, back);
                 }
             }
             case "hist_sanc" -> {
                 if (authorize(p, target, "sanctions", "see", 0)) {
-                    plugin.getProfileLists().openSanctions(p, target, bg, again);
+                    plugin.getProfileLists().openSanctions(p, target, bg, back);
                 }
             }
             default -> {
                 if (authorize(p, target, "profile", "see", 0)) {
-                    plugin.getProfileLists().openPurchases(p, target, bg, again);
+                    plugin.getProfileLists().openPurchases(p, target, bg, back);
                 }
             }
         }
@@ -1373,52 +1380,11 @@ public final class UserProfileGui implements Listener {
     //  VIP e rank speciali (SpecialRanks: funzionano anche offline)
     // ------------------------------------------------------------------
 
-    /** Durata scritta dallo staff: "0", "perm" o vuoto = permanente; altrimenti numero + m/h/g/s (minuti, ore, giorni, settimane). -1 = non valida. */
-    private static long parseDuration(String raw) {
-        String t = raw == null ? "" : raw.trim().toLowerCase(java.util.Locale.ROOT);
-        if (t.isEmpty() || t.equals("0") || t.startsWith("perm")) {
-            return 0;
-        }
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d{1,6})\\s*([mhgdws]?)").matcher(t);
-        if (!m.matches()) {
-            return -1;
-        }
-        long n = Long.parseLong(m.group(1));
-        long unit = switch (m.group(2)) {
-            case "m" -> 60_000L;
-            case "h" -> 3_600_000L;
-            case "s", "w" -> 7 * 86_400_000L;
-            default -> 86_400_000L;   // g / d / senza unita'
-        };
-        return n * unit;
-    }
-
     private static String durText(long ms) {
         return ms <= 0 ? "permanente" : dur(ms);
     }
 
-    /** Chiede la durata (opzionale: 0 = permanente) poi chiama onOk(scadenza in millisecondi o 0). */
-    private void askDuration(Player p, Runnable cancel, java.util.function.LongConsumer onOk) {
-        askDuration(p, cancel, onOk, false);
-    }
-
-    /** timedOnly = la durata e' obbligatoria (VIP A TEMPO): 0 / permanente non vale. */
-    private void askDuration(Player p, Runnable cancel, java.util.function.LongConsumer onOk, boolean timedOnly) {
-        plugin.getProfileUi().askText(p, "durata", timedOnly ? "DURATA ES 30G" : "DURATA 0 PERMANENTE", timedOnly ? "30g" : "0",
-                txt -> Bukkit.getScheduler().runTask(plugin, () -> {
-            if (!p.isOnline()) {
-                return;
-            }
-            long d = parseDuration(txt);
-            if (d < 0 || (timedOnly && d == 0)) {
-                GuiMsg.send(plugin, p, "&cdurata non valida (esempi: 30g, 12h, 90m, 2w" + (timedOnly ? "" : ", 0 = permanente") + ")");
-                askDuration(p, cancel, onOk, timedOnly);
-                return;
-            }
-            onOk.accept(d);
-        }), cancel);
-    }
-
+    /** AGGIUNGI VIP: lista dei rank (VIP, MVP, DELUXE, ELITE, ROYAL) -> durata (giorni o permanente) -> conferma. */
     private void vipAdd(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again) {
         if (!authorize(p, target, "profile", "edit", 0)) {
             return;
@@ -1428,119 +1394,135 @@ public final class UserProfileGui implements Listener {
             again.run();
             return;
         }
-        // popup AGGIUNGI VIP di Davide: VIP A TEMPO (chiede la durata) | VIP PERMANENTE
-        plugin.getProfileUi().choose(p, UserProfilePowers.Panel.VIP_ADD, "AGGIUNGI VIP", List.of(
-                        new UserProfilePowers.Choice("vip_timed", "vip a tempo", "scegli la durata (es. 30g)"),
-                        new UserProfilePowers.Choice("vip_perm", "vip permanente", "nessuna scadenza")), bg,
-                cmd -> Bukkit.getScheduler().runTask(plugin, () -> {
-                    if (!p.isOnline()) {
-                        return;
-                    }
-                    if (cmd.equals("vip_timed")) {
-                        askDuration(p, () -> vipAdd(p, target, bg, again), d -> grantVip(p, target, bg, again, d), true);
-                    } else {
-                        grantVip(p, target, bg, again, 0);
-                    }
-                }), null, again);
+        plugin.getProfilePopups().vipRank(p, plugin.getCmdPopups().bgOf(bg), "AGGIUNGI VIP", "SCEGLI IL RANK", nameOf(target), null,
+                grade -> vipAddDuration(p, target, bg, again, grade, new ProfilePopups.Duration(false, 30)), again);
     }
 
-    private void grantVip(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again, long d) {
-        plugin.getProfileUi().confirmOver(p, "Dare il VIP a " + nameOf(target) + " per " + durText(d) + "?", bg,
-                () -> Bukkit.getScheduler().runTask(plugin, () -> {
-                    if (!p.isOnline()) {
-                        return;
-                    }
-                    SpecialRanks.of(plugin).setVip(target, "vip", d > 0 ? System.currentTimeMillis() + d : 0);
-                    done(p, target, "VIP dato (" + durText(d) + ")", "profile.edit vip add " + nameOf(target) + " " + durText(d));
-                    again.run();
-                }), again);
+    private void vipAddDuration(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again, String grade, ProfilePopups.Duration start) {
+        plugin.getProfilePopups().vipDuration(p, plugin.getCmdPopups().bgOf(bg), "AGGIUNGI VIP", grade, nameOf(target), start,
+                d -> grantVip(p, target, bg, again, grade, d), () -> vipAdd(p, target, bg, again));
     }
 
-    private static final long DAY_MS_VIP = 86_400_000L;
+    private void grantVip(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again, String grade, ProfilePopups.Duration d) {
+        long ms = d.millis();
+        String rn = ProfilePopups.gradeName(grade);
+        confirmPopup(p, bg, "AGGIUNGI VIP", "Dare il rank " + rn + " a " + nameOf(target) + " per " + durText(ms) + "?", () -> {
+            SpecialRanks.of(plugin).setVip(target, grade, ms > 0 ? System.currentTimeMillis() + ms : 0);
+            done(p, target, "VIP " + rn + " dato (" + durText(ms) + ")", "profile.edit vip add " + grade + " " + nameOf(target) + " " + durText(ms));
+            again.run();
+        }, () -> vipAddDuration(p, target, bg, again, grade, d));
+    }
 
-    /** Popup MODIFICA VIP di Davide: + GIORNI, - GIORNI, RIMUOVI VIP (solo Q, poi la conferma). */
+    /** MODIFICA VIP: + giorni, - giorni, cambia rank, cambia durata, rimuovi (tutto con la conferma). */
     private void vipMod(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again) {
         if (!authorize(p, target, "profile", "edit", 0)) {
             return;
         }
-        if (SpecialRanks.of(plugin).vipOf(target) == null) {
+        SpecialRanks sr = SpecialRanks.of(plugin);
+        String grade = sr.vipOf(target);
+        if (grade == null) {
             GuiMsg.send(plugin, p, "&c" + nameOf(target) + " non e VIP: usa AGGIUNGI VIP");
             again.run();
             return;
         }
-        long exp = SpecialRanks.of(plugin).vipExpiry(target);
-        String now = exp > 0 ? "scade il " + DATE.format(Instant.ofEpochMilli(exp)) : "permanente";
-        plugin.getProfileUi().choose(p, UserProfilePowers.Panel.VIP_MOD, "MODIFICA VIP", List.of(
-                        new UserProfilePowers.Choice("vip_plus", "+ giorni", "allunga il VIP\nora: " + now, false, "&a"),
-                        new UserProfilePowers.Choice("vip_minus", "- giorni", "accorcia il VIP\nora: " + now, false, "&6"),
-                        new UserProfilePowers.Choice("vip_remove", "rimuovi vip", "toglie il grado VIP", true, "&c")), bg,
-                cmd -> Bukkit.getScheduler().runTask(plugin, () -> {
-                    if (!p.isOnline()) {
-                        return;
-                    }
-                    if (cmd.equals("vip_remove")) {
-                        plugin.getProfileUi().confirmOver(p, "Togliere il VIP a " + nameOf(target) + "?", bg,
-                                () -> Bukkit.getScheduler().runTask(plugin, () -> {
-                                    if (!p.isOnline()) {
-                                        return;
-                                    }
-                                    SpecialRanks.of(plugin).setVip(target, null, 0);
-                                    done(p, target, "VIP tolto", "profile.edit vip remove " + nameOf(target));
-                                    again.run();
-                                }), again);
-                        return;
-                    }
-                    long cur = SpecialRanks.of(plugin).vipExpiry(target);
-                    if (cur <= 0) {
-                        GuiMsg.send(plugin, p, "&c" + nameOf(target) + " ha il VIP permanente: niente da " + (cmd.equals("vip_plus") ? "allungare" : "accorciare"));
-                        again.run();
-                        return;
-                    }
-                    boolean plus = cmd.equals("vip_plus");
-                    plugin.getProfileUi().askNumber(p, plus ? "giorni da aggiungere" : "giorni da togliere", plus ? "+ GIORNI" : "- GIORNI",
-                            1, 3650, days -> Bukkit.getScheduler().runTask(plugin, () -> vipDays(p, target, plus, days, bg, again)),
-                            () -> Bukkit.getScheduler().runTask(plugin, () -> vipMod(p, target, bg, again)));
-                }), null, again);
+        ProfilePopups.VipModSpec s = new ProfilePopups.VipModSpec();
+        s.grade = grade;
+        s.expiry = sr.vipExpiry(target);
+        s.who = nameOf(target);
+        s.back = again;
+        s.plus = () -> vipDaysAsk(p, target, true, bg, again);
+        s.minus = () -> vipDaysAsk(p, target, false, bg, again);
+        s.rank = () -> vipChangeRank(p, target, bg, again);
+        s.duration = () -> vipSetDuration(p, target, bg, again);
+        s.remove = () -> confirmPopup(p, bg, "MODIFICA VIP", "Togliere il rank " + ProfilePopups.gradeName(grade) + " a " + nameOf(target) + "?", () -> {
+            SpecialRanks.of(plugin).setVip(target, null, 0);
+            done(p, target, "VIP tolto", "profile.edit vip remove " + nameOf(target));
+            again.run();
+        }, () -> vipMod(p, target, bg, again));
+        plugin.getProfilePopups().vipMod(p, plugin.getCmdPopups().bgOf(bg), s);
+    }
+
+    private void vipDaysAsk(Player p, UUID target, boolean plus, Consumer<GuiTitle> bg, Runnable again) {
+        if (SpecialRanks.of(plugin).vipExpiry(target) <= 0) {
+            GuiMsg.send(plugin, p, "&c" + nameOf(target) + " ha il VIP permanente: usa DURATA per dargli una scadenza");
+            vipMod(p, target, bg, again);
+            return;
+        }
+        plugin.getCmdPopups().number(p, plugin.getCmdPopups().bgOf(bg), plus ? "+ GIORNI" : "- GIORNI", plus ? "GIORNI DA AGGIUNGERE" : "GIORNI DA TOGLIERE",
+                1, ProfilePopups.MAX_DAYS, 1, days -> vipDays(p, target, plus, days, bg, again), () -> vipMod(p, target, bg, again));
     }
 
     private void vipDays(Player p, UUID target, boolean plus, long days, Consumer<GuiTitle> bg, Runnable again) {
-        if (!p.isOnline()) {
-            return;
-        }
-        long cur = SpecialRanks.of(plugin).vipExpiry(target);
-        if (SpecialRanks.of(plugin).vipOf(target) == null || cur <= 0) {
+        SpecialRanks sr = SpecialRanks.of(plugin);
+        long cur = sr.vipExpiry(target);
+        String grade = sr.vipOf(target);
+        if (grade == null || cur <= 0) {
             again.run();   // nel frattempo e' cambiato: niente da fare
             return;
         }
-        long next = cur + (plus ? 1 : -1) * days * DAY_MS_VIP;
-        long nowMs = System.currentTimeMillis();
-        if (next <= nowMs) {
+        long next = cur + (plus ? 1 : -1) * days * ProfilePopups.DAY_MS;
+        Runnable back = () -> vipDaysAsk(p, target, plus, bg, again);
+        if (next <= System.currentTimeMillis()) {
             // togliendo tutti quei giorni il VIP e' gia' scaduto: si toglie il grado (con conferma)
-            plugin.getProfileUi().confirmOver(p, "Con " + days + " giorni in meno il VIP di " + nameOf(target) + " finisce subito: toglierlo?", bg,
-                    () -> Bukkit.getScheduler().runTask(plugin, () -> {
-                        if (!p.isOnline()) {
-                            return;
-                        }
-                        SpecialRanks.of(plugin).setVip(target, null, 0);
-                        done(p, target, "VIP tolto (-" + days + " giorni)", "profile.edit vip remove " + nameOf(target) + " -" + days + "g");
-                        again.run();
-                    }), again);
+            confirmPopup(p, bg, "MODIFICA VIP", "Con " + days + " giorni in meno il VIP di " + nameOf(target) + " finisce subito: toglierlo?", () -> {
+                sr.setVip(target, null, 0);
+                done(p, target, "VIP tolto (-" + days + " giorni)", "profile.edit vip remove " + nameOf(target) + " -" + days + "g");
+                again.run();
+            }, back);
             return;
         }
-        plugin.getProfileUi().confirmOver(p, (plus ? "Aggiungere " : "Togliere ") + days + " giorni al VIP di " + nameOf(target) + "?", bg,
-                () -> Bukkit.getScheduler().runTask(plugin, () -> {
-                    if (!p.isOnline()) {
-                        return;
-                    }
-                    SpecialRanks.of(plugin).setVip(target, "vip", next);
-                    done(p, target, "VIP " + (plus ? "+" : "-") + days + " giorni", "profile.edit vip " + (plus ? "plus " : "minus ") + days + "g " + nameOf(target));
-                    again.run();
-                }), again);
+        confirmPopup(p, bg, "MODIFICA VIP", (plus ? "Aggiungere " : "Togliere ") + days + " giorni al VIP di " + nameOf(target) + "?", () -> {
+            sr.setVip(target, grade, next);
+            done(p, target, "VIP " + (plus ? "+" : "-") + days + " giorni", "profile.edit vip " + (plus ? "plus " : "minus ") + days + "g " + nameOf(target));
+            again.run();
+        }, back);
+    }
+
+    private void vipChangeRank(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again) {
+        SpecialRanks sr = SpecialRanks.of(plugin);
+        String cur = sr.vipOf(target);
+        if (cur == null) {
+            again.run();
+            return;
+        }
+        plugin.getProfilePopups().vipRank(p, plugin.getCmdPopups().bgOf(bg), "MODIFICA VIP", "SCEGLI IL NUOVO RANK", nameOf(target), cur, grade -> {
+            Runnable back = () -> vipChangeRank(p, target, bg, again);
+            confirmPopup(p, bg, "MODIFICA VIP", "Cambiare il rank di " + nameOf(target) + " da " + ProfilePopups.gradeName(cur) + " a " + ProfilePopups.gradeName(grade) + "?", () -> {
+                long exp = sr.vipExpiry(target);   // la durata resta quella di prima
+                sr.setVip(target, grade, exp);
+                done(p, target, "rank VIP " + ProfilePopups.gradeName(cur) + " -> " + ProfilePopups.gradeName(grade),
+                        "profile.edit vip rank " + grade + " " + nameOf(target));
+                again.run();
+            }, back);
+        }, () -> vipMod(p, target, bg, again));
+    }
+
+    private void vipSetDuration(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again) {
+        SpecialRanks sr = SpecialRanks.of(plugin);
+        String grade = sr.vipOf(target);
+        if (grade == null) {
+            again.run();
+            return;
+        }
+        long exp = sr.vipExpiry(target);
+        int left = exp <= 0 ? 30 : (int) Math.max(1, Math.min(ProfilePopups.MAX_DAYS, (exp - System.currentTimeMillis() + ProfilePopups.DAY_MS - 1) / ProfilePopups.DAY_MS));
+        vipDurationAsk(p, target, bg, again, grade, new ProfilePopups.Duration(exp <= 0, left));
+    }
+
+    private void vipDurationAsk(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again, String grade, ProfilePopups.Duration start) {
+        plugin.getProfilePopups().vipDuration(p, plugin.getCmdPopups().bgOf(bg), "MODIFICA VIP", grade, nameOf(target), start, d -> {
+            long ms = d.millis();
+            confirmPopup(p, bg, "MODIFICA VIP", "Impostare la durata del VIP di " + nameOf(target) + " a " + durText(ms) + " da adesso?", () -> {
+                SpecialRanks.of(plugin).setVip(target, grade, ms > 0 ? System.currentTimeMillis() + ms : 0);
+                done(p, target, "durata VIP: " + durText(ms), "profile.edit vip duration " + nameOf(target) + " " + durText(ms));
+                again.run();
+            }, () -> vipDurationAsk(p, target, bg, again, grade, d));
+        }, () -> vipMod(p, target, bg, again));
     }
 
     /**
-     * Popup RANK SPECIALI di Davide: i 4 rank (YOUTUBER, STREAMER, BOOSTER, PARTNER), attivo (verde) / spento (rosso) nel nome e nella lore.
-     * Click su un rank spento = lo dai (chiede la durata); click su un rank attivo = ne cambi la durata; Q su un rank attivo = lo togli.
+     * RANK SPECIALI (YOUTUBER, STREAMER, BOOSTER, PARTNER): un riquadro per rank, colorato se attivo. Un click su un rank non attivo lo ASSEGNA subito
+     * (permanente: nessuna durata); su un rank attivo chiede conferma e lo TOGLIE. Nessun tasto Q.
      */
     private void ranksMenu(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again) {
         if (!authorize(p, target, "profile", "edit", 0)) {
@@ -1548,65 +1530,27 @@ public final class UserProfileGui implements Listener {
         }
         SpecialRanks sr = SpecialRanks.of(plugin);
         List<String> owned = sr.ranksOf(target);
-        List<UserProfilePowers.Choice> cells = new ArrayList<>();
+        List<ProfilePopups.SpecialState> cells = new ArrayList<>();
         for (String r : UserPage1Glyphs.RANK_ORDER) {
-            boolean on = owned.contains(r);
-            long ex = on ? sr.rankExpiry(target, r) : 0;
-            String lore = on ? "&aattivo&7: " + (ex > 0 ? "scade il " + DATE.format(Instant.ofEpochMilli(ex)) : "permanente") + "\nclicca: cambia la durata\nQ: toglie il rank"
-                    : "&cnon attivo\nclicca: dai il rank";
-            cells.add(new UserProfilePowers.Choice(r, r, lore, false, on ? "&a" : "&c"));
+            cells.add(new ProfilePopups.SpecialState(r, owned.contains(r)));
         }
-        plugin.getProfileUi().choose(p, UserProfilePowers.Panel.RANK, "RANK", cells, bg,
-                rank -> Bukkit.getScheduler().runTask(plugin, () -> {
-                    if (p.isOnline()) {
-                        rankPick(p, target, SpecialRanks.of(plugin).ranksOf(target).contains(rank) ? "rank_change" : "rank_add", rank, bg, again);
-                    }
-                }),
-                rank -> Bukkit.getScheduler().runTask(plugin, () -> {
-                    if (!p.isOnline()) {
-                        return;
-                    }
-                    if (SpecialRanks.of(plugin).ranksOf(target).contains(rank)) {
-                        rankPick(p, target, "rank_remove", rank, bg, again);
-                    } else {
-                        ranksMenu(p, target, bg, again);   // Q su un rank spento: non c'e' niente da togliere
-                    }
-                }), again);
-    }
-
-    private void rankPick(Player p, UUID target, String cmd, String rank, Consumer<GuiTitle> bg, Runnable again) {
-        if (!p.isOnline()) {
-            return;
-        }
-        String rn = rank.toUpperCase(java.util.Locale.ROOT);
-        if (cmd.equals("rank_remove")) {
-            plugin.getProfileUi().confirmOver(p, "Togliere il rank " + rn + " a " + nameOf(target) + "?", bg,
-                    () -> Bukkit.getScheduler().runTask(plugin, () -> {
-                        if (!p.isOnline()) {
-                            return;
-                        }
-                        SpecialRanks.of(plugin).remove(target, rank);
-                        done(p, target, "rank " + rn + " tolto", "profile.edit rank remove " + rank + " " + nameOf(target));
-                        again.run();
-                    }), again);
-            return;
-        }
-        boolean add = cmd.equals("rank_add");
-        askDuration(p, again, d -> plugin.getProfileUi().confirmOver(p,
-                (add ? "Dare il rank " : "Cambiare la durata del rank ") + rn + (add ? " a " : " di ") + nameOf(target) + " per " + durText(d) + "?", bg,
-                () -> Bukkit.getScheduler().runTask(plugin, () -> {
-                    if (!p.isOnline()) {
-                        return;
-                    }
-                    SpecialRanks sr = SpecialRanks.of(plugin);
-                    if (!add) {
-                        sr.remove(target, rank);   // cambia = rimette il rank con la nuova durata
-                    }
-                    sr.add(target, rank, d > 0 ? System.currentTimeMillis() + d : 0);
-                    done(p, target, "rank " + rn + (add ? " dato" : " cambiato") + " (" + durText(d) + ")",
-                            "profile.edit rank " + (add ? "add " : "change ") + rank + " " + nameOf(target) + " " + durText(d));
-                    again.run();
-                }), again));
+        plugin.getProfilePopups().specialRanks(p, plugin.getCmdPopups().bgOf(bg), nameOf(target), cells, (rank, wasActive) -> {
+            if (!authorize(p, target, "profile", "edit", 0)) {
+                return;
+            }
+            String rn = rank.toUpperCase(java.util.Locale.ROOT);
+            if (!SpecialRanks.of(plugin).ranksOf(target).contains(rank)) {
+                SpecialRanks.of(plugin).add(target, rank, 0);   // permanente: resta finche' lo staff non lo toglie
+                done(p, target, "rank " + rn + " dato", "profile.edit rank add " + rank + " " + nameOf(target));
+                ranksMenu(p, target, bg, again);
+                return;
+            }
+            confirmPopup(p, bg, "RANK SPECIALI", "Togliere il rank " + rn + " a " + nameOf(target) + "?", () -> {
+                SpecialRanks.of(plugin).remove(target, rank);
+                done(p, target, "rank " + rn + " tolto", "profile.edit rank remove " + rank + " " + nameOf(target));
+                ranksMenu(p, target, bg, again);
+            }, () -> ranksMenu(p, target, bg, again));
+        }, again);
     }
 
     /** Messaggio, audit e cronologia movimenti del player per una modifica a VIP / rank. */

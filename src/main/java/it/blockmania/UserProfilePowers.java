@@ -260,10 +260,6 @@ public final class UserProfilePowers implements Listener {
         final Map<Integer, Runnable> actions = new HashMap<>();
         /** Slot che non portano via (informazioni): cliccarli non vale come scelta. */
         final Set<Integer> stay = new HashSet<>();
-        /** Non piu' usato (1.97.2): il reset e' un click normale, poi la conferma INDIETRO/CONFERMA. */
-        final Set<Integer> qOnly = new HashSet<>();
-        /** Azione alternativa sul tasto Q (slot con click normale E azione Q diversa: pannelli-icona di Davide). */
-        final Map<Integer, Runnable> qActions = new HashMap<>();
         // popup comandi: barra e numero pagina, per ridisegnarli sotto una conferma (R-BG)
         String label = "";
         int page;
@@ -954,211 +950,6 @@ public final class UserProfilePowers implements Listener {
     //  Popup di SCELTA in stile conferma (ONDATA 3 punto 11)
     // ------------------------------------------------------------------
 
-    /** Una scelta del popup: id restituito, testo del pulsante (max 2 parole), descrizione per la lore, qOnly = solo Q (eliminazione). */
-    public record Choice(String id, String label, String lore, boolean qOnly, String color) {
-        public Choice(String id, String label, String lore, boolean qOnly) {
-            this(id, label, lore, qOnly, "&f");
-        }
-
-        public Choice(String id, String label, String lore) {
-            this(id, label, lore, false, "&f");
-        }
-    }
-
-    /**
-     * Pannello a 3 pulsanti (Sara, POPUP3.md, U+E20A): ANNULLA (rosso, sinistra) | prima scelta (grigio) | seconda scelta (verde).
-     * Stesso schema di TaskGui.customPopup: sfondo scurito della GUI di sotto (che scrive il suo titolo), niente titolo proprio.
-     */
-    private static final String CHOICE3_IMAGE = "\ue20a";
-    private static final int[] CH3_NO = {27, 28, 29};
-    private static final int[] CH3_MID = {30, 31, 32};
-    private static final int[] CH3_YES = {33, 34, 35};
-    private static final int CH3_NO_CX = 36;
-    private static final int CH3_MID_CX = 94;
-    private static final int CH3_YES_CX = 153;
-    private static final int CH3_SIDE_MAX = 39;
-    private static final int CH3_MID_MAX = 50;
-
-    /**
-     * Pannelli di scelta con riquadri-icona di Davide4 (ONDATA 3, docs/ONDATA3_davide.md sezione (c)): font up_popup, "solo pannello"
-     * come userprofile-19 (avanzamento reale 169, dichiarato 162), X + barra descrittiva + "i" + barra frecce "1/1". L'icona e' nel PNG:
-     * gli slot sotto ai riquadri portano un item invisibile (GLASS_PANE con modello 999) con nome e lore. Slot = riga 2 (y69) della
-     * griglia: slot = 19 + colonna di Davide (colonna 0 = x33), un solo slot al centro di ogni riquadro.
-     */
-    public enum Panel {
-        /** RESETTA: RESET PLAYER, RESET SANZIONI (colonne 2 e 4). */
-        RESET('\ue200', 21, 23),
-        /** CRONOLOGIA: MOVIMENTI, SANZIONI, ACQUISTI (colonne 1, 3, 5). */
-        HISTORY('\ue201', 20, 22, 24),
-        /** AGGIUNGI VIP: VIP A TEMPO, VIP PERMANENTE (colonne 2 e 4). */
-        VIP_ADD('\ue202', 21, 23),
-        /** MODIFICA VIP: + GIORNI, - GIORNI, RIMUOVI VIP (colonne 1, 3, 5). */
-        VIP_MOD('\ue203', 20, 22, 24),
-        /** RANK SPECIALI: YOUTUBER, STREAMER, BOOSTER, PARTNER (colonne 0, 2, 4, 6). */
-        RANK('\ue204', 19, 21, 23, 25);
-
-        private final char ch;
-        private final int[] slots;
-
-        Panel(char ch, int... slots) {
-            this.ch = ch;
-            this.slots = slots;
-        }
-
-        public int cells() {
-            return slots.length;
-        }
-    }
-
-    private static final String PANEL_FONT = "minecraft:up_popup";
-    private static final int PANEL_REAL = 169;
-
-    /**
-     * Popup di scelta in stile conferma. Con 2 scelte usa il pannello E20A (ANNULLA | scelta 1 | scelta 2), nessun item vanilla.
-     * onPick riceve l'id della scelta al tick dopo il click; onCancel al click su ANNULLA. ESC / chiusura inventario: il popup
-     * si riapre (si chiude solo con i pulsanti). Doppio click: una sola scelta. Le scelte qOnly rispondono solo a Q.
-     * Con piu' di 2 scelte ricade ancora su openCommands (ids = id delle scelte): le GUI del profilo usano ora la versione con Panel.
-     */
-    public void choose(Player staff, String text, List<Choice> choices, Consumer<GuiTitle> background,
-                       Consumer<String> onPick, Runnable onCancel) {
-        if (choices.size() != 2) {
-            // DA COLLEGARE: pannello a 3-4 icone di Davide
-            List<String> ids = new ArrayList<>();
-            for (Choice c : choices) {
-                ids.add(c.id());
-            }
-            openCommands(staff, text, ids, onPick, onCancel, false, null, background);
-            return;
-        }
-        Holder h = new Holder();
-        h.kind = "choice";
-        h.image = IMG_EMPTY;
-        GuiTitle g = new GuiTitle(plugin);
-        if (background != null) {
-            drawDimmed(plugin, g, background);
-        }
-        g.at(-15, "&f" + CHOICE3_IMAGE, MinesGui.F_MINES, 186);
-        g.atComponent(g.cursor(), Component.empty(), -7);   // cursore 7 px indietro (convenzione IMG = -22), come confirmOver
-        drawLabel(plugin, g, "annulla", CH3_NO_CX, CH3_SIDE_MAX);
-        drawLabel(plugin, g, choices.get(0).label(), CH3_MID_CX, CH3_MID_MAX);
-        drawLabel(plugin, g, choices.get(1).label(), CH3_YES_CX, CH3_SIDE_MAX);
-        drawDescription(plugin, g, text);   // per ultima
-        h.inventory = Bukkit.createInventory(h, SIZE, g.build());
-        Runnable doNo = () -> {
-            if (h.fired) {
-                return;
-            }
-            h.fired = true;
-            h.chosen = true;
-            laterSafe(staff, h, onCancel);
-        };
-        for (int s : CH3_NO) {
-            put(h, s, pane("&cannulla", List.of("&eclicca per annullare")), doNo);
-        }
-        int[][] slots = {CH3_MID, CH3_YES};
-        for (int i = 0; i < 2; i++) {
-            Choice c = choices.get(i);
-            String hint = c.qOnly() ? "&eclicca per " + c.label().toLowerCase(java.util.Locale.ROOT) : "&eclicca per scegliere";
-            List<String> lore = new ArrayList<>();
-            if (c.lore() != null && !c.lore().isBlank()) {
-                lore.add("&7" + c.lore());
-                lore.add("");
-            }
-            lore.add(hint);
-            Runnable pick = () -> {
-                if (h.fired) {
-                    return;
-                }
-                h.fired = true;
-                h.chosen = true;
-                laterSafe(staff, h, () -> onPick.accept(c.id()));
-            };
-            for (int s : slots[i]) {
-                put(h, s, pane((i == 0 ? "&f" : "&a") + c.label().toLowerCase(java.util.Locale.ROOT), lore), pick);
-            }
-        }
-        open(staff, h);
-    }
-
-    /**
-     * Popup di scelta con i pannelli-icona di Davide4 (Panel). bar = testo breve nella barra descrittiva (sempre presente, max ~10 caratteri).
-     * choices.size() deve essere uguale a panel.cells(). Click = onPick(id); Q = onQ(id) se non null (le scelte qOnly rispondono solo a Q
-     * e li' onQ e' obbligatorio: se e' null per una scelta qOnly, la scelta va a onPick). X = onCancel. ESC = il popup si riapre.
-     * Doppio click: una sola scelta. Nessun item vanilla: gli item sono GLASS_PANE invisibili, l'icona e' nel PNG.
-     */
-    public void choose(Player staff, Panel panel, String bar, List<Choice> choices, Consumer<GuiTitle> background,
-                       Consumer<String> onPick, Consumer<String> onQ, Runnable onCancel) {
-        Holder h = new Holder();
-        h.kind = "choice";
-        h.image = IMG_EMPTY;
-        h.background = background;
-        GuiTitle g = new GuiTitle(plugin);
-        if (background != null) {
-            drawDimmed(plugin, g, background);
-        }
-        g.at(-15, "&f" + panel.ch, PANEL_FONT, PANEL_REAL - 7);   // dichiarato = reale - 7 (convenzione IMG = -22, come showCommands)
-        tinyBar(g, bar == null ? "" : bar, true);
-        navText(g, 1, 1);
-        h.inventory = Bukkit.createInventory(h, SIZE, g.build());
-        Runnable doCancel = () -> {
-            if (h.fired) {
-                return;
-            }
-            h.fired = true;
-            h.chosen = true;
-            laterSafe(staff, h, onCancel);
-        };
-        for (int s : SLOTS_X) {
-            put(h, s, pane("&cindietro", List.of()), doCancel);
-        }
-        for (int s : SLOTS_BLUE) {
-            put(h, s, pane("&einformazioni", List.of("&7" + (bar == null ? "" : bar.toLowerCase(java.util.Locale.ROOT)))), null);
-            h.stay.add(s);
-        }
-        for (int i = 0; i < choices.size() && i < panel.slots.length; i++) {
-            Choice c = choices.get(i);
-            int slot = panel.slots[i];
-            boolean qMode = c.qOnly() && onQ != null;
-            List<String> lore = new ArrayList<>();
-            if (c.lore() != null && !c.lore().isBlank()) {
-                for (String line : c.lore().split("\n")) {
-                    lore.add("&7" + line);
-                }
-                lore.add("");
-            }
-            lore.add(qMode ? "&eclicca per " + c.label().toLowerCase(java.util.Locale.ROOT) : "&eclicca per scegliere");
-            if (onQ != null && !c.qOnly()) {
-                lore.add("&eQ per l'azione alternativa");
-            }
-            put(h, slot, pane((c.color() == null ? "&f" : c.color()) + c.label().toLowerCase(java.util.Locale.ROOT), lore), null);
-            Runnable pick = () -> {
-                if (h.fired) {
-                    return;
-                }
-                h.fired = true;
-                h.chosen = true;
-                laterSafe(staff, h, () -> onPick.accept(c.id()));
-            };
-            Runnable pickQ = () -> {
-                if (h.fired) {
-                    return;
-                }
-                h.fired = true;
-                h.chosen = true;
-                laterSafe(staff, h, () -> onQ.accept(c.id()));
-            };
-            if (qMode) {
-                h.actions.put(slot, pickQ);   // l'azione "da Q" ora e' un click normale (poi c'e' la conferma)
-            } else {
-                h.actions.put(slot, pick);
-                if (onQ != null) {
-                    h.qActions.put(slot, pickQ);
-                }
-            }
-        }
-        open(staff, h);
-    }
-
     private static void drawLabel(BlockMania plugin, GuiTitle g, String raw, int cx, int max) {
         centered(plugin, g, tinySafePunct(raw).toUpperCase(java.util.Locale.ROOT).trim(), cx, max, "minecraft:tiny_y91");
     }
@@ -1263,7 +1054,7 @@ public final class UserProfilePowers implements Listener {
             }
         }
         String[] base = actionInfo(cmd);
-        // azzera conta come eliminazione: solo Q (poi la conferma)
+        // azzera / rimuovi: click normale, poi la conferma
         return new String[]{base[0], base[1], cmd.startsWith("reset") ? "&eclicca per azzerare" : cmd.endsWith("_remove") ? "&eclicca per togliere" : "&eclicca per scegliere"};
     }
 
@@ -1774,15 +1565,13 @@ public final class UserProfilePowers implements Listener {
         if (event.getClickedInventory() != h.inventory) {
             return;
         }
-        // click sinistro/destro sui bottoni; sui bottoni "azzera" solo Q. Tasti numerici, doppio click, centrale: niente
+        // click sinistro/destro sui bottoni. Tasti numerici, doppio click, centrale, Q: niente
         org.bukkit.event.inventory.ClickType ct = event.getClick();
-        boolean drop = ct == org.bukkit.event.inventory.ClickType.DROP || ct == org.bukkit.event.inventory.ClickType.CONTROL_DROP;
         int slot = event.getRawSlot();
-        boolean qAlt = drop && h.qActions.containsKey(slot);
-        if (!qAlt && (h.qOnly.contains(slot) ? !drop : !ct.isLeftClick() && !ct.isRightClick())) {
+        if (!ct.isLeftClick() && !ct.isRightClick()) {
             return;
         }
-        Runnable action = qAlt ? h.qActions.get(slot) : h.actions.get(slot);
+        Runnable action = h.actions.get(slot);
         if (action == null || h.dead) {
             return;
         }
