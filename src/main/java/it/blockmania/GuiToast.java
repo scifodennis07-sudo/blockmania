@@ -110,10 +110,8 @@ public final class GuiToast {
         String t = type == null ? "info" : type.toLowerCase(java.util.Locale.ROOT);
         var cfg = plugin.getConfig();
         String color = cfg.getString("styles." + t + ".color", "&f");
-        if (iconRaw == null) {
-            iconRaw = cfg.getString("styles." + t + ".icon", "");
-        }
-        String iconName = iconRaw == null ? "" : iconRaw.trim();
+        String iconSrc = iconRaw != null ? iconRaw : cfg.getString("styles." + t + ".icon", "");
+        String iconName = iconSrc == null ? "" : iconSrc.trim();
         Matcher im = ICON.matcher(iconName);
         if (im.find()) {
             iconName = im.group(1);
