@@ -1,0 +1,14 @@
+{
+ "_doc": "gui-messaggi: apre /mines, clicca una miniera bloccata (errore mine-far) e poi compra la 2 (successo). Screenshot: GUI senza messaggio, messaggio a ~0.15s (entrata), fermo, scomparso, successo.",
+ "player": "Tester",
+ "steps": [
+  {"name": "spawn", "wait": 3},
+  {"name": "apri_miniere", "cmd": "/mines", "wait": 3, "gui": true},
+  {"name": "errore_entrata", "wait": 0, "gui": true, "actions": [{"do": "slot", "n": 49, "hover": 0.4, "after": 0.15}]},
+  {"name": "errore_fermo", "wait": 0.9, "gui": true},
+  {"name": "errore_scomparso", "wait": 3.2, "gui": true},
+  {"name": "successo_acquisto", "wait": 0, "gui": true, "actions": [{"do": "slot", "n": 46, "hover": 0.3, "after": 0.8}]},
+  {"name": "successo_scomparso", "wait": 3.6, "gui": true},
+  {"name": "chiudi", "key": "Escape", "wait": 1}
+ ]
+}
