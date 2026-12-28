@@ -10,6 +10,8 @@ const bot = mineflayer.createBot({ host: '127.0.0.1', port: 25565, username: nam
 let chat = [], bars = []
 bot.on('messagestr', m => chat.push(m))
 bot.on('actionBar', m => bars.push(m.toString()))
+bot._client.on('action_bar', p => { try { bars.push(JSON.stringify(p)) } catch (e) {} })
+bot._client.on('system_chat', p => { if (p.isActionBar || p.overlay) { try { bars.push(JSON.stringify(p.content)) } catch (e) {} } })
 bot.on('error', e => console.log('ERR', e.message))
 bot.on('kicked', r => console.log('KICK', String(r)))
 const results = []
@@ -18,7 +20,10 @@ const sticks = () => bot.inventory.items().filter(i => i.name === 'stick').reduc
 async function cmd(c, w = 1200) { chat = []; bars = []; bot.chat(c); await sleep(w) }
 async function num(c, who) {   // "<player> ha <n> <stat>"
   await cmd(c, 1200)
-  const m = chat.join('\n').match(new RegExp(who + ' ha (\\d+)', 'i'))
+  const txt = chat.join('\n').normalize('NFKD')
+  let m = txt.match(new RegExp(who + '\\s+ha\\s+(\\d+)', 'i'))
+  if (!m) m = txt.match(/(\d+)\D*$/)
+  if (!m) console.log('SEE? ' + JSON.stringify(chat))
   return m ? Number(m[1]) : null
 }
 // tipo, label in chat, min, max, comando lettura, comando azzera
