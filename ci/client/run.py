@@ -166,8 +166,9 @@ def act(a):
     elif d == "closeall":   # chiude ogni schermata: finche' '/' non apre la chat, alterna click sulla X (slot 1) ed Esc
         for i in range(10):
             if no_gui(): break
+            sl = a.get("slots", [1]); n = sl[(i // 2) % len(sl)]
             if i % 2 == 0:
-                x, y = slot_xy(1); sh("xdotool", "mousemove", str(x), str(y)); time.sleep(0.25); sh("xdotool", "click", "1"); time.sleep(0.6)
+                x, y = slot_xy(n); sh("xdotool", "mousemove", str(x), str(y)); time.sleep(0.25); sh("xdotool", "click", "1"); time.sleep(0.6)
             sh("xdotool", "key", "Escape"); time.sleep(0.8)
         sh("xdotool", "mousemove", "640", "360"); mouse[:] = [640, 360]; time.sleep(0.4)
     elif d == "reset":   # chiude ogni GUI (popup compresi): Esc ripetuti, ogni 3 tentativi un click sulla X (slot 1) del popup

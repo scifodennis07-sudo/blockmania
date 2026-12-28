@@ -32,9 +32,10 @@
    "name": "reset",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -199,8 +200,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest reset",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -215,9 +216,10 @@
    "name": "cronologia",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -382,8 +384,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest cronologia",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -398,9 +400,10 @@
    "name": "viprank_aggiungi",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -565,8 +568,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest viprank",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -581,9 +584,10 @@
    "name": "viprank_tooltip_royal",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -748,8 +752,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest viprank",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -770,9 +774,10 @@
    "name": "viprank_modifica_attuale",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -937,8 +942,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest viprankmod",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -953,9 +958,10 @@
    "name": "vipdurata_30",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -1120,8 +1126,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest vipdurata",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -1136,9 +1142,10 @@
    "name": "vipdurata_piu10",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -1303,8 +1310,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest vipdurata",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -1326,9 +1333,10 @@
    "name": "vipdurata_permanente",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -1493,8 +1501,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest vipdurataperm",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -1509,9 +1517,10 @@
    "name": "vipdurata_scrivi",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -1676,8 +1685,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest vipdurata",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -1699,9 +1708,10 @@
    "name": "vipmod",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -1866,8 +1876,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest vipmod",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -1882,9 +1892,10 @@
    "name": "vipmod_tooltip_rank",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -2049,8 +2060,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest vipmod",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -2071,9 +2082,10 @@
    "name": "rankspec",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -2238,8 +2250,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest rankspec",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -2254,9 +2266,10 @@
    "name": "rankspec_tooltip",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -2421,8 +2434,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest rankspec",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -2443,9 +2456,10 @@
    "name": "cronolista",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -2610,8 +2624,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest cronolista",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -2626,9 +2640,10 @@
    "name": "cronolista_pag2",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -2793,8 +2808,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest cronolista",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -2816,9 +2831,10 @@
    "name": "cronolista_filtro",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -2983,8 +2999,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest cronolista",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -3006,9 +3022,10 @@
    "name": "cronolista_tooltip_voce",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -3173,8 +3190,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest cronolista",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -3195,9 +3212,10 @@
    "name": "ruoli",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -3362,8 +3380,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest ruoli",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -3378,9 +3396,10 @@
    "name": "ruoli_freccia",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -3545,8 +3564,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest ruoli",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -3568,9 +3587,10 @@
    "name": "conferma_rank",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -3735,8 +3755,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest confermaprofilo",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -3751,9 +3771,10 @@
    "name": "numero_giorni",
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     },
     {
@@ -3918,8 +3939,8 @@
     {
      "do": "cmd",
      "text": "/bm guitest numeroprofilo",
-     "wait": 0.5,
-     "open": true
+     "wait": 2.5,
+     "open": false
     },
     {
      "do": "sleep",
@@ -3936,9 +3957,10 @@
    "noshot": true,
    "pre": [
     {
-     "do": "reset",
+     "do": "closeall",
      "slots": [
-      0
+      1,
+      10
      ]
     }
    ]
