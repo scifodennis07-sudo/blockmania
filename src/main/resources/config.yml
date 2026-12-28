@@ -93,6 +93,14 @@ palette:
 gui-messages:
   seconds: 3
 
+# TOAST dentro le GUI (1.99.7): con una nostra GUI aperta i messaggi di feedback (errore, conferma, avviso, info) non vanno piu'
+# nella action bar / bossbar (sotto il blur della GUI si leggono male) ma in un riquadro disegnato nel titolo della GUI, accanto al
+# pannello, con lo stesso sfondo, la stessa icona e lo stesso suono dell'action bar. Dura gui-messages.seconds. Senza GUI: action bar.
+gui-toast:
+  enabled: true        # false = come prima (bossbar in alto)
+  animation: true      # entra/esce scorrendo di lato (pochi reinvii del titolo)
+  side: right          # right = a destra del pannello, left = a sinistra
+
 # ----------------------------------------------------------------------
 #  NUMERI DISEGNATI (nel pack, in font/default.json)
 #  Ogni set e' fatto da 11 caratteri di fila: le cifre 0-9 e la barra "/".

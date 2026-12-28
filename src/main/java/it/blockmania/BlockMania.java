@@ -103,6 +103,7 @@ public final class BlockMania extends JavaPlugin {
     private final Map<Character, int[]> palette = new HashMap<>();
     private final Map<UUID, BossBar> messageBars = new HashMap<>();
     private final Map<UUID, BukkitTask> messageTasks = new HashMap<>();
+    private GuiToast guiToast;
     /** Fino a quando un messaggio sta occupando l'actionbar (il testo fisso del colpo potenziato aspetta). */
     private final Map<UUID, Long> actionBarBusy = new HashMap<>();
 
@@ -123,6 +124,7 @@ public final class BlockMania extends JavaPlugin {
         reloadConfig();
         loadItems();
         background = new Background(this);
+        guiToast = new GuiToast(this);
         reloadPalette();
 
         ammo = new AmmoManager(this);
@@ -1012,6 +1014,11 @@ public final class BlockMania extends JavaPlugin {
         return item;
     }
 
+    /** Toast dentro le GUI (feedback al posto di action bar / bossbar quando una nostra GUI e' aperta). */
+    public GuiToast getGuiToast() {
+        return guiToast;
+    }
+
     public Background getBackground() {
         return background;
     }
@@ -1479,6 +1486,61 @@ public final class BlockMania extends JavaPlugin {
         }, ticks));
     }
 
+    /** Suono del messaggio (config message-sounds): error e success; gli altri tipi non suonano. */
+    public void playMessageSound(Player listener, String type) {
+        String soundKey = type.equalsIgnoreCase("error") ? "error" : type.equalsIgnoreCase("success") ? "success" : "";
+        if (soundKey.isEmpty()) {
+            return;
+        }
+        String sname = getConfig().getString("message-sounds." + soundKey + ".sound", "");
+        if (sname != null && !sname.isBlank() && (!soundKey.equals("error") || errorFree())) {
+            listener.playSound(listener.getLocation(), sname,
+                    (float) getConfig().getDouble("message-sounds." + soundKey + ".volume", 1.0),
+                    (float) getConfig().getDouble("message-sounds." + soundKey + ".pitch", 1.0));
+        }
+    }
+
+    /**
+     * PUNTO UNICO del feedback (errore / success / warning / info) a un giocatore: con una nostra GUI aperta compare il toast nella GUI
+     * (stessa grafica dell'action bar), altrimenti l'action bar con lo sfondo; con una finestra non nostra (cassa vera...) la bossbar.
+     * Stesso suono dei messaggi standard. Il testo usa i codici & del plugin (i colori li da' lo stile).
+     */
+    public void feedback(Player p, String type, String text) {
+        feedback(p, type, null, text, true);
+    }
+
+    public void feedback(Player p, String type, String iconRaw, String text, boolean sound) {
+        if (p == null || text == null) {
+            return;
+        }
+        if (!Bukkit.isPrimaryThread()) {
+            Bukkit.getScheduler().runTask(this, () -> feedback(p, type, iconRaw, text, sound));
+            return;
+        }
+        String t = type == null ? "info" : type.toLowerCase(Locale.ROOT);
+        if (sound) {
+            playMessageSound(p, t);
+        }
+        if (guiToast != null && guiToast.show(p, t, iconRaw, text)) {
+            return;
+        }
+        String base = "styles." + t;
+        String icon = iconRaw != null ? iconRaw : getConfig().getString(base + ".icon", "");
+        if (icon == null || icon.equalsIgnoreCase("none") || icon.isBlank()) {
+            icon = "";
+        } else if (!icon.startsWith("{")) {
+            icon = "{icon:" + icon + "}";
+        }
+        String body = stripCodes(text).replaceAll("\\s+", " ").trim();
+        String legacy = getConfig().getString(base + ".color", "&7") + tiny(keyMarks((icon.isEmpty() ? "" : icon + " ") + body));
+        if (hasOpenGui(p)) {
+            showBossMessage(p, legacy);
+        } else {
+            markActionBarBusy(p);
+            p.sendActionBar(background != null && background.forActionbar() ? withBackground(KeyIcons.iconizeBig(legacy)) : color(stripKeyMarks(legacy)));
+        }
+    }
+
     /** Messaggi legati a un comando: se e' un errore va sempre in chat (non in actionbar). */
     public void sendCommand(CommandSender to, String key, String... replacements) {
         String type = getConfig().getString("messages." + key + ".type", "error");
@@ -1511,15 +1573,7 @@ public final class BlockMania extends JavaPlugin {
         }
 
         if (to instanceof Player listener) {
-            String soundKey = type.equalsIgnoreCase("error") ? "error" : type.equalsIgnoreCase("success") ? "success" : "";
-            if (!soundKey.isEmpty()) {
-                String sname = getConfig().getString("message-sounds." + soundKey + ".sound", "");
-                if (sname != null && !sname.isBlank() && (!soundKey.equals("error") || errorFree())) {
-                    listener.playSound(listener.getLocation(), sname,
-                            (float) getConfig().getDouble("message-sounds." + soundKey + ".volume", 1.0),
-                            (float) getConfig().getDouble("message-sounds." + soundKey + ".pitch", 1.0));
-                }
-            }
+            playMessageSound(listener, type);
         }
 
         String base = "styles." + type;
@@ -1568,20 +1622,31 @@ public final class BlockMania extends JavaPlugin {
                 t = t.replace(replacements[i], uniform ? value : highlight + value + baseColor);
             }
             String legacy = baseColor + t;
-            if (guiOpen && !actionBar) {
-                String tb = tiny(keyMarks(bossIcon + prefix + line + suffix));
-                if (uniform) {
-                    tb = stripCodes(tb);
-                }
+            if (guiOpen) {
+                // con una GUI aperta: toast DENTRO la GUI (stessa grafica dell'action bar); se la finestra non e' nostra, bossbar come prima
+                String rawLine = prefix + line + suffix;
                 for (int i = 0; i + 1 < replacements.length; i += 2) {
-                    String value = uniform ? stripCodes(replacements[i + 1]) : replacements[i + 1];
-                    tb = tb.replace(replacements[i], uniform ? value : highlight + value + baseColor);
+                    rawLine = rawLine.replace(replacements[i], replacements[i + 1]);
                 }
-                showBossMessage((Player) to, baseColor + tb);
-            }
-            if (actionBar && hasOpenGui((Player) to)) {
-                showBossMessage((Player) to, legacy);
-                return;
+                String toastIcon = m != null && m.contains("icon") ? m.getString("icon", "") : getConfig().getString(base + ".icon", "");
+                if (!guiToast.show((Player) to, type, toastIcon, rawLine)) {
+                    String tb = actionBar ? legacy : null;
+                    if (tb == null) {
+                        tb = tiny(keyMarks(bossIcon + prefix + line + suffix));
+                        if (uniform) {
+                            tb = stripCodes(tb);
+                        }
+                        for (int i = 0; i + 1 < replacements.length; i += 2) {
+                            String value = uniform ? stripCodes(replacements[i + 1]) : replacements[i + 1];
+                            tb = tb.replace(replacements[i], uniform ? value : highlight + value + baseColor);
+                        }
+                        tb = baseColor + tb;
+                    }
+                    showBossMessage((Player) to, tb);
+                }
+                if (actionBar) {
+                    return;
+                }
             }
             Component component = actionBar && background != null && background.forActionbar()
                     ? withBackground(legacy) : color(legacy);
