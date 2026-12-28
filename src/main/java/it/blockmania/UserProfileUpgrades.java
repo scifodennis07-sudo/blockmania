@@ -257,7 +257,7 @@ public final class UserProfileUpgrades implements Listener {
             }
             String id = upgrades.get(index);
             String[] r = um.upgradeValues(target, id, li, general);
-            String name = c.getString(GUI + "icons." + id + ".name", id) + " &8| &alivello &f%level%&8/&f%max%";
+            String name = c.getString(GUI + "icons." + id + ".name", id);
             List<String> lore = List.of(
                     "&7%label%: &f%current%",
                     "&7livello: &f%level%&8/&f%max%",
