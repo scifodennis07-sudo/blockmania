@@ -93,9 +93,9 @@ public final class UserProfileUpgrades implements Listener {
             GuiMsg.send(plugin, staff, "&cPotenziamenti non disponibili.");
             return;
         }
-        int pages = um.pageCount();
+        int pages = um.guiPages();
         Holder h = new Holder(staff.getUniqueId(), target, Math.max(0, Math.min(page, pages - 1)), onBack);
-        Inventory inv = Bukkit.createInventory(h, SIZE, title(h.page, pages, UserProfilePowers.nameOf(target)));
+        Inventory inv = Bukkit.createInventory(h, SIZE, title(target, h.page, pages, UserProfilePowers.nameOf(target)));
         h.inventory = inv;
         fill(inv, h, target, li);
         staff.openInventory(inv);
@@ -142,16 +142,16 @@ public final class UserProfileUpgrades implements Listener {
     //  Disegno (copia del rendering dei potenziamenti, sul target)
     // ------------------------------------------------------------------
 
-    private Component title(int page, int pages, String targetName) {
+    private Component title(UUID targetId, int page, int pages, String targetName) {
         var c = plugin.getConfig();
         GuiTitle t = new GuiTitle(plugin);
-        // sfondo: lo STESSO dei potenziamenti originali + pulsante RESET blu (glifo U+E201, font minecraft:mines) al posto
-        // dell'info. x = cursore - 186 lo mette nello stesso pixel dell'immagine e lascia il cursore dov'era
-        // (numero pagina e nome nella barra restano dove stanno nei potenziamenti normali).
-        t.text(c.getString(UpgradeManager.GUI + "title.text", "&8potenziamenti"),
-                c.getString(UpgradeManager.GUI + "title.font", ""), UpgradeManager.GUI + "title");
-        int before = t.cursor();
-        t.at(before - 186, "&f" + IMG_STAFF, "minecraft:mines", 186);
+        // sfondo NUOVO (potenz.bg, stile ricompense) con tacche e livelli del target + pulsante RESET blu (glifo U+E201,
+        // font minecraft:mines) al posto dell'info, stesso pixel dell'immagine (x titolo -15, avanzamento 186)
+        UpgradeManager um = plugin.getUpgrades();
+        um.drawNewBase(t, targetId, page);
+        t.at(GnUi.IMG, "&f" + IMG_STAFF, "minecraft:mines", 186);
+        // numero pagina e nome nella barra: convenzione del titolo normale (cursore 7 px indietro)
+        t.atComponent(t.cursor(), Component.empty(), -7);
         drawTexts(t, page, pages, targetName);
         return t.build();
     }
@@ -184,46 +184,14 @@ public final class UserProfileUpgrades implements Listener {
                 "POTENZ " + targetName);
     }
 
-    /**
-     * Sfondo della GUI potenziamenti per le conferme (confirmOver lo scurisce): immagine base originale +
-     * pulsante reset blu, a immagine intera (x = -15, avanzamento reale 186), con numero pagina e nome nella barra in alto
-     * uguali alla GUI (li scurisce il popup insieme al resto: i popup non scrivono un loro titolo).
-     */
-    /**
-     * Glifo dell'immagine dei potenziamenti per lo sfondo dei popup: chiave dedicata upgrade-gui.title.image se c'e',
-     * altrimenti title.text senza {shift} e colori; se resta un testo (es. il default "&8potenziamenti") o niente,
-     * il glifo di potenziamenti.png (U+3C03).
-     */
-    private String imageGlyph() {
-        var cfg = plugin.getConfig();
-        String image = cfg.getString(UpgradeManager.GUI + "title.image", "");
-        if (image != null && !image.isBlank()) {
-            return image.trim();
-        }
-        String raw = cfg.getString(UpgradeManager.GUI + "title.text", "");
-        String glyphs = raw == null ? "" : raw.replaceAll("\\{shift:-?\\d+\\}", "").replaceAll("&.", "").trim();
-        boolean drawn = !glyphs.isEmpty();
-        for (char ch : glyphs.toCharArray()) {
-            if (ch < 0x2000) {
-                drawn = false;   // lettere normali: e' un testo, non l'immagine
-                break;
-            }
-        }
-        return drawn ? glyphs : "\u3c03";
-    }
-
     private void drawBackdrop(GuiTitle c, Holder h) {
-        var cfg = plugin.getConfig();
-        String glyphs = imageGlyph();
-        String font = cfg.getString(UpgradeManager.GUI + "title.font", "");
-        if (!glyphs.isEmpty()) {
-            c.at(-15, "&f" + glyphs, font, 186);
-        }
-        c.at(-15, "&f" + IMG_STAFF, "minecraft:mines", 186);
+        UpgradeManager umb = plugin.getUpgrades();
+        umb.drawNewBase(c, h.target, h.page);
+        c.at(GnUi.IMG, "&f" + IMG_STAFF, "minecraft:mines", 186);
         // i testi del titolo sono calibrati col cursore 7 px indietro (immagine dichiarata 179): lo si sposta e poi si rimette
         c.atComponent(c.cursor(), Component.empty(), -7);
         UpgradeManager um = plugin.getUpgrades();
-        drawTexts(c, h.page, um == null ? 1 : Math.max(1, um.pageCount()), UserProfilePowers.nameOf(h.target));
+        drawTexts(c, h.page, um == null ? 1 : Math.max(1, um.guiPages()), UserProfilePowers.nameOf(h.target));
         c.atComponent(c.cursor(), Component.empty(), 7);
         UserProfilePowers.invVariant(c, UserProfilePowers.INV_HIGH);   // potenziamenti
         // i popup comandi a pagina intera coprono la barra in alto: il nome si riscrive sopra (scurito)
@@ -249,9 +217,8 @@ public final class UserProfileUpgrades implements Listener {
         UpgradeManager um = plugin.getUpgrades();
         var c = plugin.getConfig();
         String GUI = UpgradeManager.GUI;
-        List<UpgradeManager.Position> positions = um.positions();
         List<String> upgrades = um.orderedUpgrades();
-        int pages = um.pageCount();
+        int pages = um.guiPages();
         h.page = Math.max(0, Math.min(h.page, pages - 1));
         String[] general = um.general(target, h.page, pages);
 
@@ -282,49 +249,22 @@ public final class UserProfileUpgrades implements Listener {
             put(inv, h, slot, um.invisible("&creset potenziamenti", resetLore, general, false), "reset");
         }
 
-        for (int i = 0; i < positions.size(); i++) {
-            UpgradeManager.Position pos = positions.get(i);
-            int index = h.page * positions.size() + i;
+        // celle da 4 slot come nella GUI dei potenziamenti (riga 1 + i%5, colonne 0-3 / 5-8); righe senza potenziamento: nessun slot
+        for (int i = 0; i < UpgradeManager.GUI_PER_PAGE; i++) {
+            int index = h.page * UpgradeManager.GUI_PER_PAGE + i;
             if (index >= upgrades.size()) {
-                String bp = GUI + "buttons.none";
-                put(inv, h, pos.button(), um.pane(bp, 3, c.getString(bp + ".name", "&8in arrivo"),
-                        c.getStringList(bp + ".lore"), general, false), null);
-                for (int extra : pos.extra()) {
-                    put(inv, h, extra, um.invisible(c.getString(bp + ".name", "&8in arrivo"),
-                            c.getStringList(bp + ".lore"), general, false), null);
-                }
                 continue;
             }
-
             String id = upgrades.get(index);
             String[] r = um.upgradeValues(target, id, li, general);
-            String action = "up:" + id;
-
-            String ip = GUI + "icons." + id;
-            List<String> iconLore = c.isList(ip + ".lore") ? c.getStringList(ip + ".lore")
-                    : c.getStringList(GUI + "icon-lore");
-            put(inv, h, pos.icon(), um.pane(ip, 10, c.getString(ip + ".name", id), iconLore, r, false), action);
-
-            // il tasto verde/rosso/grigio resta come nel gioco, ma qui serve a gestire il livello
-            UpgradeManager.State state = um.stateOf(target, id);
-            String key = switch (state) {
-                case AVAILABLE -> "available";
-                case LOCKED -> "locked";
-                case MAX -> "maxed";
-                default -> "none";
-            };
-            String bp = GUI + "buttons." + key;
-            int defaultCmd = state == UpgradeManager.State.AVAILABLE ? 1
-                    : (state == UpgradeManager.State.LOCKED || state == UpgradeManager.State.MAX) ? 2 : 3;
-            String name = "&alivello &f%level%&8/&f%max%";
+            String name = c.getString(GUI + "icons." + id + ".name", id) + " &8| &alivello &f%level%&8/&f%max%";
             List<String> lore = List.of(
                     "&7%label%: &f%current%",
                     "&7livello: &f%level%&8/&f%max%",
                     "",
                     "&eclicca per gestire");
-            put(inv, h, pos.button(), um.pane(bp, defaultCmd, name, lore, r, false), action);
-            for (int extra : pos.extra()) {
-                put(inv, h, extra, um.invisible(name, lore, r, false), action);
+            for (int slot : UpgradeManager.cellSlots(i)) {
+                put(inv, h, slot, um.invisible(name, lore, r, false), "up:" + id);
             }
         }
     }
@@ -359,7 +299,7 @@ public final class UserProfileUpgrades implements Listener {
         final UUID target = h.target;   // anche offline
         plugin.guiClick(staff);
         UpgradeManager um = plugin.getUpgrades();
-        int pages = um.pageCount();
+        int pages = um.guiPages();
         switch (action) {
             case "close" -> {
                 Runnable back = h.onBack;
