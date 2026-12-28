@@ -1,5 +1,7 @@
 package it.blockmania;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.NamespacedKey;
@@ -69,6 +71,7 @@ public final class LauncherFpv implements Listener {
     private final BlockMania plugin;
     private final NamespacedKey groupKey;
     private final NamespacedKey poseKey;
+    private final NamespacedKey skinKey;
     private final NamespacedKey zoomKey;
     private final NamespacedKey zoomSneakKey;
     private final NamespacedKey fireZoomKey;
@@ -85,6 +88,7 @@ public final class LauncherFpv implements Listener {
         String[] g = plugin.getConfig().getString("lanciapalle-fpv.cooldown-group", "blockmania:lanciapalle_fpv").split(":", 2);
         this.groupKey = new NamespacedKey(g[0], g.length > 1 ? g[1] : "lanciapalle_fpv");
         this.poseKey = new NamespacedKey(plugin, "fpv_pose");
+        this.skinKey = new NamespacedKey(plugin, "fpv_skin_reale");
         this.zoomKey = new NamespacedKey(plugin, "fpv_zoom");
         this.zoomSneakKey = new NamespacedKey(plugin, "fpv_zoom_sneak");
         this.fireZoomKey = new NamespacedKey(plugin, "fpv_zoom_fire");
@@ -178,6 +182,18 @@ public final class LauncherFpv implements Listener {
             meta.setCustomModelDataComponent(cmdc);
             changed = true;
         }
+        // mani con la skin REALE: flag 0 = "usa il braccio-skin" (il pack sceglie il composite), stringa "slim" = braccia 3px,
+        // e il componente profile con la skin del giocatore (letta ogni volta: se cambia skin cambia il profilo).
+        // Se qualcosa non va (profilo non costruibile) flag false = il pack usa le mani tinte di sempre.
+        ResolvableProfile rp = pose == POSE_MANI && realSkin(p) ? skin.realProfile(p) : null;
+        List<Boolean> flags = List.of(rp != null);
+        List<String> strs = rp != null && skin.isSlim(p) ? List.of("slim") : List.of();
+        if (!flags.equals(cmdc.getFlags()) || !strs.equals(cmdc.getStrings())) {
+            cmdc.setFlags(flags);
+            cmdc.setStrings(strs);
+            meta.setCustomModelDataComponent(cmdc);
+            changed = true;
+        }
         UseCooldownComponent uc = meta.getUseCooldown();
         if (!groupKey.equals(uc.getCooldownGroup())) {
             uc.setCooldownGroup(groupKey);
@@ -188,6 +204,22 @@ public final class LauncherFpv implements Listener {
         if (changed) {
             item.setItemMeta(meta);
         }
+        if (rp != null) {
+            if (!LauncherSkin.sameProfile(item.getData(DataComponentTypes.PROFILE), rp)) {
+                item.setData(DataComponentTypes.PROFILE, rp);
+            }
+        } else if (item.hasData(DataComponentTypes.PROFILE)) {
+            item.unsetData(DataComponentTypes.PROFILE);
+        }
+    }
+
+    /** Mani con la skin reale: config lanciapalle-mani.skin-reale (default true), salvo scelta personale (/bm lanciapalle skin on|off|auto). */
+    private boolean realSkin(Player p) {
+        Integer v = p.getPersistentDataContainer().get(skinKey, PersistentDataType.INTEGER);
+        if (v != null) {
+            return v == 1;
+        }
+        return plugin.getConfig().getBoolean("lanciapalle-mani.skin-reale", true);
     }
 
     /** Posa spenta: se il lanciapalle ha ancora un cmd del nuovo modello, torna all'originale (1 / 2 in mira). */
@@ -202,6 +234,9 @@ public final class LauncherFpv implements Listener {
             return;
         }
         plugin.applyModel(item, li, isAiming(p) && slot == p.getInventory().getHeldItemSlot());
+        if (item.hasData(DataComponentTypes.PROFILE)) {
+            item.unsetData(DataComponentTypes.PROFILE);
+        }
         ItemMeta again = item.getItemMeta();
         if (again != null && again.hasUseCooldown()) {
             again.setUseCooldown(null);
@@ -542,8 +577,12 @@ public final class LauncherFpv implements Listener {
             colori(sender, args);
             return;
         }
+        if (args.length > 0 && (args[0].equalsIgnoreCase("skin") || args[0].equalsIgnoreCase("skintest"))) {
+            skinCommand(sender, args);
+            return;
+        }
         if (args.length == 0 || !args[0].equalsIgnoreCase("pose")) {
-            sender.sendMessage(plugin.text("&7uso: &f/bm lanciapalle pose <1-" + N_POSES + "|off|default> &7oppure &f/bm lanciapalle colori <manica hex> <mano hex>|auto"));
+            sender.sendMessage(plugin.text("&7uso: &f/bm lanciapalle pose <1-" + N_POSES + "|off|default> &7oppure &f/bm lanciapalle colori <manica hex> <mano hex>|auto &7oppure &f/bm lanciapalle skin <on|off|auto>"));
             return;
         }
         if (!(sender instanceof Player p)) {
@@ -595,6 +634,48 @@ public final class LauncherFpv implements Listener {
             sender.sendMessage(plugin.text("&7prendi il lanciapalle in mano per vederla"));
         }
         sender.sendMessage(plugin.text("&7posa &e" + pose + " &7(" + POSE_NAMES[pose - 1] + "). &8Spara, shift, Q per provare tutto."));
+    }
+
+    /**
+     * /bm lanciapalle skin <on|off|auto>: mani con la skin reale solo per te (auto = come da config lanciapalle-mani.skin-reale).
+     * /bm lanciapalle skintest <n> [slim] | off: prova con una skin predefinita (uuid 0:n, senza rete) al posto della tua.
+     */
+    private void skinCommand(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player p)) {
+            sender.sendMessage("solo i giocatori");
+            return;
+        }
+        String sub = args[0].toLowerCase(java.util.Locale.ROOT);
+        String a = args.length > 1 ? args[1].toLowerCase(java.util.Locale.ROOT) : "";
+        if (sub.equals("skintest")) {
+            if (a.isEmpty() || a.equals("off")) {
+                skin.setTestProfile(p, null, false);
+            } else {
+                int n;
+                try {
+                    n = Integer.parseInt(a);
+                } catch (NumberFormatException ex) {
+                    sender.sendMessage(plugin.text("&cuso: &f/bm lanciapalle skintest <numero>|off [slim]"));
+                    return;
+                }
+                boolean slim = args.length > 2 && args[2].equalsIgnoreCase("slim");
+                skin.setTestProfile(p, Bukkit.createProfile(new UUID(0L, n), "skintest" + n), slim);
+            }
+        } else if (a.equals("on")) {
+            p.getPersistentDataContainer().set(skinKey, PersistentDataType.INTEGER, 1);
+        } else if (a.equals("off")) {
+            p.getPersistentDataContainer().set(skinKey, PersistentDataType.INTEGER, 0);
+        } else if (a.equals("auto")) {
+            p.getPersistentDataContainer().remove(skinKey);
+        } else if (!a.isEmpty()) {
+            sender.sendMessage(plugin.text("&cuso: &f/bm lanciapalle skin <on|off|auto>"));
+            return;
+        }
+        resync(p);
+        boolean real = realSkin(p);
+        sender.sendMessage(plugin.text("&7mani con la skin reale: &f" + (real ? "si" : "no (mani tinte)")
+                + (skin.hasTestProfile(p) ? " &8| &7skin di prova attiva" : "")
+                + " &8| &7slim: &f" + skin.isSlim(p)));
     }
 
     /** /bm lanciapalle colori [<manica hex> <mano hex> | auto]: colori di prova delle braccia (poi torna a auto = skin). */

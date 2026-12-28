@@ -1,5 +1,8 @@
 package it.blockmania;
 
+import com.destroystokyo.paper.profile.PlayerProfile;
+import com.destroystokyo.paper.profile.ProfileProperty;
+import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.entity.Player;
@@ -44,6 +47,9 @@ public final class LauncherSkin {
     private final Map<UUID, int[]> override = new ConcurrentHashMap<>();
     private final Map<UUID, Long> failed = new ConcurrentHashMap<>();
     private final Set<UUID> loading = ConcurrentHashMap.newKeySet();
+    /** Profilo di prova (comando /bm lanciapalle skintest): {profilo, slim}. */
+    private final Map<UUID, Object[]> testProfile = new ConcurrentHashMap<>();
+    private boolean realWarned;
     private HttpClient http;
 
     public LauncherSkin(BlockMania plugin) {
@@ -92,6 +98,7 @@ public final class LauncherSkin {
         override.remove(id);
         failed.remove(id);
         loading.remove(id);
+        testProfile.remove(id);
     }
 
     private static Color compensate(int rgb, int gray) {
@@ -100,6 +107,83 @@ public final class LauncherSkin {
         int g = Math.min(255, (int) Math.round(((rgb >> 8) & 255) * k));
         int b = Math.min(255, (int) Math.round((rgb & 255) * k));
         return Color.fromRGB(r, g, b);
+    }
+
+    // ---------------------------------------------------------------- skin REALE (special model player_head + shader nel pack)
+
+    /** Profilo di prova per il giocatore (null = usa la sua skin vera). */
+    public void setTestProfile(Player p, PlayerProfile profile, boolean slim) {
+        if (profile == null) {
+            testProfile.remove(p.getUniqueId());
+        } else {
+            testProfile.put(p.getUniqueId(), new Object[]{profile, slim});
+        }
+    }
+
+    public boolean hasTestProfile(Player p) {
+        return testProfile.containsKey(p.getUniqueId());
+    }
+
+    /**
+     * Profilo (uuid, nome e proprieta' "textures" con la skin firmata da Mojang) da mettere nel componente profile del
+     * lanciapalle: il client disegna le braccia con QUELLA skin (shader del pack). Ogni volta rilegge il profilo del
+     * giocatore, quindi se cambia skin (SkinsRestorer ecc.) il valore cambia da solo. null = non riuscito: il chiamante
+     * usa le mani tinte (vecchio sistema).
+     */
+    public ResolvableProfile realProfile(Player p) {
+        try {
+            Object[] t = testProfile.get(p.getUniqueId());
+            PlayerProfile pp = t != null ? (PlayerProfile) t[0] : p.getPlayerProfile();
+            UUID uuid = pp.getId() != null ? pp.getId() : p.getUniqueId();
+            String name = pp.getName() != null ? pp.getName() : p.getName();
+            ResolvableProfile.Builder b = ResolvableProfile.resolvableProfile().uuid(uuid).name(name);
+            for (ProfileProperty pr : pp.getProperties()) {
+                if ("textures".equals(pr.getName())) {
+                    b.addProperty(pr);
+                }
+            }
+            return b.build();
+        } catch (Throwable ex) {
+            if (!realWarned) {
+                realWarned = true;
+                plugin.getLogger().warning("lanciapalle: skin reale non disponibile (" + ex + "), uso le mani tinte");
+            }
+            return null;
+        }
+    }
+
+    /** true = braccia slim (3px, Alex). Dal modello della skin; senza skin personalizzata vale la vecchia regola dell'uuid. */
+    public boolean isSlim(Player p) {
+        Object[] t = testProfile.get(p.getUniqueId());
+        if (t != null) {
+            return (Boolean) t[1];
+        }
+        try {
+            PlayerTextures tex = p.getPlayerProfile().getTextures();
+            if (tex.getSkin() != null) {
+                return tex.getSkinModel() == PlayerTextures.SkinModel.SLIM;
+            }
+        } catch (Throwable ignored) {
+            // senza texture: regola dell'uuid
+        }
+        return (p.getUniqueId().hashCode() & 1) == 1;
+    }
+
+    /** Stessa skin? (uuid + valore textures). */
+    static boolean sameProfile(ResolvableProfile a, ResolvableProfile b) {
+        if (a == null || b == null) {
+            return a == b;
+        }
+        return java.util.Objects.equals(a.uuid(), b.uuid()) && java.util.Objects.equals(textures(a), textures(b));
+    }
+
+    private static String textures(ResolvableProfile r) {
+        for (ProfileProperty pr : r.properties()) {
+            if ("textures".equals(pr.getName())) {
+                return pr.getValue();
+            }
+        }
+        return null;
     }
 
     // ---------------------------------------------------------------- caricamento asincrono

@@ -6,7 +6,7 @@
 
     <groupId>it.blockmania</groupId>
     <artifactId>BlockMania</artifactId>
-    <version>1.99.9</version>
+    <version>1.99.10</version>
     <packaging>jar</packaging>
 
     <properties>
