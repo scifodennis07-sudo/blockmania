@@ -137,10 +137,17 @@ public final class LauncherSkin {
             UUID uuid = pp.getId() != null ? pp.getId() : p.getUniqueId();
             String name = pp.getName() != null ? pp.getName() : p.getName();
             ResolvableProfile.Builder b = ResolvableProfile.resolvableProfile().uuid(uuid).name(name);
+            boolean hasTex = false;
             for (ProfileProperty pr : pp.getProperties()) {
                 if ("textures".equals(pr.getName())) {
                     b.addProperty(pr);
+                    hasTex = true;
                 }
+            }
+            if (!hasTex) {
+                // senza skin personalizzata: textures vuote (il client usa la skin predefinita dell'uuid, come per il giocatore)
+                // e il profilo e' completo, cosi' il client non fa nessuna richiesta di rete per risolverlo
+                b.addProperty(new ProfileProperty("textures", "eyJ0ZXh0dXJlcyI6e319"));
             }
             return b.build();
         } catch (Throwable ex) {
