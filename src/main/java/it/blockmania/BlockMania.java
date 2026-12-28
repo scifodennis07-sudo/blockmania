@@ -1494,6 +1494,31 @@ public final class BlockMania extends JavaPlugin {
         deliver(to, key, false, replacements);
     }
 
+    /**
+     * Come send(), ma se "messages.<key>" non e' nel config del server vale il testo di default del codice
+     * (errore, actionbar -> toast d'errore nella GUI). Il config del server, se ha la chiave, vince sempre.
+     */
+    public void sendDefault(CommandSender to, String key, String defaultText, String... replacements) {
+        ensureMessage(key, defaultText);
+        send(to, key, replacements);
+    }
+
+    /** Registra il default di una chiave "messages.<key>" (type error, actionbar) senza toccare quello che c'e' nel config. */
+    public void ensureMessage(String key, String defaultText) {
+        var c = getConfig();
+        c.addDefault("messages." + key + ".type", "error");
+        c.addDefault("messages." + key + ".channel", "actionbar");
+        c.addDefault("messages." + key + ".text", defaultText);
+    }
+
+    /** Il testo grezzo di una chiave messages (config del server oppure default), per i tooltip. */
+    public String messageText(String key, String defaultText) {
+        ensureMessage(key, defaultText);
+        var c = getConfig();
+        String t = c.isString("messages." + key) ? c.getString("messages." + key) : c.getString("messages." + key + ".text");
+        return t == null || t.isEmpty() ? defaultText : t;
+    }
+
     private void deliver(CommandSender to, String key, boolean forceChat, String... replacements) {
         ConfigurationSection m = getConfig().getConfigurationSection("messages." + key);
         String type = "error";
