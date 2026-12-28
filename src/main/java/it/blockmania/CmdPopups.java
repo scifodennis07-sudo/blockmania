@@ -593,6 +593,7 @@ public final class CmdPopups implements Listener {
         Consumer<String> onPick;      // dopo CONFERMA: il chiamante chiede il numero (askNumber) o la conferma (confirm): li mostrano i popup qui sotto
         Runnable onBack;              // X / INDIETRO
         Runnable history;             // la "i" (null = solo informazione)
+        boolean typed;                // numero scritto a mano (tastierino) invece del popup con +1/+10/-1/-10
     }
 
     /** Sessione del popup comandi: ricorda la selezione e come tornare al popup da numero / conferma. */
@@ -730,7 +731,13 @@ public final class CmdPopups implements Listener {
         }
         long start = s.sel.equals("set") && cur >= 0 ? cur : 1;
         long v = Math.max(min, Math.min(max, start));
-        if (NUMBERED.contains(s.sel) && s.spec.cmds.containsAll(NUMBERED)) {
+        if (NUMBERED.contains(s.sel) && s.spec.typed) {
+            final Session ss = s;
+            drawWrite(p, s.spec.bg, min, max, "", onOk, () -> {
+                ss.sel = null;
+                drawCommands(p, ss);
+            });
+        } else if (NUMBERED.contains(s.sel) && s.spec.cmds.containsAll(NUMBERED)) {
             drawExt(p, s, barText, min, max, v, onOk);
         } else {
             drawNumber(p, s, barText, min, max, v, onOk);

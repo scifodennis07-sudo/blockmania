@@ -372,7 +372,7 @@ public final class UserProfileRewards implements Listener {
         ui.openPowerCommands(staff, typeLabel(type), "ORA " + rewards().reached(t, type) + "/" + rewards().staffMaxLevel(type),
                 List.of("give", "remove", "set", "full", "infinite", "reset"),
                 cmd -> later(() -> runLevel(staff, s, type, cmd)),
-                () -> later(() -> show(staff, s)), rewardsBg(t, s));
+                () -> later(() -> show(staff, s)), rewardsBg(t, s), true);
     }
 
     private void runLevel(Player staff, Session s, String type, String cmd) {
