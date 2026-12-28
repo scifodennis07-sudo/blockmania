@@ -696,7 +696,7 @@ public final class Rewards implements Listener {
         String closeName = backClose ? c.getString(GUI + "back.name", "&cindietro")
                 : c.getString(GUI + "close.name", "&cchiudi");
         boolean sub = holder.kind.equals("levels") || holder.kind.equals("daily");
-        for (int slot : slots(sub ? "close-sub" : "close", sub ? new int[]{10, 11} : new int[]{0, 1})) {
+        for (int slot : slots(sub ? "close-pop" : "close", sub ? new int[]{1} : new int[]{0, 1})) {
             put(inv, holder, slot, pane(invisibleCmd(), closeName, List.of(), r, false), backClose ? "back" : "close");
         }
     }
@@ -854,11 +854,11 @@ public final class Rewards implements Listener {
         BitSet bits = claims(player, type);
         int reach = reached(player, type);
 
-        for (int slot : slots("info-sub", 15, 16)) {
+        for (int slot : slots("info-pop", 7)) {
             put(inv, holder, slot, pane(invisibleCmd(), c.getString(GUI + "types." + type + ".name", type),
                     loreOf(GUI + (type.equals("pass") ? "pass.info-lore" : "level-info-lore"), List.of()), general, false), null);
         }
-        for (int slot : slots("level-bar", 12, 13, 14)) {
+        for (int slot : slots("bar-pop", 3, 4, 5)) {
             put(inv, holder, slot, pane(invisibleCmd(), c.getString(GUI + "types." + type + ".name", type),
                     loreOf(GUI + "types." + type + ".lore", List.of()), general, false), null);
         }
@@ -915,11 +915,11 @@ public final class Rewards implements Listener {
         var c = plugin.getConfig();
         String[] r = repl(player, "daily");
         fillBase(inv, holder, r, true);
-        for (int slot : slots("info-sub", 15, 16)) {
+        for (int slot : slots("info-pop", 7)) {
             put(inv, holder, slot, pane(invisibleCmd(), c.getString(GUI + "info.name", "&6informazioni"),
                     loreOf(GUI + "daily.info-lore", List.of()), r, false), null);
         }
-        for (int slot : slots("level-bar", 12, 13, 14)) {
+        for (int slot : slots("bar-pop", 3, 4, 5)) {
             put(inv, holder, slot, pane(invisibleCmd(), dailyName(player),
                     loreOf(GUI + "daily.states." + dailyKey(player) + ".lore", List.of()), r, false), null);
         }
@@ -1240,7 +1240,7 @@ public final class Rewards implements Listener {
 
     /** Intestazione comune: pulsante RESET blu (vista staff) al posto della i, titolo nel riquadro di descrizione, "n/N" sotto. */
     private void popupHeader(GuiTitle t, String title) {
-        GnUi.tinyC2(plugin, t, title, 189, 47, 66, "&f", true);
+        GnUi.tinyC2(plugin, t, title, 189, 36, 66, "&f", true);   // testata nella riga slot alta: anello y32..47, lettere y37..41
     }
 
     private Component titleLevels(UUID player, String type, int page, int mainPage) {
@@ -1559,7 +1559,7 @@ public final class Rewards implements Listener {
                     : holder.kind.equals("daily")
                     ? List.of("&7azzera: &fgiorni e ritiro di oggi", "", "&eclicca per azzerare (poi conferma)")
                     : List.of("&7azzera: &ftutte le ricompense", "", "&eclicca per azzerare (poi conferma)");
-            List<Integer> resetSlots = holder.kind.equals("levels") || holder.kind.equals("daily") ? slots("info-sub", 15, 16) : slots("info", 7, 8);
+            List<Integer> resetSlots = holder.kind.equals("levels") || holder.kind.equals("daily") ? slots("info-pop", 7) : slots("info", 7, 8);
             for (int slot : resetSlots) {
                 put(inv, holder, slot, pane(invisibleCmd(), resetName, resetLore, r, false), "reset");
             }
