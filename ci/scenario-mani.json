@@ -1,0 +1,89 @@
+{
+ "_doc": "Passi del test. cmd = comando in chat (con /), key = tasto xdotool/mineflayer (Escape...), wait = secondi di attesa dopo il passo, gui = true se ci si aspetta una finestra aperta (solo mineflayer), expect = regex che deve comparire in chat o nel titolo GUI (solo mineflayer). Ogni passo salva uno screenshot (client grafico).",
+ "player": "Tester",
+ "steps": [
+  {
+   "name": "spawn",
+   "wait": 3
+  },
+  {
+   "name": "dai_lanciapalle",
+   "cmd": "/adminmania items get lanciapalle",
+   "wait": 2
+  },
+  {
+   "name": "mano_lanciapalle",
+   "key": "1",
+   "wait": 2
+  },
+  {
+   "name": "munizioni",
+   "cmd": "/adminmania profile ball get all 20",
+   "wait": 2
+  },
+  {
+   "name": "mani_base",
+   "wait": 1.5
+  },
+  {
+   "name": "mani_azioni",
+   "wait": 0,
+   "actions": [
+    {
+     "do": "keydown",
+     "key": "shift"
+    },
+    {
+     "do": "sleep",
+     "s": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "mani_mira"
+    },
+    {
+     "do": "click",
+     "n": 1,
+     "gap": 0.0
+    },
+    {
+     "do": "shot",
+     "name": "mani_mira_sparo"
+    },
+    {
+     "do": "sleep",
+     "s": 1
+    },
+    {
+     "do": "keyup",
+     "key": "shift"
+    },
+    {
+     "do": "sleep",
+     "s": 1
+    },
+    {
+     "do": "shot",
+     "name": "mani_base2"
+    },
+    {
+     "do": "click",
+     "n": 1,
+     "gap": 0.0
+    },
+    {
+     "do": "shot",
+     "name": "mani_base_sparo"
+    },
+    {
+     "do": "sleep",
+     "s": 1.2
+    }
+   ]
+  },
+  {
+   "name": "mani_fine",
+   "wait": 1
+  }
+ ]
+}
