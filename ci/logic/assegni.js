@@ -28,14 +28,14 @@ async function num(c, who) {   // "<player> ha <n> <stat>"
 }
 // tipo, label in chat, min, max, comando lettura, comando azzera
 const TIPI = [
-  ['standardball', 'standardball', 5, 20, `/bm ball see standardball ${name}`, `/bm ball remove standardball 1000 ${name}`],
-  ['doubleball', 'doubleball', 5, 20, `/bm ball see doubleball ${name}`, `/bm ball remove doubleball 1000 ${name}`],
-  ['ghostball', 'ghostball', 5, 20, `/bm ball see ghostball ${name}`, `/bm ball remove ghostball 1000 ${name}`],
-  ['explosionball', 'explosionball', 5, 20, `/bm ball see explosionball ${name}`, `/bm ball remove explosionball 1000 ${name}`],
-  ['coin', 'coin', 20, 80, `/bm coin see ${name}`, null],
-  ['blockcoin', 'blockcoin', 10, 50, `/bm blockcoin see ${name}`, null],
-  ['blockshell', 'blockshell', 1, 5, `/bm blockshell see ${name}`, `/bm blockshell remove 100 ${name}`],
-  ['power', 'colpi potenziati', 1, 3, null, `/bm power reset ${name}`],
+  ['standardball', 'standardball', 5, 20, `/adminmania profile ball see standardball ${name}`, `/adminmania profile ball remove standardball 1000 ${name}`],
+  ['doubleball', 'doubleball', 5, 20, `/adminmania profile ball see doubleball ${name}`, `/adminmania profile ball remove doubleball 1000 ${name}`],
+  ['ghostball', 'ghostball', 5, 20, `/adminmania profile ball see ghostball ${name}`, `/adminmania profile ball remove ghostball 1000 ${name}`],
+  ['explosionball', 'explosionball', 5, 20, `/adminmania profile ball see explosionball ${name}`, `/adminmania profile ball remove explosionball 1000 ${name}`],
+  ['coin', 'coin', 20, 80, `/adminmania economy coin see ${name}`, null],
+  ['blockcoin', 'blockcoin', 10, 50, `/adminmania economy blockcoin see ${name}`, null],
+  ['blockshell', 'blockshell', 1, 5, `/adminmania economy blockshell see ${name}`, `/adminmania economy blockshell remove 100 ${name}`],
+  ['power', 'colpi potenziati', 1, 3, null, `/adminmania profile power reset ${name}`],
 ]
 async function run() {
   await new Promise((res, rej) => { bot.once('spawn', res); setTimeout(() => rej(new Error('nessuno spawn')), 60000) })
