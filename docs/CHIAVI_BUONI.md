@@ -32,7 +32,7 @@ Staff: `/adminmania items cheque <tipo> [n] [nick] [valore]` (n anche > 64: stac
 ## DAI (popup profilo e `items dai`)
 **DAI aggiunge sempre**: consegna n pezzi (long, scritto col tastierino) senza guardare il conto (il vecchio DAI ritirava dal conto e rispondeva "non ha X" se era a 0: era la causa del bug).
 Inventario -> deposito (`VaultManager.deposit`); dove non c'e' posto (o oltre `assegni.max-consegna`, 4096) il resto va nel conto del player (`/assegni ritira`). Il controllo di saldo resta solo per togliere (`items conto ... -n`, `/assegni ritira`).
-Il popup assegni disegna 7 celle (blockshell, l'8o tipo, per ora solo da comando).
+Il popup assegni NON ha piu' azioni su -10 -1 +1 +10 (la quantita' si scrive nel campo numero, qualsiasi numero long). La grafica delle 4 celle e' ancora nel PNG: va tolta da chi sistema i popup (fix-pulsanti-comandi). Le celle tipo sono quelle presenti nel layout (oggi 7): quando compare item7 la blockshell appare da sola; fino ad allora solo da comando.
 
 ## Pack
 Texture `block/new_item/chiave_*.png`, `buono_coin.png`, `buono_vip.png` (chiavi = sprite del vecchio popup chiavi); popup `popup_comandi_{chiavi,assegni,buoni}_1x.png` generati da `tools/popup_griglia.py`

@@ -29,8 +29,8 @@ public final class ChiaviPopups {
         Runnable back;
     }
 
-    /** Celle tipo disegnate dal popup assegni (item0..item6). */
-    private static final int MAX_CELLS = 7;
+    /** Massimo di celle tipo cercate nel layout (item0..item7). */
+    private static final int MAX_CELLS = 8;
     /** Tetto della quantita' scritta (18 cifre stanno in un long). */
     private static final long MAX_QTY = 999_999_999_999_999_999L;
 
@@ -60,8 +60,12 @@ public final class ChiaviPopups {
         CmdPopups cp = plugin.getCmdPopups();
         String pop = st.cat;
         List<String> types = cb.types(pop);
-        if (types.size() > MAX_CELLS) {
-            types = types.subList(0, MAX_CELLS);   // il popup disegna 7 celle (grafica non toccata): gli altri tipi restano dallo staff (/adminmania items)
+        int cells = 0;   // celle tipo davvero disegnate dal layout (oggi 7: item0..6; quando la grafica aggiunge item7 compare la blockshell da sola)
+        while (cells < MAX_CELLS && GnCmdLayout.slots(pop, "item" + cells).length > 0) {
+            cells++;
+        }
+        if (types.size() > cells) {
+            types = types.subList(0, cells);   // gli altri tipi restano dallo staff (/adminmania items dai)
         }
         if (types.isEmpty()) {
             GuiMsg.sendTiny(plugin, viewer, "&cnessun tipo configurato per " + pop);
@@ -119,10 +123,6 @@ public final class ChiaviPopups {
             }
         }
         long max = MAX_QTY;
-        cp.bind(h, pop, "m10", "&c-10", null, () -> redraw(viewer, st, Math.max(1, qty - 10)));
-        cp.bind(h, pop, "m1", "&c-1", null, () -> redraw(viewer, st, Math.max(1, qty - 1)));
-        cp.bind(h, pop, "p1", "&a+1", null, () -> redraw(viewer, st, Math.min(max, qty + 1)));
-        cp.bind(h, pop, "p10", "&a+10", null, () -> redraw(viewer, st, Math.min(max, qty + 10)));
         cp.bind(h, pop, "num", "&f" + qty, List.of("&7da 1 in su", "", "&eclicca per scrivere il numero"),
                 () -> cp.drawWrite(viewer, st.bg, 1, max, String.valueOf(qty), v -> redraw(viewer, st, v), () -> draw(viewer, st)));
         cp.bind(h, pop, "ok", "&adai", "&eclicca per dare &f" + qty, () -> give(viewer, st, type));
