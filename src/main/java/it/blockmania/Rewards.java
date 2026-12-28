@@ -49,7 +49,7 @@ public final class Rewards implements Listener {
     static final String[] TYPES = {"broken", "hits", "bc_earned", "bc_spent", "coin_earned", "coin_spent",
             "platinum", "play", "daily", "pass"};
     private static final String[] CHEQUES = {"standardball", "doubleball", "ghostball", "explosionball",
-            "coin", "blockcoin", "power"};
+            "coin", "blockcoin", "power", "blockshell"};
     /** Lettere disegnate dal pack (ascii.png): carattere ASCII c -> base + c. */
     private static final char TEXT_BASE = '';
     private static final char TEXT_SHADOW_BASE = '';
@@ -2039,37 +2039,76 @@ public final class Rewards implements Listener {
         if (rolling.contains(player.getUniqueId())) {
             return;
         }
+        int fixed = item.getItemMeta().getPersistentDataContainer().getOrDefault(chequeValueKey, PersistentDataType.INTEGER, 0);
+        int value = fixed > 0 ? fixed : rollValue(kind);
+        int room = room(player, kind);
+        if (room <= 0) {
+            plugin.send(player, "cheque-full", "%what%", label(kind));
+            return;   // niente da ricevere (palle / shell / attacchi gia' al massimo): l'assegno non si consuma
+        }
+        consume(player, item);
+        int got = grant(player, kind, Math.min(value, room));
+        roll(player, kind, got);
+    }
+
+    /** Numero a sorte in [min, max] del tipo (config cheques.&lt;tipo&gt;.min / max; default sensati, DA CONFERMARE). */
+    public int rollValue(String kind) {
         var c = plugin.getConfig();
+        int min = Math.max(1, c.getInt("cheques." + kind + ".min", defaultMin(kind)));
+        int max = Math.max(min, c.getInt("cheques." + kind + ".max", defaultMax(kind)));
+        return min + random.nextInt(max - min + 1);
+    }
+
+    private static int defaultMin(String kind) {
+        return switch (kind) {
+            case "coin" -> 20;
+            case "blockcoin" -> 10;
+            case "power", "blockshell" -> 1;
+            default -> 5;
+        };
+    }
+
+    private static int defaultMax(String kind) {
+        return switch (kind) {
+            case "coin" -> 80;
+            case "blockcoin" -> 50;
+            case "power" -> 3;
+            case "blockshell" -> 5;
+            default -> 20;
+        };
+    }
+
+    private String label(String kind) {
+        return plugin.getConfig().getString("cheques." + kind + ".label", kind);
+    }
+
+    /** Quanto puo' ancora ricevere (coin / blockcoin: tanto; palle, shell: fino al massimo; attacchi: tanto). */
+    private int room(Player player, String kind) {
+        AmmoManager a = plugin.getAmmo();
+        return switch (kind) {
+            case "coin", "blockcoin" -> Integer.MAX_VALUE;
+            case "power" -> plugin.getPower() == null ? 0 : Integer.MAX_VALUE;
+            case "blockshell" -> Math.max(0, a.getShellMax(player) - a.getShell(player));
+            default -> a.exists(kind) ? Math.max(0, a.getAmmoMax(player, kind) - a.getAmmo(player, kind)) : 0;
+        };
+    }
+
+    /** Da' davvero la risorsa (value gia' limitato da room). Torna quanto ha dato. */
+    int grant(Player player, String kind, int value) {
         AmmoManager a = plugin.getAmmo();
         switch (kind) {
-            case "coin", "blockcoin" -> {
-                int min = Math.max(1, c.getInt("cheques." + kind + ".min", 100));
-                int max = Math.max(min, c.getInt("cheques." + kind + ".max", 500));
-                int fixed = item.getItemMeta().getPersistentDataContainer().getOrDefault(chequeValueKey, PersistentDataType.INTEGER, 0);
-                int value = fixed > 0 ? fixed : min + random.nextInt(max - min + 1);
-                consume(player, item);
-                reward(player.getUniqueId(), kind, value); // il premio arriva subito: l'effetto e' solo scena
-                roll(player, kind, value);
-            }
+            case "coin" -> a.setCoin(player, a.getCoin(player) + value);
+            case "blockcoin" -> a.setBlockCoin(player, a.getBlockCoin(player) + value);
             case "power" -> {
-                if (plugin.getPower() == null) {
-                    return;
+                for (int i = 0; i < value; i++) {
+                    plugin.getPower().giveCharge(player);
                 }
-                consume(player, item);
-                plugin.getPower().giveCharge(player);
-                plugin.send(player, "cheque-power", "%uses%", String.valueOf(plugin.getPower().uses(player)));
             }
-            default -> {
-                if (!a.exists(kind)) {
-                    return;
-                }
-                consume(player, item);
-                a.setAmmo(player, kind, a.getAmmoMax(player, kind));
-                a.refreshMain(player);
-                plugin.send(player, "cheque-ammo", "%ball%", kind);
-                plugin.playConfiguredSound(player.getLocation(), "cheques.sounds.use");
-            }
+            case "blockshell" -> a.addShell(player, 1, value);
+            default -> a.setAmmo(player, kind, a.getAmmo(player, kind) + value);
         }
+        a.refreshMain(player);
+        return value;
     }
 
     private void consume(Player player, ItemStack item) {
@@ -2080,14 +2119,19 @@ public final class Rewards implements Listener {
         }
     }
 
-    /** Effetto "slot machine": le cifre sono illeggibili (&k) e si fermano una alla volta, poi arriva il premio. */
+    /**
+     * SLOT MACHINE DEI NUMERI in chat (barra azione, aggiornata ogni 2 tick): le cifre girano (&k) e si fermano una alla volta da sinistra,
+     * durata totale cheques.animation-ticks (default 40 = 2 s), tick ad ogni aggiornamento, suono finale e riga nella chat col valore.
+     * Il premio e' gia' stato dato: l'animazione e' solo scena (anche se il player esce).
+     */
     private void roll(Player player, String kind, int value) {
         UUID id = player.getUniqueId();
         rolling.add(id);
         String digits = String.valueOf(value);
-        String label = plugin.getConfig().getString("cheques." + kind + ".label", kind);
+        String label = label(kind);
         String color = plugin.getConfig().getString("cheques.title-color", "&e");
-        int every = Math.max(2, plugin.getConfig().getInt("cheques.reveal-ticks", 8));
+        int total = Math.max(8, plugin.getConfig().getInt("cheques.animation-ticks", 40));
+        int every = Math.max(1, (total / 2) / (digits.length() + 1));   // in giri da 2 tick
         new BukkitRunnable() {
             int tick = 0;
 
@@ -2101,43 +2145,32 @@ public final class Rewards implements Listener {
                 }
                 int revealed = tick / every;
                 boolean done = revealed >= digits.length();
-                StringBuilder sb = new StringBuilder(color).append("+");
-                for (int i = 0; i < digits.length(); i++) {
-                    if (i < revealed) {
-                        sb.append(color).append("&l").append(digits.charAt(i));
-                    } else {
-                        sb.append(color).append("&k").append(random.nextInt(10));
-                    }
-                }
-                Component main = LegacyComponentSerializer.legacyAmpersand().deserialize(sb.toString());
-                Component sub = LegacyComponentSerializer.legacyAmpersand().deserialize("&7" + label);
-                p.showTitle(Title.title(main, sub, Title.Times.times(Duration.ZERO,
-                        Duration.ofMillis(done ? 1500 : 400), Duration.ofMillis(done ? 500 : 100))));
+                p.sendActionBar(LegacyComponentSerializer.legacyAmpersand().deserialize(
+                        frame(digits, revealed, color, label, random)));
                 if (done) {
+                    p.sendMessage(LegacyComponentSerializer.legacyAmpersand().deserialize(
+                            "&7assegno " + label + ": " + color + "&l+" + digits));
                     plugin.playConfiguredSound(p.getLocation(), "cheques.sounds.win");
                     rolling.remove(id);
                     cancel();
                     return;
                 }
-                if (tick % 2 == 0) {
-                    plugin.playConfiguredSound(p.getLocation(), "cheques.sounds.tick");
-                }
+                plugin.playConfiguredSound(p.getLocation(), "cheques.sounds.tick");
                 tick++;
             }
-        }.runTaskTimer(plugin, 0L, 1L);
+        }.runTaskTimer(plugin, 0L, 2L);
     }
 
-    private void reward(UUID id, String kind, int value) {
-        Player p = Bukkit.getPlayer(id);
-        AmmoManager a = plugin.getAmmo();
-        if (p == null) {
-            return;
+    /** Un fotogramma della slot machine: le prime "revealed" cifre sono ferme (grassetto), le altre girano a caso. Testabile senza server. */
+    static String frame(String digits, int revealed, String color, String label, Random rnd) {
+        StringBuilder sb = new StringBuilder(color).append("&l+");
+        for (int i = 0; i < digits.length(); i++) {
+            if (i < revealed) {
+                sb.append(color).append("&l").append(digits.charAt(i));
+            } else {
+                sb.append("&r").append(color).append("&k").append(rnd.nextInt(10));
+            }
         }
-        if (kind.equals("coin")) {
-            a.setCoin(p, a.getCoin(p) + value);
-        } else {
-            a.setBlockCoin(p, a.getBlockCoin(p) + value);
-        }
-        a.refreshMain(p);
+        return sb.append(" &7").append(label).toString();
     }
 }

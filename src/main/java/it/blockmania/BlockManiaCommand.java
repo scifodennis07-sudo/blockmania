@@ -97,7 +97,7 @@ public final class BlockManiaCommand implements TabExecutor {
     }
 
     private static final java.util.Set<String> STAFF_SUBS = java.util.Set.of("reload", "get", "getblock", "cheque",
-            "assegno", "conto", "block", "ball", "blockcoin", "blockshell", "coin", "mine", "upgrade", "resetall", "shop", "items",
+            "assegno", "conto", "dai", "block", "ball", "blockcoin", "blockshell", "coin", "mine", "upgrade", "resetall", "shop", "items",
             "bgtest", "limits", "power", "stamina", "mines", "guidebug");
 
     /** Parti di /bm che sono dello staff anche se il comando e' di tutti (ricompense exp..., tutorial setpoint...). */
@@ -158,6 +158,13 @@ public final class BlockManiaCommand implements TabExecutor {
             case "getblock" -> getBlock(sender, args, 1);
             case "cheque", "assegno" -> cheque(sender, args);
             case "conto" -> conto(sender, args);
+            case "dai" -> {
+                if (!sender.hasPermission("blockmania.get")) {
+                    plugin.sendCommand(sender, "no-permission");
+                } else {
+                    plugin.getChiaviBuoni().adminDai(sender, args);
+                }
+            }
             case "ricompense", "rewards" -> {
                 if (args.length > 1) {
                     plugin.getRewards().admin(sender, args);
@@ -513,10 +520,10 @@ public final class BlockManiaCommand implements TabExecutor {
             plugin.sendCommand(sender, "missing-item", "%usage%", "/bm cheque <tipo> [quantita] [giocatore]", "%items%", types);
             return;
         }
-        int amount = 1;
+        long amount = 1;
         if (args.length > 2) {
             try {
-                amount = Math.max(1, Math.min(64, Integer.parseInt(args[2])));
+                amount = Math.max(1L, Long.parseLong(args[2]));
             } catch (NumberFormatException ex) {
                 plugin.sendCommand(sender, "unknown-item", "%value%", args[2], "%items%", types);
                 return;
@@ -531,8 +538,7 @@ public final class BlockManiaCommand implements TabExecutor {
                 return;
             }
         }
-        ItemStack stack = rewards.cheque(args[1], amount, value);
-        if (stack == null) {
+        if (rewards.cheque(args[1], 1, value) == null) {
             plugin.sendCommand(sender, "unknown-item", "%value%", args[1], "%items%", types);
             return;
         }
@@ -540,7 +546,18 @@ public final class BlockManiaCommand implements TabExecutor {
         if (target == null) {
             return;
         }
-        deliver(sender, target, stack, plugin.tiny("assegno " + args[1].toLowerCase(Locale.ROOT)));
+        // stack da 64; tetto assegni.max-consegna per comando (default 4096 pezzi): inventario -> deposito -> a terra
+        long left = Math.min(amount, Math.max(1, plugin.getConfig().getLong("assegni.max-consegna", 4096)));
+        while (left > 0) {
+            int chunk = (int) Math.min(64, left);
+            ItemStack stack = rewards.cheque(args[1], chunk, value);
+            if (left == Math.min(amount, Math.max(1, plugin.getConfig().getLong("assegni.max-consegna", 4096)))) {
+                deliver(sender, target, stack, plugin.tiny("assegno " + args[1].toLowerCase(Locale.ROOT)));
+            } else {
+                give(target, stack);
+            }
+            left -= chunk;
+        }
     }
 
     // ---------- /blockmania block <get|wand|pos1|pos2|set|replace|remove|undo> ----------
@@ -1075,6 +1092,7 @@ public final class BlockManiaCommand implements TabExecutor {
                 result.add("items");
                 result.add("cheque");
                 result.add("conto");
+                result.add("dai");
             }
             if (canStats) {
                 result.add("power");
@@ -1158,7 +1176,7 @@ public final class BlockManiaCommand implements TabExecutor {
                 }
             } else if (sub.equals("block")) {
                 blockTab(sender, args, result);
-            } else if (sub.equals("conto") && canGet) {
+            } else if ((sub.equals("conto") || sub.equals("dai")) && canGet) {
                 result.addAll(plugin.getChiaviBuoni().adminComplete(args));
             } else if ((sub.equals("cheque") || sub.equals("assegno")) && canGet) {
                 if (args.length == 2) {
