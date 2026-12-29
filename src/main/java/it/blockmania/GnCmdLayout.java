@@ -285,7 +285,7 @@ final class GnCmdLayout {
         r("lista", "c3_4", 122, 104, 18, 18, 42);
         r("lista", "prev", 50, 122, 18, 18, 47);
         r("lista", "next", 122, 122, 18, 18, 51);
-        y("lista", "title", 37);
+        y("lista", "title", 38);   // testata originale (1.97.2): barra a y38
         y("lista", "c0", 56);
         y("lista", "c1", 74);
         y("lista", "c2", 92);

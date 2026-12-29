@@ -1606,17 +1606,24 @@ public final class BlockMania extends JavaPlugin {
         return t == null || t.isEmpty() ? defaultText : t;
     }
 
+    /** Stringa del config che vale anche per i default registrati con addDefault (ensureMessage); def se non c'e' da nessuna parte. */
+    private String defaultedString(String path, String def) {
+        String v = getConfig().getString(path);
+        return v == null ? def : v;
+    }
+
     private void deliver(CommandSender to, String key, boolean forceChat, String... replacements) {
         ConfigurationSection m = getConfig().getConfigurationSection("messages." + key);
         String type = "error";
         String channel = "actionbar";
         List<String> lines;
         if (m != null) {
-            // i valori si leggono dal config (non dalla sezione): le chiavi registrate con ensureMessage esistono solo nei default
+            // un default registrato con ensureMessage/sendDefault (addDefault) non e' nella sezione del config: getString(path, def) lo salta
+            // e uscirebbe la chiave ("RW-DENY-ORDER"); getString(path) senza default esplicito legge anche i default registrati
             String mp = "messages." + key + ".";
-            type = getConfig().getString(mp + "type", "info");
-            channel = getConfig().getString(mp + "channel", "chat");
-            lines = getConfig().isList(mp + "text") ? getConfig().getStringList(mp + "text") : List.of(getConfig().getString(mp + "text", key));
+            type = defaultedString(mp + "type", "info");
+            channel = defaultedString(mp + "channel", "chat");
+            lines = getConfig().isList(mp + "text") ? getConfig().getStringList(mp + "text") : List.of(defaultedString(mp + "text", key));
         } else {
             lines = List.of(getConfig().getString("messages." + key, key));
         }

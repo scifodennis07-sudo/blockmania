@@ -534,7 +534,7 @@ public final class UserProfileGui implements Listener {
     /** Pagina 1 unificata: barra del grado (PLAYER/VIP) e pezzetti dei rank speciali, nello stile di drawRoleAndSubs dello staffprofile. */
     private void drawUnifiedPieces(GuiTitle g, UUID target, boolean real) {
         SpecialRanks sr = SpecialRanks.of(plugin);
-        overlay(g, UserPage1Glyphs.grade(sr.vipOf(target) != null), real);
+        overlay(g, UserPage1Glyphs.grade(sr.vipOf(target)), real);
         List<String> ranks = orderedRanks(sr.ranksOf(target));
         int n = Math.min(4, ranks.size());
         if (n == 0) {
@@ -1413,7 +1413,7 @@ public final class UserProfileGui implements Listener {
         String rn = ProfilePopups.gradeName(grade);
         confirmPopup(p, bg, "AGGIUNGI VIP", "Dare il rank " + rn + " a " + nameOf(target) + " per " + durText(ms) + "?", () -> {
             SpecialRanks.of(plugin).setVip(target, grade, ms > 0 ? System.currentTimeMillis() + ms : 0);
-            done(p, target, "VIP " + rn + " dato (" + durText(ms) + ")", "profile.edit vip add " + grade + " " + nameOf(target) + " " + durText(ms));
+            done(p, target, "Rank " + rn + " dato (" + durText(ms) + ")", "profile.edit vip add " + grade + " " + nameOf(target) + " " + durText(ms));
             again.run();
         }, () -> vipAddDuration(p, target, bg, again, grade, d));
     }

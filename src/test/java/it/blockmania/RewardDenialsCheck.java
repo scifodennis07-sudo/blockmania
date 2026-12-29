@@ -26,6 +26,28 @@ public final class RewardDenialsCheck {
         eq("ritirabile", String.valueOf(RewardDenials.level("x", "y", 5, 100, 9, false, "0", "9", "5")), "null");
         // livello inesistente
         eq("inesistente", RewardDenials.level("x", "y", 101, 100, 100, false, "0", "0", "0").key(), "rw-deny-invalid");
+        // ordine: 10 livelli raggiunti, il 1 non ritirato -> il 10 e' rifiutato e si indica il 1
+        java.util.BitSet got = new java.util.BitSet();
+        int first = RewardDenials.firstPending(10, got::get);
+        eq("primo da ritirare", String.valueOf(first), "1");
+        d = RewardDenials.level("coin spesi", "coin spesi", 10, 100, 10, false, "0", "9", "9", first);
+        eq("ordine rifiuto", d.key(), "rw-deny-order");
+        eq("ordine testo", RewardDenials.render(d, null), "Prima devi ritirare la ricompensa del livello 1.");
+        eq("il primo si puo' ritirare", String.valueOf(RewardDenials.level("x", "y", 1, 100, 10, false, "0", "9", "1", first)), "null");
+        got.set(1);
+        got.set(2);
+        first = RewardDenials.firstPending(10, got::get);
+        eq("dopo 1 e 2 il primo e' il 3", String.valueOf(first), "3");
+        eq("il 3 si puo'", String.valueOf(RewardDenials.level("x", "y", 3, 100, 10, false, "0", "9", "3", first)), "null");
+        eq("il 4 no", RewardDenials.render(RewardDenials.level("x", "y", 4, 100, 10, false, "0", "9", "4", first), null),
+                "Prima devi ritirare la ricompensa del livello 3.");
+        // buco: ritirati 1,2,4 -> il primo e' il 3; il 5 rifiutato, il 4 e' gia' ritirato (claimed batte l'ordine)
+        got.set(4);
+        eq("ritirato batte ordine", RewardDenials.level("x", "y", 4, 100, 10, true, "0", "9", "4", first).key(), "rw-deny-claimed");
+        eq("non raggiunto batte ordine", RewardDenials.level("x", "y", 12, 100, 10, false, "1", "9", "10", first).key(), "rw-deny-locked");
+        got.set(1, 11);
+        eq("tutto ritirato: nessuno in sospeso", String.valueOf(RewardDenials.firstPending(10, got::get)), "0");
+        eq("nessuna raggiunta", String.valueOf(RewardDenials.firstPending(0, n -> false)), "0");
         // giornaliera: oggi martedi' (1); giovedi' (3) e' futuro
         d = RewardDenials.day(3, 1, 0, false, 30, 30);
         eq("giorno futuro", RewardDenials.render(d, null),

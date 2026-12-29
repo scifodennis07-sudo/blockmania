@@ -6,7 +6,7 @@ package it.blockmania;
  * Collegati ai glifi di Davide4 (maniablock5/docs/ONDATA3_davide.md, sezione (b) e tabella "Glifi rank speciali"), canvas 256x256,
  * avanzamento reale = ultima colonna opaca + 2:
  * - sfondo BG: U+E1C0 font userprofile_pg1o7 (v1.99.4: riquadri barre e 3x2 con celle e cornice della pagina 1/2, celle = slot) (adv 186), parte alta del profilo + riquadro barre + riquadro icone 3x2;
- * - cella GRADO (x14..103, y104..121 = 5 slot della riga 4): font up_grado7 (ascent 28, coordinate immagine), U+E1E0 PLAYER / U+E1E1 VIP (adv 105);
+ * - cella GRADO (x14..103, y104..121 = 5 slot della riga 4): font up_grado7 (ascent 28, coordinate immagine), U+E1E0 PLAYER / E1E1 VIP / E1E2 MVP / E1E3 DELUXE / E1E4 ELITE / E1E5 ROYAL (adv 105);
  * - riga rank speciali (celle y122..139 = riga slot 5, larghe quanto i loro slot): font up_rk7, U+E1F0 = nessun rank, poi per n = 1..4 rank e posizione p un glifo per rank
  *   (ordine youtuber, streamer, booster, partner): base = U+E1F1 + 4 * (n(n-1)/2 + (p-1)), + indice del rank. Con n >= 2 il testo
  *   e' abbreviato dal pack (YT / STR / BST / PRT);
@@ -35,9 +35,22 @@ public final class UserPage1Glyphs {
             {33, 69, 87, 105}
     };
 
-    /** Barra del grado: PLAYER o VIP (null = non disegnata). */
+    /** Barra del grado: PLAYER o VIP (null = non disegnata). Resta per compatibilita': vale il grado VIP base. */
     public static StaffPage2Glyphs.Glyph grade(boolean vip) {
-        return new StaffPage2Glyphs.Glyph(String.valueOf((char) (GRADE_BASE + (vip ? 1 : 0))), GRADE_FONT, 105);
+        return grade(vip ? "vip" : null);
+    }
+
+    /**
+     * Barra del grado reale salvato: null = PLAYER, altrimenti uno di SpecialRanks.VIP_GRADES (vip, mvp, deluxe, elite, royal):
+     * U+E1E0 PLAYER, E1E1 VIP, E1E2 MVP, E1E3 DELUXE, E1E4 ELITE, E1E5 ROYAL (un grado sconosciuto vale VIP, come SpecialRanks.setVip).
+     */
+    public static StaffPage2Glyphs.Glyph grade(String gradeOrNull) {
+        return new StaffPage2Glyphs.Glyph(String.valueOf(gradeChar(gradeOrNull)), GRADE_FONT, 105);
+    }
+
+    /** Carattere della barra del grado nel font up_grado7. */
+    static char gradeChar(String gradeOrNull) {
+        return (char) (GRADE_BASE + VipGrades.barIndex(gradeOrNull));
     }
 
     /**

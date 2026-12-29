@@ -514,7 +514,13 @@ public final class Rewards implements Listener {
         long need = level >= 1 ? threshold(type, level) : 0;
         return RewardDenials.level(BlockMania.stripCodes(typeName(type)), RewardDenials.unit(type), level, levelsOf(type),
                 reached(id, type), level >= 1 && claims(id, type).get(level),
-                fmtValue(type, Math.max(0, need - have)), fmtValue(type, have), fmtValue(type, need));
+                fmtValue(type, Math.max(0, need - have)), fmtValue(type, have), fmtValue(type, need), firstPending(id, type));
+    }
+
+    /** Primo livello raggiunto e non ancora ritirato (0 = nessuno): le ricompense si ritirano in ordine, dalla prima in avanti. */
+    private int firstPending(UUID id, String type) {
+        BitSet bits = claims(id, type);
+        return RewardDenials.firstPending(reached(id, type), bits::get);
     }
 
     private RewardDenials.Denial dayDenial(UUID id, int k) {
@@ -922,14 +928,13 @@ public final class Rewards implements Listener {
                     lore.add(line);
                 }
             }
-            if (!ready) {
-                RewardDenials.Denial why = levelDenial(player, type, level);
-                if (why != null) {
-                    lore.add("");
-                    lore.add(reasonLine(why));
-                }
+            // un livello raggiunto ma con prima altri da ritirare resta "da ritirare" nella grafica, ma il click rifiuta e dice quale ritirare
+            RewardDenials.Denial why = levelDenial(player, type, level);
+            if (why != null && (!ready || why.key().equals("rw-deny-order"))) {
+                lore.add("");
+                lore.add(reasonLine(why));
             }
-            put(inv, holder, slotOf(type, i), pane(cmd, name, lore, r, false), ready ? "claim:" + level : "deny:" + level);
+            put(inv, holder, slotOf(type, i), pane(cmd, name, lore, r, false), ready && why == null ? "claim:" + level : "deny:" + level);
         }
     }
 
@@ -1425,6 +1430,14 @@ public final class Rewards implements Listener {
         if (sound) {
             plugin.playConfiguredSound(player.getLocation(), GUI + "sounds.open");
         }
+    }
+
+    /** Solo per /bm guitest ordine / ordinepass (CI): 10 livelli di "broken" (o del pass) raggiunti e nessuno ritirato, poi apre il percorso dalla prima pagina. */
+    void testOrdine(Player p, String type) {
+        String counter = type.equals("pass") ? "rw_exp" : "rw_broken";
+        plugin.getAmmo().setCounter(p, counter, (int) Math.min(Integer.MAX_VALUE, threshold(type, 10)));
+        saveClaims(p.getUniqueId(), type, new BitSet());
+        openLevels(p, type, 0, 0, false);
     }
 
     /** Il percorso di una tipologia. page < 0 = la pagina dove si trova il livello raggiunto. */
