@@ -334,6 +334,7 @@ public final class ShopManager implements Listener {
         Player player = event.getPlayer();
         event.setCancelled(true);
         if (!player.hasPermission("blockmania.shop.edit")) {
+            plugin.noPermission(player, "blockmania.shop.edit");
             return;
         }
         Location at = event.getClickedBlock().getRelative(event.getBlockFace()).getLocation().add(0.5, 0, 0.5);
@@ -383,6 +384,7 @@ public final class ShopManager implements Listener {
             return;
         }
         if (!player.hasPermission("blockmania.use")) {
+            plugin.noPermission(player, "blockmania.use");
             return;
         }
         if (type.equals("sell")) {
@@ -428,13 +430,14 @@ public final class ShopManager implements Listener {
         int current = ammo.getAmmo(player, type);
         int max = ammo.getAmmoMax(player, type);
         if (current >= max) {
-            plugin.send(player, "ammo-full", "%ammo%", current + "/" + max);
+            plugin.sendDefault(player, "shop-deny-full", "Palle gia' al massimo (%ammo%): non c'e' niente da comprare", "%ammo%", current + "/" + max);
             return;
         }
         int price = priceFor(player, shop, type, max - current);
         int balance = ammo.getBalance(player, currency);
         if (balance < price) {
-            plugin.send(player, "shop-no-funds",
+            plugin.sendDefault(player, "shop-deny-funds", "Non puoi comprare: ti mancano %missing% %currency% (costa %price%, ne hai %balance%)",
+                    "%missing%", String.valueOf(price - balance),
                     "%price%", String.valueOf(price),
                     "%currency%", plugin.tiny(currency),
                     "%balance%", String.valueOf(balance));
@@ -469,7 +472,7 @@ public final class ShopManager implements Listener {
     public void onInventoryOpen(org.bukkit.event.inventory.InventoryOpenEvent event) {
         if (event.getPlayer() instanceof Player player && sales.containsKey(player.getUniqueId())) {
             event.setCancelled(true);
-            plugin.send(player, "sale-no-gui");
+            plugin.sendDefault(player, "sale-deny-gui", "Non puoi aprire menu mentre vendi: aspetta la fine della vendita oppure muoviti per annullarla");
         }
     }
 

@@ -215,6 +215,7 @@ public final class BlockMania extends JavaPlugin {
                     return true;
                 }
                 if (!player.hasPermission("blockmania.use")) {
+                    this.noPermission(player, "blockmania.use");
                     return true;
                 }
                 if (args.length > 0 && (args[0].equalsIgnoreCase("exit") || args[0].equalsIgnoreCase("esci"))) {
@@ -1492,6 +1493,49 @@ public final class BlockMania extends JavaPlugin {
      */
     public void send(CommandSender to, String key, String... replacements) {
         deliver(to, key, false, replacements);
+    }
+
+    /**
+     * Come send(), ma se "messages.<key>" non e' nel config del server vale il testo di default del codice
+     * (errore, actionbar -> toast d'errore nella GUI). Il config del server, se ha la chiave, vince sempre.
+     */
+    public void sendDefault(CommandSender to, String key, String defaultText, String... replacements) {
+        ensureMessage(key, defaultText);
+        send(to, key, replacements);
+    }
+
+    /** Permesso mancante: dice quale e cosa fare (chiave messages.no-permission-why, default nel codice). */
+    public void noPermission(CommandSender to, String permission) {
+        if (to instanceof Player pl) {
+            long now = System.currentTimeMillis();
+            Long last = noPermAt.get(pl.getUniqueId());
+            if (last != null && now - last < 2000) {
+                return;   // anti-spam: un click ripetuto non riempie lo schermo di errori
+            }
+            noPermAt.put(pl.getUniqueId(), now);
+        }
+        ensureMessage("no-permission-why", NO_PERM_WHY);
+        deliver(to, "no-permission-why", to instanceof Player ? false : true, "%perm%", permission);
+    }
+
+    private final java.util.Map<java.util.UUID, Long> noPermAt = new java.util.HashMap<>();
+
+    public static final String NO_PERM_WHY = "Non puoi usare questo comando: ti manca il permesso %perm%. Chiedi a un admin di darlo al tuo grado";
+
+    /** Registra il default di una chiave "messages.<key>" (type error, actionbar) senza toccare quello che c'e' nel config. */
+    public void ensureMessage(String key, String defaultText) {
+        var c = getConfig();
+        c.addDefault("messages." + key + ".type", "error");
+        c.addDefault("messages." + key + ".channel", "actionbar");
+        c.addDefault("messages." + key + ".text", defaultText);
+    }
+
+    /** Il testo grezzo di una chiave messages (config del server oppure default), per i tooltip. */
+    public String messageText(String key, String defaultText) {
+        ensureMessage(key, defaultText);
+        var c = getConfig();
+        String t = c.isString("messages." + key) ? c.getString("messages." + key) : c.getString("messages." + key + ".text");
+        return t == null || t.isEmpty() ? defaultText : t;
     }
 
     private void deliver(CommandSender to, String key, boolean forceChat, String... replacements) {

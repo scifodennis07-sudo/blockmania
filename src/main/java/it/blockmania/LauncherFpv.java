@@ -535,7 +535,7 @@ public final class LauncherFpv implements Listener {
     /** args = tutto dopo "lanciapalle". */
     public void command(CommandSender sender, String[] args) {
         if (!sender.hasPermission("blockmania.reload")) {
-            plugin.sendCommand(sender, "no-permission");
+            plugin.noPermission(sender, "blockmania.reload");
             return;
         }
         if (args.length > 0 && args[0].equalsIgnoreCase("colori")) {

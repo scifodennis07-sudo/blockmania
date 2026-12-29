@@ -508,20 +508,36 @@ public final class Rewards implements Listener {
         return cnt(id, "rw_days");
     }
 
+    // ---- motivi dei rifiuti (RewardDenials: logica pura; testi in messages.rw-deny-*, default nel codice) ----
+
+    private RewardDenials.Denial levelDenial(UUID id, String type, int level) {
+        long have = stat(id, type);
+        long need = level >= 1 ? threshold(type, level) : 0;
+        return RewardDenials.level(BlockMania.stripCodes(typeName(type)), RewardDenials.unit(type), level, levelsOf(type),
+                reached(id, type), level >= 1 && claims(id, type).get(level),
+                fmtValue(type, Math.max(0, need - have)), fmtValue(type, have), fmtValue(type, need));
+    }
+
+    private RewardDenials.Denial dayDenial(UUID id, int k) {
+        return RewardDenials.day(k, dow(), weekMask(id), isAfk(id), minutesToday(id), dailyMinutes());
+    }
+
+    /** Scrive il motivo del rifiuto (errore scritto, via feedback centralizzato) e ne da' la riga di tooltip. */
+    private void deny(Player player, RewardDenials.Denial d) {
+        plugin.sendDefault(player, d.key(), RewardDenials.DEFAULTS.get(d.key()), d.repl());
+    }
+
+    private String reasonLine(RewardDenials.Denial d) {
+        String raw = plugin.messageText(d.key(), RewardDenials.DEFAULTS.get(d.key()));
+        return "&cPerche' non puoi ritirare: &f" + RewardDenials.render(d, raw);
+    }
+
     private void claimDaily(Player player, Holder holder) {
         AmmoManager a = plugin.getAmmo();
         UUID pid = player.getUniqueId();
-        if (dailyClaimedToday(pid)) {
-            plugin.send(player, "daily-already");
-            return;
-        }
-        if (isAfk(player)) {
-            plugin.send(player, "daily-afk");
-            return;
-        }
-        int left = dailyMinutes() - minutesToday(pid);
-        if (left > 0) {
-            plugin.send(player, "daily-wait", "%minutes%", String.valueOf(left));
+        RewardDenials.Denial no = dayDenial(pid, dow());
+        if (no != null) {
+            deny(player, no);
             return;
         }
         int k = dow();
@@ -544,8 +560,9 @@ public final class Rewards implements Listener {
 
     private void claimLevel(Player player, Holder holder, String type, int level) {
         BitSet bits = claims(player.getUniqueId(), type);
-        if (level < 1 || level > reached(player, type) || bits.get(level)) {
-            plugin.playConfiguredSound(player.getLocation(), GUI + "sounds.error");
+        RewardDenials.Denial no = levelDenial(player.getUniqueId(), type, level);
+        if (no != null) {
+            deny(player, no);
             return;
         }
         bits.set(level);
@@ -816,6 +833,11 @@ public final class Rewards implements Listener {
         return Math.max(1, (levelsOf(type) + perPage(type) - 1) / perPage(type));
     }
 
+    /** Primo livello mostrato in una pagina: l'ultima pagina e' sempre piena (mostra gli ultimi 'per pagina' livelli, anche se si ripetono). */
+    int firstOf(String type, int page) {
+        return RewardDenials.firstLevel(levelsOf(type), perPage(type), page);
+    }
+
     private int slotOf(String type, int index) {
         if (type.equals("pass")) {
             return PASS_FIRST + index;
@@ -880,7 +902,7 @@ public final class Rewards implements Listener {
             }
         }
         for (int i = 0; i < per; i++) {
-            int level = holder.page * per + i + 1;
+            int level = firstOf(type, holder.page) + i;
             if (level > levels) {
                 break;
             }
@@ -900,7 +922,14 @@ public final class Rewards implements Listener {
                     lore.add(line);
                 }
             }
-            put(inv, holder, slotOf(type, i), pane(cmd, name, lore, r, false), ready ? "claim:" + level : "deny");
+            if (!ready) {
+                RewardDenials.Denial why = levelDenial(player, type, level);
+                if (why != null) {
+                    lore.add("");
+                    lore.add(reasonLine(why));
+                }
+            }
+            put(inv, holder, slotOf(type, i), pane(cmd, name, lore, r, false), ready ? "claim:" + level : "deny:" + level);
         }
     }
 
@@ -932,15 +961,20 @@ public final class Rewards implements Listener {
                     : st.equals("ready") ? "&eclicca per ritirare"
                     : k < today ? "&7stato: &cperso (non si puo' piu' ritirare)"
                     : k == today ? "&7stato: &cancora da maturare" : "&7stato: &8non ancora disponibile";
-            List<String> lore = List.of("&7premio: &e" + dailyReward(player, k) + " coin", "", state);
+            List<String> lore = new ArrayList<>(List.of("&7premio: &e" + dailyReward(player, k) + " coin", "", state));
+            RewardDenials.Denial why = st.equals("ready") ? null : dayDenial(player, k);
+            if (why != null) {
+                lore.add("");
+                lore.add(reasonLine(why));
+            }
             put(inv, holder, PASS_FIRST + k, pane(cmd, "&fgiorno &e" + (k + 1) + " &8(" + DAY_IT[k] + ")", lore, r, false),
-                st.equals("ready") ? "daily" : "deny");
+                st.equals("ready") ? "daily" : "dday:" + k);
         }
         boolean ready = dailyReady(player);
         String bname = ready ? "&aritira " + dailyReward(player, today) + " coin" : dailyClaimedToday(player) ? "&cgia' ritirata" : "&7bloccata";
         List<String> blore = loreOf(GUI + "daily.states." + dailyKey(player) + ".lore", List.of());
         for (int slot : DAILY_BTN_SLOTS) {
-            put(inv, holder, slot, pane(invisibleCmd(), bname, blore, r, false), ready ? "daily" : null);
+            put(inv, holder, slot, pane(invisibleCmd(), bname, blore, r, false), ready ? "daily" : "dday:" + today);
         }
     }
 
@@ -1253,14 +1287,14 @@ public final class Rewards implements Listener {
         BitSet bits = claims(player, type);
         GnUi.glyph(t, pass ? "pas.base" : "liv.base");
         if (pass) {
-            int first = page * per + 1;
+            int first = firstOf(type, page);
             int on = Math.max(0, Math.min(per, reach - first + 1));
             if (on > 0) {
                 GnUi.glyph(t, "pas.bin_" + on);
             }
         } else {
             for (int i = 1; i <= per - 1; i++) {
-                int arrive = page * per + i + 1;
+                int arrive = firstOf(type, page) + i;
                 if (arrive <= levels && arrive <= reach) {
                     GnUi.glyph(t, "liv.link_" + i);   // cavo verde: il livello d'arrivo e' raggiunto
                 }
@@ -1272,7 +1306,7 @@ public final class Rewards implements Listener {
         // celle: targhetta numero (verde = ritirato, blu = da ritirare con cornice blu, grigia = bloccato); i numeri dopo, in font tiny
         List<int[]> digits = new ArrayList<>();   // {x, y, numero}
         for (int i = 0; i < per; i++) {
-            int level = page * per + i + 1;
+            int level = firstOf(type, page) + i;
             if (level > levels) {
                 break;
             }
@@ -1296,7 +1330,7 @@ public final class Rewards implements Listener {
         }
         popupHeader(t, plugin.getConfig().getString(GUI + "types." + type + ".title", SHORT_TITLE.getOrDefault(type, type.toUpperCase(Locale.ROOT))));
         if (pass) {
-            int first = page * per + 1;
+            int first = firstOf(type, page);
             GnUi.tinyC2(plugin, t, "LIVELLI " + first + "-" + Math.min(levels, first + per - 1), 189, 116, 120, "&#535353", false);
         }
         GnUi.digitsCentered(plugin, t, (page + 1) + "/" + pages, 94, "minecraft:num_y129");
@@ -1448,6 +1482,21 @@ public final class Rewards implements Listener {
             plugin.playConfiguredSound(player.getLocation(), GUI + "sounds.error");
             return;
         }
+        if (action.startsWith("deny:") || action.startsWith("dday:")) {
+            try {
+                int n = Integer.parseInt(action.substring(5));
+                RewardDenials.Denial no = action.startsWith("deny:") ? levelDenial(player.getUniqueId(), holder.type, n)
+                        : dayDenial(player.getUniqueId(), n);
+                if (no != null) {
+                    deny(player, no);
+                } else {
+                    plugin.playConfiguredSound(player.getLocation(), GUI + "sounds.error");
+                }
+            } catch (NumberFormatException ignored) {
+                // azione non valida
+            }
+            return;
+        }
         GuiSound.click(plugin, player);
         if (action.equals("close")) {
             player.closeInventory();
@@ -1567,7 +1616,7 @@ public final class Rewards implements Listener {
                 int levels = levelsOf(holder.type);
                 int per = perPage(holder.type);
                 for (int i = 0; i < per; i++) {
-                    int level = holder.page * per + i + 1;
+                    int level = firstOf(holder.type, holder.page) + i;
                     if (level > levels) {
                         break;
                     }
@@ -1831,7 +1880,7 @@ public final class Rewards implements Listener {
     /** /bm ricompense <exp|livello|tipi> ...  (args[0] = "ricompense"). */
     public void admin(CommandSender sender, String[] args) {
         if (!sender.hasPermission("blockmania.stats")) {
-            plugin.sendCommand(sender, "no-permission");
+            plugin.noPermission(sender, "blockmania.stats");
             return;
         }
         if (args.length < 2) {

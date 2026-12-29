@@ -138,7 +138,7 @@ public final class ShiftsGui implements Listener {
     /** Apre la GUI turni; onBack = dove torna la X (staffboard), null = chiude. */
     public void open(Player p, Runnable onBack) {
         if (!Shifts.isStaff(plugin, p)) {
-            GuiMsg.sendTiny(plugin, p, "&cQUESTA SEZIONE È SOLO PER LO STAFF.");
+            GuiMsg.sendTiny(plugin, p, "&cQUESTA SEZIONE È SOLO PER LO STAFF: IL TUO ACCOUNT NON HA UN RUOLO STAFF, CHIEDI A UN ADMIN.");
             plugin.playConfiguredSound(p.getLocation(), "message-sounds.error");
             return;
         }

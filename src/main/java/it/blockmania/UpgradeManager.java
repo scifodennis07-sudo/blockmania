@@ -935,12 +935,14 @@ public final class UpgradeManager implements Listener {
         int level = getLevel(player, id);
 
         if (level >= maxLevel(id)) {
-            plugin.send(player, "upgrade-max", "%upgrade%", label);
+            plugin.sendDefault(player, "upgrade-deny-max", "%upgrade% e' al livello massimo (%level%/%max%): non c'e' altro da potenziare",
+                    "%upgrade%", label, "%level%", String.valueOf(level), "%max%", String.valueOf(maxLevel(id)));
             plugin.playConfiguredSound(player.getLocation(), "upgrades.gui.sounds.error");
             return;
         }
         if (level >= levelCap(player)) {
-            plugin.send(player, "upgrade-locked", "%upgrade%", label, "%level%", String.valueOf(level));
+            plugin.sendDefault(player, "upgrade-deny-locked", "%upgrade% e' bloccato al livello %level%: per salire devi prima sbloccare la miniera successiva (limite attuale %cap%)",
+                    "%upgrade%", label, "%level%", String.valueOf(level), "%cap%", String.valueOf(levelCap(player)));
             plugin.playConfiguredSound(player.getLocation(), "upgrades.gui.sounds.error");
             return;
         }
@@ -949,7 +951,8 @@ public final class UpgradeManager implements Listener {
         AmmoManager ammo = plugin.getAmmo();
         int balance = ammo.getBalance(player, currency());
         if (balance < price) {
-            plugin.send(player, "upgrade-no-funds",
+            plugin.sendDefault(player, "upgrade-deny-funds", "Non puoi potenziare %upgrade%: ti mancano %missing% %currency% (costa %cost%, ne hai %balance%)",
+                    "%upgrade%", label, "%missing%", String.valueOf(price - balance),
                     "%cost%", String.valueOf(price), "%balance%", String.valueOf(balance),
                     "%currency%", plugin.tiny(currency()));
             plugin.playConfiguredSound(player.getLocation(), "upgrades.gui.sounds.error");

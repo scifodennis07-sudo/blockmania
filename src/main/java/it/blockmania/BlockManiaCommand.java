@@ -204,7 +204,7 @@ public final class BlockManiaCommand implements TabExecutor {
             }
             case "guitest" -> {
                 if (!sender.hasPermission("blockmania.reload")) {
-                    plugin.sendCommand(sender, "no-permission");
+                    plugin.noPermission(sender, "blockmania.reload");
                 } else if (sender instanceof Player gp) {
                     if (args.length > 1) {
                         plugin.getCmdPopups().test(gp, args[1].toLowerCase(java.util.Locale.ROOT));
@@ -215,7 +215,7 @@ public final class BlockManiaCommand implements TabExecutor {
             }
             case "guidebug" -> {
                 if (!sender.hasPermission("blockmania.reload")) {
-                    plugin.sendCommand(sender, "no-permission");
+                    plugin.noPermission(sender, "blockmania.reload");
                 } else {
                     for (String line : plugin.getUpgrades().debugTitle()) {
                         sender.sendMessage(plugin.text(line));
@@ -270,7 +270,7 @@ public final class BlockManiaCommand implements TabExecutor {
      */
     private void limits(CommandSender sender, String[] args) {
         if (!sender.hasPermission("blockmania.limits")) {
-            plugin.sendCommand(sender, "no-permission");
+            plugin.noPermission(sender, "blockmania.limits");
             return;
         }
         if (args.length < 2 || !List.of("on", "off", "see").contains(args[1].toLowerCase(Locale.ROOT))) {
@@ -295,7 +295,7 @@ public final class BlockManiaCommand implements TabExecutor {
 
     private void power(CommandSender sender, String[] args) {
         if (!sender.hasPermission("blockmania.stats")) {
-            plugin.sendCommand(sender, "no-permission");
+            plugin.noPermission(sender, "blockmania.stats");
             return;
         }
         if (args.length < 2 || !List.of("give", "see", "reset", "set", "uses").contains(args[1].toLowerCase(Locale.ROOT))) {
@@ -346,7 +346,7 @@ public final class BlockManiaCommand implements TabExecutor {
 
     private void minesCmd(CommandSender sender, String[] args) {
         if (!sender.hasPermission("blockmania.build")) {
-            plugin.sendCommand(sender, "no-permission");
+            plugin.noPermission(sender, "blockmania.build");
             return;
         }
         if (args.length < 2 || !MINES_ACTIONS.contains(args[1].toLowerCase(Locale.ROOT))) {
@@ -409,7 +409,7 @@ public final class BlockManiaCommand implements TabExecutor {
 
     private void stamina(CommandSender sender, String[] args) {
         if (!sender.hasPermission("blockmania.stats")) {
-            plugin.sendCommand(sender, "no-permission");
+            plugin.noPermission(sender, "blockmania.stats");
             return;
         }
         List<String> actions = List.of("see", "refill", "empty", "set", "infinite", "locked", "normal");
@@ -461,7 +461,7 @@ public final class BlockManiaCommand implements TabExecutor {
 
     private void reload(CommandSender sender) {
         if (!sender.hasPermission("blockmania.reload")) {
-            plugin.sendCommand(sender, "no-permission");
+            plugin.noPermission(sender, "blockmania.reload");
             return;
         }
         plugin.reloadConfig();
@@ -478,7 +478,7 @@ public final class BlockManiaCommand implements TabExecutor {
 
     private void getItem(CommandSender sender, String[] args) {
         if (!sender.hasPermission("blockmania.get")) {
-            plugin.sendCommand(sender, "no-permission");
+            plugin.noPermission(sender, "blockmania.get");
             return;
         }
         if (args.length < 2) {
@@ -502,7 +502,7 @@ public final class BlockManiaCommand implements TabExecutor {
     /** /bm conto <chiave|buono|assegno> <tipo> [n] [giocatore]: aggiunge chiavi / buoni / assegni al conto del player (poi li ritira come oggetti). */
     private void conto(CommandSender sender, String[] args) {
         if (!sender.hasPermission("blockmania.get")) {
-            plugin.sendCommand(sender, "no-permission");
+            plugin.noPermission(sender, "blockmania.get");
             return;
         }
         plugin.getChiaviBuoni().adminConto(sender, args);
@@ -511,7 +511,7 @@ public final class BlockManiaCommand implements TabExecutor {
     /** /bm cheque <tipo> [quantita] [giocatore] [valore]: da' degli assegni (valore: solo coin / blockcoin, paga esattamente quello). */
     private void cheque(CommandSender sender, String[] args) {
         if (!sender.hasPermission("blockmania.get")) {
-            plugin.sendCommand(sender, "no-permission");
+            plugin.noPermission(sender, "blockmania.get");
             return;
         }
         Rewards rewards = plugin.getRewards();
@@ -585,7 +585,7 @@ public final class BlockManiaCommand implements TabExecutor {
 
         // tutto il resto e' costruzione: serve il permesso e dev'essere un giocatore
         if (!sender.hasPermission("blockmania.build")) {
-            plugin.sendCommand(sender, "no-permission");
+            plugin.noPermission(sender, "blockmania.build");
             return;
         }
         BlockEdit edit = plugin.getBlockEdit();
@@ -674,7 +674,7 @@ public final class BlockManiaCommand implements TabExecutor {
 
     private void getBlock(CommandSender sender, String[] args, int codeIndex) {
         if (!sender.hasPermission("blockmania.get")) {
-            plugin.sendCommand(sender, "no-permission");
+            plugin.noPermission(sender, "blockmania.get");
             return;
         }
         if (args.length <= codeIndex) {
@@ -706,7 +706,7 @@ public final class BlockManiaCommand implements TabExecutor {
     /** Mostra un testo nella actionbar con lo sfondo, per controllare che sia centrato. */
     private void bgTest(CommandSender sender, String[] args) {
         if (!sender.hasPermission("blockmania.reload")) {
-            plugin.sendCommand(sender, "no-permission");
+            plugin.noPermission(sender, "blockmania.reload");
             return;
         }
         if (!(sender instanceof Player player)) {
@@ -726,7 +726,7 @@ public final class BlockManiaCommand implements TabExecutor {
 
     private void items(CommandSender sender, String[] args) {
         if (!sender.hasPermission("blockmania.get")) {
-            plugin.sendCommand(sender, "no-permission");
+            plugin.noPermission(sender, "blockmania.get");
             return;
         }
         Player target = resolveTarget(sender, args, 1, "items");
@@ -740,7 +740,7 @@ public final class BlockManiaCommand implements TabExecutor {
 
     private void shop(CommandSender sender, String[] args) {
         if (!sender.hasPermission("blockmania.shop.edit")) {
-            plugin.sendCommand(sender, "no-permission");
+            plugin.noPermission(sender, "blockmania.shop.edit");
             return;
         }
         if (args.length < 2) {
@@ -764,7 +764,7 @@ public final class BlockManiaCommand implements TabExecutor {
 
     private void ball(CommandSender sender, String[] args) {
         if (!sender.hasPermission("blockmania.stats")) {
-            plugin.sendCommand(sender, "no-permission");
+            plugin.noPermission(sender, "blockmania.stats");
             return;
         }
         if (args.length < 2) {
@@ -807,7 +807,7 @@ public final class BlockManiaCommand implements TabExecutor {
 
     private void upgrade(CommandSender sender, String[] args) {
         if (!sender.hasPermission("blockmania.stats")) {
-            plugin.sendCommand(sender, "no-permission");
+            plugin.noPermission(sender, "blockmania.stats");
             return;
         }
         if (args.length < 2) {
@@ -847,7 +847,7 @@ public final class BlockManiaCommand implements TabExecutor {
 
     private void resetAll(CommandSender sender, String[] args) {
         if (!sender.hasPermission("blockmania.stats")) {
-            plugin.sendCommand(sender, "no-permission");
+            plugin.noPermission(sender, "blockmania.stats");
             return;
         }
         Player target = resolveTarget(sender, args, 1, "resetall");
@@ -876,7 +876,7 @@ public final class BlockManiaCommand implements TabExecutor {
 
     private void counter(CommandSender sender, String[] args, String which) {
         if (!sender.hasPermission("blockmania.stats")) {
-            plugin.sendCommand(sender, "no-permission");
+            plugin.noPermission(sender, "blockmania.stats");
             return;
         }
         if (args.length < 2) {

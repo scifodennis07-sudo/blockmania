@@ -116,7 +116,7 @@ public final class TutorialStaff implements Listener {
             return;
         }
         if (!isStaff(p)) {
-            GuiMsg.send(plugin, p, "&cQuesto tutorial è solo per lo staff.");
+            GuiMsg.send(plugin, p, "&cQuesto tutorial è solo per lo staff: il tuo account non ha un ruolo staff, quindi non puoi aprirlo. Chiedi a un admin.");
             plugin.playConfiguredSound(p.getLocation(), "message-sounds.error");
             return;
         }

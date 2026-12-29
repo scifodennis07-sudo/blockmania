@@ -80,7 +80,7 @@ public final class VaultGui implements Listener, CommandExecutor {
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (args.length >= 3 && (args[0].equalsIgnoreCase("aggiungi") || args[0].equalsIgnoreCase("give"))) {
             if (sender instanceof Player sp && !isStaff(sp)) {
-                sender.sendMessage(plugin.text(msg("no-permission", "&cNon puoi usare il deposito")));
+                sender.sendMessage(plugin.text(msg("no-permission", "&cNon puoi usare il deposito: ti manca il permesso blockmania.vault. Chiedi a un admin di darlo al tuo grado")));
                 return true;
             }
             return addCommand(sender, args);
@@ -90,7 +90,7 @@ public final class VaultGui implements Listener, CommandExecutor {
             return true;
         }
         if (!p.hasPermission("blockmania.vault")) {
-            p.sendMessage(plugin.text(msg("no-permission", "&cNon puoi usare il deposito")));
+            p.sendMessage(plugin.text(msg("no-permission", "&cNon puoi usare il deposito: ti manca il permesso blockmania.vault. Chiedi a un admin di darlo al tuo grado")));
             return true;
         }
         int page = lastPage.getOrDefault(p.getUniqueId(), 0);
@@ -105,7 +105,7 @@ public final class VaultGui implements Listener, CommandExecutor {
                     op = cached;
                 }
                 if (op == null) {
-                    p.sendMessage(plugin.text(msg("unknown-player", "&cGiocatore sconosciuto: &f") + a));
+                    p.sendMessage(plugin.text(msg("unknown-player", "&cGiocatore sconosciuto: controlla di aver scritto bene il nick, non e' mai entrato nel server: &f") + a));
                     return true;
                 }
                 target = op.getUniqueId();
@@ -136,7 +136,7 @@ public final class VaultGui implements Listener, CommandExecutor {
         }
         boolean ok = vaults.deposit(op.getUniqueId(), new ItemStack(m, n));
         sender.sendMessage(plugin.text(ok ? "&aMesso nel deposito di &f" + args[1] + "&a: &f" + n + " " + m.name().toLowerCase(java.util.Locale.ROOT)
-                : "&cNessuno spazio nei vault sbloccati di &f" + args[1]));
+                : "&cNessuno spazio libero nei vault sbloccati di &f" + args[1] + "&c: nulla consegnato, fai liberare un vault o sbloccane un altro"));
         return true;
     }
 
@@ -151,7 +151,7 @@ public final class VaultGui implements Listener, CommandExecutor {
     /** Apertura dal profilo (pulsante DEPOSITO): solo staff; la X torna al profilo. */
     public void openForStaff(Player staff, UUID target, Runnable back) {
         if (!isStaff(staff)) {
-            staff.sendMessage(plugin.text(msg("no-permission", "&cNon puoi usare il deposito")));
+            staff.sendMessage(plugin.text(msg("no-permission", "&cNon puoi usare il deposito: ti manca il permesso blockmania.vault. Chiedi a un admin di darlo al tuo grado")));
             return;
         }
         open(staff, target, lastPage.getOrDefault(staff.getUniqueId(), 0), back);
@@ -261,6 +261,7 @@ public final class VaultGui implements Listener, CommandExecutor {
         List<String> st = new ArrayList<>();
         if (h.locked) {
             st.add("&7stato: &cbloccato");
+            st.add("&7motivo: il tuo grado sblocca &f" + allowed + "&7 depositi su &f" + pages);
             st.add("&7contatta lo staff per sbloccare il bottino");
         } else {
             st.add("&7spazio usato: &f" + used + "&8/&f" + VaultManager.SLOTS);
@@ -381,6 +382,7 @@ public final class VaultGui implements Listener, CommandExecutor {
             }
             if (h.locked) {
                 e.setCancelled(true);
+                denyLocked(p, h);
                 return;
             }
             Bukkit.getScheduler().runTask(plugin, () -> persist(h));
@@ -390,6 +392,7 @@ public final class VaultGui implements Listener, CommandExecutor {
         if (action == InventoryAction.MOVE_TO_OTHER_INVENTORY && e.getClickedInventory() != null) {
             e.setCancelled(true);
             if (h.locked) {
+                denyLocked(p, h);
                 return;
             }
             ItemStack cur = e.getCurrentItem();
@@ -397,9 +400,21 @@ public final class VaultGui implements Listener, CommandExecutor {
                 return;
             }
             ItemStack rest = insert(h.inventory, cur.clone());
+            if (rest != null && rest.getAmount() >= cur.getAmount()) {
+                plugin.sendDefault(p, "vault-deny-full", VAULT_FULL, "%page%", String.valueOf(h.page + 1),
+                        "%slots%", String.valueOf(VaultManager.SLOTS), "%pages%", String.valueOf(vaults.pages()));
+            }
             e.setCurrentItem(rest == null || rest.getAmount() <= 0 ? null : rest);
             Bukkit.getScheduler().runTask(plugin, () -> persist(h));
         }
+    }
+
+    static final String VAULT_LOCKED = RewardDenials.DEFAULTS.get("vault-deny-locked");
+    static final String VAULT_FULL = RewardDenials.DEFAULTS.get("vault-deny-full");
+
+    private void denyLocked(Player p, Holder h) {
+        plugin.sendDefault(p, "vault-deny-locked", VAULT_LOCKED, "%page%", String.valueOf(h.page + 1),
+                "%allowed%", String.valueOf(vaults.allowed(h.owner)), "%pages%", String.valueOf(vaults.pages()));
     }
 
     /** Mette l'oggetto negli slot del vault (prima completa le pile, poi gli slot vuoti); torna quello che non ci sta. */
@@ -460,6 +475,9 @@ public final class VaultGui implements Listener, CommandExecutor {
                 touchesTop = true;
                 if (!grid(raw) || h.locked) {
                     e.setCancelled(true);
+                    if (h.locked && grid(raw) && e.getWhoClicked() instanceof Player dp) {
+                        denyLocked(dp, h);
+                    }
                     return;
                 }
             }

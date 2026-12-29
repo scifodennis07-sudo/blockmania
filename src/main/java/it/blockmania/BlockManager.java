@@ -364,7 +364,8 @@ public final class BlockManager {
             if (shooter != null) {
                 AmmoManager stats = plugin.getAmmo();
                 if (stats.getShell(shooter) >= stats.getShellMax(shooter)) {
-                    plugin.send(shooter, "shell-full");
+                    plugin.sendDefault(shooter, "shell-deny-full", "Blockshell piene (%have%/%max%): vendile al negozio per poter distruggere altri blocchi",
+                            "%have%", String.valueOf(stats.getShell(shooter)), "%max%", String.valueOf(stats.getShellMax(shooter)));
                     return; // l'ultimo colpo non fa danno
                 }
                 if (plugin.getRewards() != null) {

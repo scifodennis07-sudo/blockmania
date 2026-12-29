@@ -241,7 +241,7 @@ public final class UserProfileRewards implements Listener {
         }
         Session s = h.session;
         String act = s.actions.get(event.getRawSlot());
-        if (act == null || act.equals("deny")) {
+        if (act == null || act.equals("deny") || act.startsWith("deny:") || act.startsWith("dday:")) {
             return;
         }
         if (event.getClick() == ClickType.DROP || event.getClick() == ClickType.CONTROL_DROP) {

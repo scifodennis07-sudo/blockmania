@@ -164,6 +164,7 @@ public final class LauncherListener implements Listener {
         event.setCancelled(true);
 
         if (!player.hasPermission("blockmania.use")) {
+            plugin.noPermission(player, "blockmania.use");
             return;
         }
 
@@ -248,7 +249,8 @@ public final class LauncherListener implements Listener {
             Integer lastMsg = lastNoAmmo.get(player.getUniqueId());
             if (lastMsg == null || now - lastMsg >= 20) {
                 lastNoAmmo.put(player.getUniqueId(), now);
-                plugin.send(player, "no-ammo");
+                plugin.sendDefault(player, "ammo-deny-empty", "Palle %type% finite (0/%max%): comprane nel negozio per sparare ancora",
+                        "%type%", type, "%max%", String.valueOf(ammo.getAmmoMax(player, type)));
             }
             return false;
         }
@@ -482,6 +484,7 @@ public final class LauncherListener implements Listener {
         Player player = event.getPlayer();
         lastDrop.put(player.getUniqueId(), Bukkit.getCurrentTick());
         if (!player.hasPermission("blockmania.use")) {
+            plugin.noPermission(player, "blockmania.use");
             return;
         }
         AmmoManager ammo = plugin.getAmmo();

@@ -331,7 +331,7 @@ public final class StaffBoard implements Listener {
 
     public void open(Player p) {
         if (!isStaff(p)) {
-            GuiMsg.sendTiny(plugin, p, "&cQUESTO COMANDO È SOLO PER LO STAFF.");
+            GuiMsg.sendTiny(plugin, p, "&cQUESTO COMANDO È SOLO PER LO STAFF: IL TUO ACCOUNT NON HA UN RUOLO STAFF, CHIEDI A UN ADMIN.");
             plugin.playConfiguredSound(p.getLocation(), "message-sounds.error");
             return;
         }
