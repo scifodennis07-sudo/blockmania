@@ -1,0 +1,1 @@
+{ "name": "blockmania-ci-logic", "private": true, "dependencies": { "mineflayer": "^4.39.0" } }
