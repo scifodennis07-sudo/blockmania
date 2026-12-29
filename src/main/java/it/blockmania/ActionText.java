@@ -471,7 +471,7 @@ public final class ActionText {
         String cmd = at(t, 2);
         return switch (cmd) {
             case "add" -> {
-                boolean g = SpecialRanks.VIP_GRADES.contains(lower(at(t, 3)));   // vecchio formato (senza grado): add N dur
+                boolean g = VipGrades.ALL.contains(at(t, 3).toLowerCase(Locale.ROOT));   // vecchio formato (senza grado): add N dur
                 int n = g ? 4 : 3;
                 yield "Ha dato il rank " + (g ? at(t, 3).toUpperCase(Locale.ROOT) : "VIP") + " a " + at(t, n)
                         + (t.length > n + 1 ? " (" + join(t, n + 1) + ")" : "");
