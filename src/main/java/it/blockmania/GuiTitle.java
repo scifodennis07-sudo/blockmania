@@ -130,7 +130,46 @@ public final class GuiTitle {
     }
 
     public Component build() {
+        rememberEnd(result, cursor);
         return result;
+    }
+
+    /** Porta il cursore (solo il conto, non scrive niente) a x: serve al toast, che si scrive DOPO il titolo originale. */
+    public GuiTitle startAt(int x) {
+        cursor = x;
+        return this;
+    }
+
+    // ---------- dove finisce un titolo (per il toast, che si disegna sopra al titolo e non sotto) ----------
+
+    private static final int END_MAX = 256;
+    private static final Map<String, Integer> ENDS = java.util.Collections.synchronizedMap(
+            new java.util.LinkedHashMap<String, Integer>(64, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Integer> e) {
+                    return size() > END_MAX;
+                }
+            });
+
+    private static String keyOf(Component c) {
+        return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(c);
+    }
+
+    private static void rememberEnd(Component c, int end) {
+        try {
+            ENDS.put(keyOf(c), end);
+        } catch (RuntimeException ignored) {
+            // il registro serve solo al toast: se non riesce, il toast usa il disegno di riserva
+        }
+    }
+
+    /** Dove (px dall'inizio del titolo) finisce questo titolo, se e' stato costruito con GuiTitle; altrimenti null. */
+    public static Integer endOf(Component title) {
+        try {
+            return ENDS.get(keyOf(title));
+        } catch (RuntimeException ex) {
+            return null;
+        }
     }
 
     // ---------- misure ----------

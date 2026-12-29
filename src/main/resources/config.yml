@@ -93,13 +93,12 @@ palette:
 gui-messages:
   seconds: 3
 
-# TOAST dentro le GUI (1.99.7): con una nostra GUI aperta i messaggi di feedback (errore, conferma, avviso, info) non vanno piu'
-# nella action bar / bossbar (sotto il blur della GUI si leggono male) ma in un riquadro disegnato nel titolo della GUI, accanto al
-# pannello, con lo stesso sfondo, la stessa icona e lo stesso suono dell'action bar. Dura gui-messages.seconds. Senza GUI: action bar.
+# TOAST dentro le GUI: con una nostra GUI aperta i messaggi di feedback (errore, conferma, avviso, info) non vanno piu' nella
+# action bar / bossbar (sotto il velo della GUI si leggono male) ma in UN riquadro solo, intero, centrato in alto sopra il pannello,
+# con lo stesso sfondo, la stessa icona e lo stesso suono dell'action bar. Compare e poi si dissolve (nessuno scorrimento).
+# Dura gui-messages.seconds. Senza GUI aperta: action bar.
 gui-toast:
   enabled: true        # false = come prima (bossbar in alto)
-  animation: true      # entra/esce scorrendo di lato (pochi reinvii del titolo)
-  side: right          # right = a destra del pannello, left = a sinistra
 
 # ----------------------------------------------------------------------
 #  NUMERI DISEGNATI (nel pack, in font/default.json)

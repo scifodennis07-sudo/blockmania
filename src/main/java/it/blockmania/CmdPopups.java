@@ -964,8 +964,10 @@ public final class CmdPopups implements Listener {
             }
         }
         lines.add(cur.toString());
-        tinyC2(g, lines.get(0), 189, GnCmdLayout.row(pop, "l1"), 124, DARK, null);
-        if (lines.size() > 1) {
+        if (lines.size() == 1) {
+            tinyC2(g, lines.get(0), 189, GnCmdLayout.row(pop, "l2"), 124, DARK, null);   // una riga sola: al centro dell'area
+        } else {
+            tinyC2(g, lines.get(0), 189, GnCmdLayout.row(pop, "l1"), 124, DARK, null);   // due righe: vicine, passo 7
             tinyC2(g, lines.get(1), 189, GnCmdLayout.row(pop, "l2"), 124, DARK, null);
         }
     }

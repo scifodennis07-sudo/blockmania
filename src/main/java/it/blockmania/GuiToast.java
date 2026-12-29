@@ -20,35 +20,35 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * TOAST dentro la GUI (1.99.7, ramo gui-messaggi): con una nostra GUI aperta i messaggi di feedback (errore, conferma, avviso, info)
- * non vanno piu' nella action bar / bossbar (sotto il velo/blur della GUI si vedono "annebbiati") ma in un riquadro disegnato nel
- * TITOLO della GUI, accanto al pannello (a destra, all'altezza dei pulsanti in alto: zona sempre libera, nessun pulsante/slot/titolo coperto).
- * Stessa grafica dell'action bar: sfondo bg_sinistra/centro/destra, icona di stato (new_icons), testo tiny a quota fissa (font gm_*).
+ * TOAST dentro la GUI (1.99.7, rifatto in 2.0.5): con una nostra GUI aperta i messaggi di feedback (errore, conferma, avviso, info)
+ * non vanno piu' nella action bar / bossbar (sotto il velo della GUI si vedono "annebbiati") ma in UN SOLO riquadro disegnato nel
+ * TITOLO della GUI: intero (se non entra in una riga va a capo DENTRO lo stesso riquadro), centrato sopra il pannello, sopra la
+ * fascia del titolo e sopra la riga dei pulsanti in alto (mai sui pulsanti, fino a 2 righe; la terza solo per messaggi lunghi).
+ * Stessa grafica dell'action bar: sfondo bg_sinistra/centro/destra, icona di stato (new_icons), testo tiny (font gm_*), stesso suono.
+ * Compare di colpo e si DISSOLVE (4 livelli di opacita' gia' disegnati nei PNG del pack: niente scorrimento).
  *
- * Tecnica: il titolo dell'inventario viene REINVIATO (ClientboundOpenScreenPacket con lo stesso container id + contenuto) con davanti
- * il toast e, dopo, il titolo originale invariato (il cursore torna a 0): la GUI non si chiude ne' si riapre (nessun InventoryCloseEvent),
- * il cursore del mouse non si muove. Il toast e' PRIMA del titolo, quindi non serve conoscere dove finisce il titolo originale.
- * Animazione: entra/esce scorrendo di lato (pochi reinvii del titolo). Font: tools/genera_font_toast.py del pack (Y0/PASSO/RIGHE uguali).
- * Se l'invio del titolo non funziona (reflection) si torna al comportamento di prima (bossbar) e si scrive un solo avviso nel log.
+ * Tecnica: il titolo dell'inventario viene REINVIATO (ClientboundOpenScreenPacket con lo stesso container id + contenuto) con il titolo
+ * originale invariato e DOPO di lui il toast (cosi' si disegna sopra al titolo: la targhetta del titolo non lo copre). La fine del
+ * titolo originale la registra GuiTitle.build() (GuiTitle.endOf). Se il titolo non e' fatto con GuiTitle il toast va davanti
+ * (disegno di riserva). La GUI non si chiude ne' si riapre (nessun InventoryCloseEvent), il cursore del mouse non si muove.
+ * Font: tools/genera_font_toast.py del pack (TOP / PASSO / livelli uguali). Se l'invio del titolo non funziona (reflection) si
+ * torna al comportamento di prima (bossbar) e si scrive un solo avviso nel log.
  */
 public final class GuiToast {
 
     /** Uguali a tools/genera_font_toast.py del pack. */
-    static final int Y0 = 30;
-    static final int PASSO = 16;
-    static final int ROWS = 4;
+    static final int TOP = 7;
+    static final int PASSO = 7;
+    static final int ROWS = 3;
+    static final int LEVELS = 4;
 
-    /** x immagine (256x256) del bordo destro del pannello = 184; il toast parte 6 px piu' in la'. */
-    private static final int X_RIGHT = 190;
-    /** a sinistra: il riquadro finisce 6 px prima del bordo sinistro del pannello (x immagine 6). */
-    private static final int X_LEFT_END = 0;
-    /** larghezza massima di un riquadro (entra nel lato libero anche a 1280x720, scala GUI 3). */
-    private static final int MAX_W = 114;
+    /** x immagine (256x256) del centro del pannello (pannello da 6 a 184). */
+    private static final int CX = 95;
+    /** larghezza massima del riquadro (entra anche a 1280x720 con scala GUI 3, e a scala 4 su 1080p). */
+    private static final int MAX_W = 300;
     private static final int ICON_GAP = 3;
-
-    private static final int[] DX_IN = {40, 16, 5, 0};
-    private static final int[] DX_OUT = {5, 16, 40};
-    private static final int STEP = 2;
+    /** tick per ogni livello di dissolvenza */
+    private static final int FADE_STEP = 2;
 
     private static final Pattern ICON = Pattern.compile("\\{icon:([a-zA-Z0-9_]+)}");
     private static final Pattern KEY = Pattern.compile("\\{key:([^}]*)}");
@@ -60,6 +60,7 @@ public final class GuiToast {
     private static final class State {
         Inventory inv;
         Component base;
+        Integer end;
         String type = "info";
         List<String> lines = List.of();
         String iconChar = "";
@@ -67,7 +68,7 @@ public final class GuiToast {
         String color = "&f";
         int age;
         int hold;
-        int shownDx = Integer.MIN_VALUE;
+        int shown = -1;
         BukkitTask task;
     }
 
@@ -134,31 +135,26 @@ public final class GuiToast {
         UUID id = p.getUniqueId();
         State s = states.get(id);
         InventoryView view = p.getOpenInventory();
-        boolean fresh = s == null;
-        if (fresh) {
+        if (s == null) {
             s = new State();
-            s.inv = view.getTopInventory();
-            s.base = view.title();
             states.put(id, s);
-        } else if (s.inv != view.getTopInventory()) {
-            s.inv = view.getTopInventory();
-            s.base = view.title();
         }
-        boolean anim = cfg.getBoolean("gui-toast.animation", true);
+        s.inv = view.getTopInventory();
+        s.base = view.title();
+        s.end = GuiTitle.endOf(s.base);
         s.type = t;
         s.lines = lines;
         s.iconChar = iconChar;
         s.iconWidth = iconWidth;
         s.color = color == null || color.isBlank() ? "&f" : color;
-        int hold = (int) Math.max(1, cfg.getDouble("gui-messages.seconds", 3.0) * 20);
-        s.hold = hold;
-        s.age = fresh && anim ? 0 : DX_IN.length * STEP - STEP;   // gia' visibile (o animazione spenta): niente entrata
-        s.shownDx = Integer.MIN_VALUE;                              // forza il reinvio con il testo nuovo
+        s.hold = (int) Math.max(1, cfg.getDouble("gui-messages.seconds", 3.0) * 20);
+        s.age = 0;
+        s.shown = -1;   // forza il reinvio con il testo nuovo
         if (s.task != null) {
             s.task.cancel();
         }
         final State fs = s;
-        s.task = Bukkit.getScheduler().runTaskTimer(plugin, () -> tick(p, fs, anim), 0L, 1L);
+        s.task = Bukkit.getScheduler().runTaskTimer(plugin, () -> tick(p, fs), 0L, 1L);
         return true;
     }
 
@@ -170,7 +166,7 @@ public final class GuiToast {
         }
     }
 
-    private void tick(Player p, State s, boolean anim) {
+    private void tick(Player p, State s) {
         if (states.get(p.getUniqueId()) != s) {
             s.task.cancel();
             return;
@@ -184,33 +180,27 @@ public final class GuiToast {
             // la GUI e' stata sostituita (popup, pagina nuova): il toast resta, sul titolo nuovo
             s.inv = view.getTopInventory();
             s.base = view.title();
-            s.shownDx = Integer.MIN_VALUE;
+            s.end = GuiTitle.endOf(s.base);
+            s.shown = -1;
         }
-        int inEnd = (DX_IN.length - 1) * STEP;
-        int outStart = inEnd + s.hold;
-        int outEnd = outStart + DX_OUT.length * STEP;
         int age = s.age++;
-        int dx;
-        if (age < inEnd) {
-            dx = anim ? DX_IN[age / STEP] : 0;
-        } else if (age < outStart) {
-            dx = 0;
-        } else if (age < outEnd) {
-            dx = anim ? DX_OUT[(age - outStart) / STEP] : 0;
+        int level;
+        if (age < s.hold) {
+            level = 0;                                   // compare di colpo, intero
         } else {
-            // fine: titolo originale
-            clear(p);
-            send(p, s.base);
-            return;
+            level = (age - s.hold) / FADE_STEP + 1;      // poi si dissolve
+            if (level >= LEVELS) {
+                clear(p);
+                send(p, s.base);                         // fine: titolo originale
+                return;
+            }
         }
-        if (!anim && age >= outStart && age < outEnd) {
-            return;   // senza animazione resta fermo fino alla fine
-        }
-        if (dx != s.shownDx) {
-            s.shownDx = dx;
+        if (level != s.shown) {
+            s.shown = level;
             Component title;
             try {
-                title = Component.empty().append(render(s, dx)).append(s.base);
+                Component toast = render(s, level);
+                title = s.end != null ? Component.empty().append(s.base).append(toast) : Component.empty().append(toast).append(s.base);
             } catch (RuntimeException ex) {
                 plugin.getLogger().warning("GuiToast: disegno non riuscito (" + ex + "): torno alla bossbar");
                 broken = true;
@@ -228,49 +218,45 @@ public final class GuiToast {
 
     // ---------------------------------------------------------------- disegno
 
-    private boolean right() {
-        return !"left".equalsIgnoreCase(plugin.getConfig().getString("gui-toast.side", "right"));
-    }
-
-    private Component render(State s, int dx) {
+    private Component render(State s, int level) {
         GuiTitle g = new GuiTitle(plugin);
+        if (s.end != null) {
+            g.startAt(s.end);   // il toast viene dopo il titolo originale
+        }
         Background bg = plugin.getBackground();
-        boolean right = right();
-        int rows = Math.min(ROWS, s.lines.size());
-        int[] xs = new int[rows];
-        int[] ws = new int[rows];
-        for (int r = 0; r < rows; r++) {
-            int content = GnUi.tinyWidth(s.lines.get(r)) + (r == 0 && !s.iconChar.isEmpty() ? s.iconWidth + ICON_GAP : 0);
-            ws[r] = Math.max(24, content + 12);
-            xs[r] = right ? X_RIGHT + dx : X_LEFT_END - ws[r] - dx;
+        int rows = Math.max(1, Math.min(ROWS, s.lines.size()));
+        int indent = s.iconChar.isEmpty() ? 0 : s.iconWidth + ICON_GAP;
+        int content = 0;
+        for (String line : s.lines) {
+            content = Math.max(content, GnUi.tinyWidth(line));
         }
-        // 1) sfondi (tutti prima: font gm_b* in ordine di riga), 2) icona, 3) testo
+        int w = Math.max(24, content + indent + 12);
+        int x = CX - w / 2;
+        // 1) sfondo (un riquadro solo, alto quanto serve), 2) icona, 3) testo
         String m1 = bg.shift(-1);
-        for (int r = 0; r < rows; r++) {
-            int pieces = ws[r] - 12;
-            StringBuilder sb = new StringBuilder("&f").append('\ue800').append(m1);
-            for (int i = 0; i < pieces; i++) {
-                sb.append('\ue801').append(m1);
-            }
-            sb.append('\ue802');
-            g.at(xs[r] + GnUi.IMG, sb.toString(), "minecraft:gm_b" + r, pieces + 13);
+        char left = (char) (0xe800 + 0x10 * level);
+        int pieces = w - 12;
+        StringBuilder sb = new StringBuilder("&f").append(left).append(m1);
+        for (int i = 0; i < pieces; i++) {
+            sb.append((char) (left + 1)).append(m1);
         }
+        sb.append((char) (left + 2));
+        g.at(x + GnUi.IMG, sb.toString(), "minecraft:gm_b" + rows, pieces + 13);
         if (!s.iconChar.isEmpty()) {
-            g.at(xs[0] + 6 + GnUi.IMG, "&f" + s.iconChar, "minecraft:gm_i", s.iconWidth);
+            char ic = (char) (s.iconChar.charAt(0) + 0x100 * level);
+            g.at(x + 6 + GnUi.IMG, "&f" + ic, "minecraft:gm_i" + rows, s.iconWidth);
         }
         String shadow = GuiTitle.shadowCode(plugin);
-        for (int r = 0; r < rows; r++) {
-            int tx = xs[r] + 6 + (r == 0 && !s.iconChar.isEmpty() ? s.iconWidth + ICON_GAP : 0);
-            text(g, s.lines.get(r), tx, "minecraft:gm_x" + r, s.color, shadow);
+        for (int r = 0; r < rows && r < s.lines.size(); r++) {
+            text(g, s.lines.get(r), x + 6 + indent, "minecraft:gm_t" + r, s.color, shadow, level);
         }
-        g.atComponent(0, Component.empty(), 0);   // il cursore torna all'inizio: il titolo originale parte dal suo punto
+        if (s.end == null) {
+            g.atComponent(0, Component.empty(), 0);   // disegno di riserva (davanti al titolo): il cursore torna all'inizio
+        }
         return g.build();
     }
 
-    private static final char TINY = '\uf500';
-    private static final char TINY_SH = '\uf600';
-
-    private static String letters(String text, char base) {
+    private static String letters(String text, int base) {
         StringBuilder sb = new StringBuilder();
         for (char ch : text.toCharArray()) {
             sb.append(ch < 128 && ch != ' ' ? (char) (base + ch) : ' ');
@@ -278,15 +264,17 @@ public final class GuiToast {
         return sb.toString();
     }
 
-    private static void text(GuiTitle g, String line, int x, String font, String color, String shadow) {
+    private static void text(GuiTitle g, String line, int x, String font, String color, String shadow, int level) {
+        int main = 0xf500 + 0x200 * level;
+        int shade = 0xf600 + 0x200 * level;
         int off = 0;
         for (String w : line.split(" ")) {
             if (w.isEmpty()) {
                 continue;
             }
             int wa = GnUi.tinyAdvance(w);
-            g.at(x + off + 1 + GnUi.IMG, shadow + letters(w, TINY_SH), font, wa);
-            g.at(x + off + GnUi.IMG, color + letters(w, TINY), font, wa);
+            g.at(x + off + 1 + GnUi.IMG, shadow + letters(w, shade), font, wa);
+            g.at(x + off + GnUi.IMG, color + letters(w, main), font, wa);
             off += wa + 4;
         }
     }
@@ -301,22 +289,24 @@ public final class GuiToast {
         return GnUi.safe(t);
     }
 
-    /** Righe da al massimo ROWS: la prima e' piu' corta (c'e' l'icona). Se non basta l'ultima finisce con "...". */
-    static List<String> wrap(String plain, int firstIndent) {
-        int inner = MAX_W - 12;
+    /**
+     * Righe da al massimo ROWS, tutte larghe al piu' MAX_W (meno l'icona): il messaggio resta intero in un riquadro solo.
+     * Se non basta l'ultima finisce con "...".
+     */
+    static List<String> wrap(String plain, int indent) {
+        int inner = MAX_W - 12 - indent;
         List<String> out = new ArrayList<>();
         StringBuilder cur = new StringBuilder();
         String[] words = plain.split(" ");
         int wi = 0;
         while (wi < words.length) {
-            int max = out.isEmpty() ? inner - firstIndent : inner;
             String w = words[wi];
             if (w.isEmpty()) {
                 wi++;
                 continue;
             }
             String tryLine = cur.length() == 0 ? w : cur + " " + w;
-            if (GnUi.tinyWidth(tryLine) <= max) {
+            if (GnUi.tinyWidth(tryLine) <= inner) {
                 cur.setLength(0);
                 cur.append(tryLine);
                 wi++;
@@ -326,7 +316,7 @@ public final class GuiToast {
             } else {
                 // parola piu' larga della riga: si taglia
                 String cut = w;
-                while (cut.length() > 1 && GnUi.tinyWidth(cut) > max) {
+                while (cut.length() > 1 && GnUi.tinyWidth(cut) > inner) {
                     cut = cut.substring(0, cut.length() - 1);
                 }
                 out.add(cut);
