@@ -1220,7 +1220,7 @@ public final class CmdPopups implements Listener {
                 commands(p, sp);
             }
             case "ordine", "ordinepass" -> plugin.getRewards().testOrdine(p, name.equals("ordine") ? "broken" : "pass");   // 10 livelli raggiunti, nessuno ritirato (ordine dei ritiri)
-            case "gradovip", "gradomvp", "gradodeluxe", "gradoelite", "graderoyal", "gradonessuno" -> {   // dà il grado vero a chi lo chiama e apre il suo profilo pagina 2
+            case "gradovip", "gradomvp", "gradodeluxe", "gradoelite", "gradoroyal", "gradonessuno" -> {   // dà il grado vero a chi lo chiama e apre il suo profilo pagina 2
                 String g = name.substring(5);
                 SpecialRanks.of(plugin).setVip(p.getUniqueId(), g.equals("nessuno") ? null : g, 0);
                 plugin.getUserProfile().open(p, p.getUniqueId(), UserProfileGui.PAGE_RANKS);
@@ -1228,7 +1228,7 @@ public final class CmdPopups implements Listener {
             case "qty", "qtyvar" -> plugin.getItemsGui().testQty(p, name.equals("qtyvar"));
             default -> {
                 if (!plugin.getProfilePopups().test(p, name)) {
-                    GuiMsg.send(plugin, p, "&7popup di prova: ban mute warn ban0 mute0 warn0 warn4 regole ordine ordinepass gradovip gradomvp gradodeluxe gradoelite graderoyal gradonessuno comandi ridotto cmd5 cmdstam cmdset qty qtyvar " + String.join(" ", ProfilePopups.TESTS));
+                    GuiMsg.send(plugin, p, "&7popup di prova: ban mute warn ban0 mute0 warn0 warn4 regole ordine ordinepass gradovip gradomvp gradodeluxe gradoelite gradoroyal gradonessuno comandi ridotto cmd5 cmdstam cmdset qty qtyvar " + String.join(" ", ProfilePopups.TESTS));
                 }
             }
         }
