@@ -497,9 +497,6 @@ public final class CmdPopups implements Listener {
                     if (remaining <= 0) {
                         GuiMsg.send(plugin, p, "&cnessun " + kindLow + " attivo");
                         h.fired = false;
-                    } else if (cut >= remaining) {
-                        GuiMsg.send(plugin, p, "&cil tempo deve essere minore di quello che manca: " + leftText(remaining).toLowerCase(Locale.ROOT));
-                        h.fired = false;
                     } else {
                         leave(h, () -> v.reduce.accept(cut));
                     }

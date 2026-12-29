@@ -39,7 +39,24 @@ public final class SanctionManager implements Listener {
     public record Entry(long id, UUID target, Kind kind, String action, UUID by, String byName, long time,
                         long durationMs, String reason, String note) {}
 
-    public record Status(boolean active, long startMs, long endMs, long totalMs) {}
+    /**
+     * totalMs = DURATA INIZIALE (fissa, non cambia con RIDUCI/ESTENDI); endMs = scadenza (e' l'unica a cambiare);
+     * il tempo che MANCA e' remainingMs().
+     */
+    public record Status(boolean active, long startMs, long endMs, long totalMs) {
+        /** MANCANO: scadenza - adesso (0 se non attiva). */
+        public long remainingMs() {
+            return active ? Math.max(0, endMs - System.currentTimeMillis()) : 0;
+        }
+
+        /** Frazione di barra piena: rimanente / durata iniziale (0..1). */
+        public double fraction() {
+            return totalMs <= 0 ? 0 : Math.max(0, Math.min(1.0, remainingMs() / (double) totalMs));
+        }
+    }
+
+    /** Esito di RIDUCI. */
+    public enum ReduceResult { NONE, REDUCED, REVOKED }
 
     private static final long DEFAULT_WARN_BAN_MS = 7L * 24 * 60 * 60 * 1000;
     private static final int MAX_WARNS = 4;
@@ -52,6 +69,8 @@ public final class SanctionManager implements Listener {
         long muteEnd;
         long banStart;
         long banEnd;
+        long muteInitial;   // durata iniziale (ms), fissa
+        long banInitial;
         boolean banFromWarns;
         int warns;
         int noteType; // 0 = niente, 1 = bannato per i warn, 2 = era gia' bannato (esteso)
@@ -106,7 +125,7 @@ public final class SanctionManager implements Listener {
         if (s == null) {
             return new Status(false, 0, 0, 0);
         }
-        return status(s.muteStart, s.muteEnd);
+        return status(s.muteStart, s.muteEnd, s.muteInitial);
     }
 
     public synchronized Status ban(UUID p) {
@@ -114,7 +133,7 @@ public final class SanctionManager implements Listener {
         if (s == null) {
             return new Status(false, 0, 0, 0);
         }
-        return status(s.banStart, s.banEnd);
+        return status(s.banStart, s.banEnd, s.banInitial);
     }
 
     public synchronized int warns(UUID p) {
@@ -138,12 +157,12 @@ public final class SanctionManager implements Listener {
         return "bannato per " + fmt(s.noteMs) + " perche' ha raggiunto " + MAX_WARNS + " warn";
     }
 
-    private static Status status(long start, long end) {
+    private static Status status(long start, long end, long initial) {
         boolean active = end > System.currentTimeMillis();
         if (!active) {
             return new Status(false, 0, 0, 0);
         }
-        return new Status(true, start, end, Math.max(1, end - start));
+        return new Status(true, start, end, initial > 0 ? initial : Math.max(1, end - start));
     }
 
     public synchronized List<Entry> history(UUID p, Kind kind) {
@@ -175,6 +194,7 @@ public final class SanctionManager implements Listener {
             } else {
                 s.muteStart = now;
                 s.muteEnd = plus(now, ms);
+                s.muteInitial = ms;
             }
             record(p, Kind.MUTE, "ADD", by, ms, reason, "");
             save();
@@ -184,24 +204,33 @@ public final class SanctionManager implements Listener {
         fire(p);
     }
 
-    public void reduceMute(UUID p, long ms, UUID by) {
+    /** RIDUCI: cambia solo la scadenza; la durata iniziale resta. Oltre il rimanente = sanzione revocata (nota col motivo). */
+    public ReduceResult reduceMute(UUID p, long ms, UUID by) {
         if (ms <= 0) {
-            return;
+            return ReduceResult.NONE;
         }
+        ReduceResult res;
         synchronized (this) {
             State s = state(p);
             long now = System.currentTimeMillis();
             if (s.muteEnd <= now) {
-                return;
+                return ReduceResult.NONE;
             }
-            s.muteEnd -= ms;
-            if (s.muteEnd <= now) {
+            long left = s.muteEnd - now;
+            if (SanctionMath.revokes(s.muteEnd, now, ms)) {
                 clearMute(s);
+                res = ReduceResult.REVOKED;
+                record(p, Kind.MUTE, "REDUCE", by, ms, "", "mute revocato: la riduzione (" + fmt(ms)
+                        + ") supera il tempo rimasto (" + fmt(left) + ")");
+            } else {
+                s.muteEnd = SanctionMath.reducedEnd(s.muteEnd, ms);
+                res = ReduceResult.REDUCED;
+                record(p, Kind.MUTE, "REDUCE", by, ms, "", "");
             }
-            record(p, Kind.MUTE, "REDUCE", by, ms, "", "");
             save();
         }
         fire(p);
+        return res;
     }
 
     public void removeMute(UUID p, UUID by) {
@@ -228,6 +257,7 @@ public final class SanctionManager implements Listener {
     private static void clearMute(State s) {
         s.muteStart = 0;
         s.muteEnd = 0;
+        s.muteInitial = 0;
     }
 
     // ------------------------------------------------------------------ ban
@@ -244,6 +274,7 @@ public final class SanctionManager implements Listener {
             } else {
                 s.banStart = now;
                 s.banEnd = plus(now, ms);
+                s.banInitial = ms;
                 s.banFromWarns = false;
             }
             record(p, Kind.BAN, "ADD", by, ms, reason, "");
@@ -254,25 +285,33 @@ public final class SanctionManager implements Listener {
         fire(p);
     }
 
-    public void reduceBan(UUID p, long ms, UUID by) {
+    /** RIDUCI: cambia solo la scadenza; la durata iniziale resta. Oltre il rimanente = sanzione revocata (nota col motivo). */
+    public ReduceResult reduceBan(UUID p, long ms, UUID by) {
         if (ms <= 0) {
-            return;
+            return ReduceResult.NONE;
         }
+        ReduceResult res;
         synchronized (this) {
             State s = state(p);
             long now = System.currentTimeMillis();
             if (s.banEnd <= now) {
-                return;
+                return ReduceResult.NONE;
             }
-            s.banEnd -= ms;
-            boolean ended = s.banEnd <= now;
-            record(p, Kind.BAN, "REDUCE", by, ms, "", ended ? "il ban e' terminato" : "");
-            if (ended) {
+            long left = s.banEnd - now;
+            if (SanctionMath.revokes(s.banEnd, now, ms)) {
                 endBanState(s);
+                res = ReduceResult.REVOKED;
+                record(p, Kind.BAN, "REDUCE", by, ms, "", "ban revocato: la riduzione (" + fmt(ms)
+                        + ") supera il tempo rimasto (" + fmt(left) + ")");
+            } else {
+                s.banEnd = SanctionMath.reducedEnd(s.banEnd, ms);
+                res = ReduceResult.REDUCED;
+                record(p, Kind.BAN, "REDUCE", by, ms, "", "");
             }
             save();
         }
         fire(p);
+        return res;
     }
 
     /** Sban. */
@@ -307,6 +346,7 @@ public final class SanctionManager implements Listener {
         }
         s.banStart = 0;
         s.banEnd = 0;
+        s.banInitial = 0;
         s.banFromWarns = false;
     }
 
@@ -337,6 +377,7 @@ public final class SanctionManager implements Listener {
                 } else {
                     s.banStart = now;
                     s.banEnd = plus(now, ms);
+                    s.banInitial = ms;
                     s.noteType = 1;
                     record(p, Kind.BAN, "AUTO_BAN", by, ms, "", "bannato per " + fmt(ms)
                             + " perche' ha raggiunto " + MAX_WARNS + " warn");
@@ -425,6 +466,7 @@ public final class SanctionManager implements Listener {
                     } else {
                         s.banStart = now;
                         s.banEnd = plus(now, ms);
+                        s.banInitial = ms;
                         s.banFromWarns = false;
                     }
                     record(target, Kind.BAN, "ADD", by, ms, reason, note);
@@ -445,6 +487,7 @@ public final class SanctionManager implements Listener {
                     } else {
                         s.muteStart = now;
                         s.muteEnd = plus(now, ms);
+                        s.muteInitial = ms;
                     }
                     record(target, Kind.MUTE, "ADD", by, ms, reason, note);
                     save();
@@ -576,7 +619,7 @@ public final class SanctionManager implements Listener {
             return;
         }
         event.setCancelled(true);
-        GuiMsg.send(plugin, pl, "&cSei mutato. &7Tempo rimasto: &f" + fmt(st.endMs() - System.currentTimeMillis()));
+        GuiMsg.send(plugin, pl, "&cSei mutato. &7Durata: &f" + durText(st.totalMs()) + " &7Mancano: &f" + fmt(st.endMs() - System.currentTimeMillis()));
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
@@ -602,7 +645,7 @@ public final class SanctionManager implements Listener {
             return;
         }
         event.setCancelled(true);
-        GuiMsg.send(plugin, pl, "&cSei mutato. &7Tempo rimasto: &f" + fmt(st.endMs() - System.currentTimeMillis()));
+        GuiMsg.send(plugin, pl, "&cSei mutato. &7Durata: &f" + durText(st.totalMs()) + " &7Mancano: &f" + fmt(st.endMs() - System.currentTimeMillis()));
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -656,7 +699,9 @@ public final class SanctionManager implements Listener {
         Component c = Component.empty()
                 .append(plugin.color("&cSei stato bannato."))
                 .append(Component.newline())
-                .append(plugin.color("&7Tempo rimasto: &f" + fmt(remaining)));
+                .append(plugin.color("&7Durata: &f" + durText(ban(p).totalMs())))
+                .append(Component.newline())
+                .append(plugin.color("&7Mancano: &f" + fmt(remaining)));
         String reason = lastReason(p, Kind.BAN);
         if (!reason.isEmpty()) {
             c = c.append(Component.newline()).append(plugin.color("&7Motivo: &f" + reason));
@@ -666,11 +711,25 @@ public final class SanctionManager implements Listener {
         return c;
     }
 
+    /** Motivo senza il messaggio staff (vedi SanctionMath). */
+    public static String reasonText(Entry e) {
+        return SanctionMath.reasonText(e.reason());
+    }
+
+    /** Solo il messaggio scritto a mano dallo staff, "" se non c'e' (vedi SanctionMath). */
+    public static String staffNote(Entry e) {
+        return SanctionMath.staffNote(e.reason());
+    }
+
+    private static String durText(long ms) {
+        return ms > FOREVER_MS / 2 ? "permanente" : fmt(ms);
+    }
+
     private synchronized String lastReason(UUID p, Kind kind) {
         for (Entry e : entries.descendingMap().values()) {
             if (e.target().equals(p) && e.kind() == kind && "ADD".equals(e.action())
                     && e.reason() != null && !e.reason().isEmpty()) {
-                return e.reason();
+                return reasonText(e);
             }
         }
         return "";
@@ -697,8 +756,8 @@ public final class SanctionManager implements Listener {
             Player pl = Bukkit.getPlayer(p);
             Status st = mute(p);
             if (pl != null && st.active()) {
-                GuiMsg.send(plugin, pl, "&cSei stato mutato. &7Tempo: &f"
-                        + fmt(st.endMs() - System.currentTimeMillis()));
+                GuiMsg.send(plugin, pl, "&cSei stato mutato. &7Durata: &f"
+                        + durText(st.totalMs()) + " &7Mancano: &f" + fmt(st.endMs() - System.currentTimeMillis()));
             }
         });
     }
@@ -834,6 +893,10 @@ public final class SanctionManager implements Listener {
                     s.muteEnd = c.getLong("mute-end");
                     s.banStart = c.getLong("ban-start");
                     s.banEnd = c.getLong("ban-end");
+                    // migrazione: senza durata iniziale salvata = max(scadenza - creazione, rimanente)
+                    long nowM = System.currentTimeMillis();
+                    s.muteInitial = SanctionMath.migrateInitial(c.getLong("mute-initial", 0), s.muteStart, s.muteEnd, nowM);
+                    s.banInitial = SanctionMath.migrateInitial(c.getLong("ban-initial", 0), s.banStart, s.banEnd, nowM);
                     s.banFromWarns = c.getBoolean("ban-from-warns");
                     s.warns = Math.max(0, Math.min(MAX_WARNS, c.getInt("warns")));
                     s.noteType = c.getInt("note-type");
@@ -881,6 +944,8 @@ public final class SanctionManager implements Listener {
             y.set(p + "mute-end", s.muteEnd);
             y.set(p + "ban-start", s.banStart);
             y.set(p + "ban-end", s.banEnd);
+            y.set(p + "mute-initial", s.muteInitial);
+            y.set(p + "ban-initial", s.banInitial);
             y.set(p + "ban-from-warns", s.banFromWarns);
             y.set(p + "warns", s.warns);
             y.set(p + "note-type", s.noteType);
