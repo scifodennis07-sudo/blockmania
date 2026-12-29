@@ -1,0 +1,628 @@
+{
+ "player": "Tester",
+ "steps": [
+  {
+   "name": "setup",
+   "wait": 2,
+   "noshot": true,
+   "actions": [
+    {
+     "do": "con",
+     "text": "gamerule doDaylightCycle false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule doWeatherCycle false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "time set 6000",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "weather clear",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule sendCommandFeedback false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule logAdminCommands false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule announceAdvancements false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamemode creative Tester",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "recipe give Tester *",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 4
+    },
+    {
+     "do": "con",
+     "text": "adminmania economy coin get 2500 DrakoBlu",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "adminmania economy blockcoin get 40 DrakoBlu",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "adminmania economy coin get 900 Zaffiro77",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 14
+    }
+   ],
+   "pre": []
+  },
+  {
+   "name": "f01_ricompense",
+   "cmd": "/bm ricompense",
+   "wait": 4,
+   "gui": true
+  },
+  {
+   "name": "f01b_chiudi",
+   "key": "Escape",
+   "wait": 1
+  },
+  {
+   "name": "f02_ricompense_bis",
+   "cmd": "/bm ricompense",
+   "wait": 4,
+   "gui": true
+  },
+  {
+   "name": "f02b_chiudi",
+   "key": "Escape",
+   "wait": 1
+  },
+  {
+   "name": "rel_profilo_main",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "cmd",
+     "text": "/adminmania userprofile Tester",
+     "wait": 0.5,
+     "open": false
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "shot",
+     "name": "rel_profilo_pagina1"
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "rel_assegni",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "cmd",
+     "text": "/bm guitest assegni",
+     "wait": 0.5,
+     "open": false
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "actions": [
+    {
+     "do": "shot",
+     "name": "rel_assegni_aperto"
+    },
+    {
+     "do": "slot",
+     "n": 19,
+     "hover": 0.5,
+     "after": 1.5
+    },
+    {
+     "do": "slot",
+     "n": 43,
+     "hover": 0.5,
+     "after": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "rel_assegni_p10"
+    },
+    {
+     "do": "slot",
+     "n": 42,
+     "hover": 0.5,
+     "after": 1.5
+    },
+    {
+     "do": "slot",
+     "n": 42,
+     "hover": 0.5,
+     "after": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "rel_assegni_p12"
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "s1_stack_scrivi",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "cmd",
+     "text": "/adminmania userprofile DrakoBlu",
+     "wait": 0.5,
+     "open": false
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "wait": 2,
+   "post": [],
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 1.5
+    },
+    {
+     "do": "slot",
+     "n": 44,
+     "hover": 0.35,
+     "after": 1.6
+    },
+    {
+     "do": "slot",
+     "n": 19,
+     "hover": 0.35,
+     "after": 1.6
+    },
+    {
+     "do": "shot",
+     "name": "d01_ext"
+    },
+    {
+     "do": "slot",
+     "n": 13,
+     "hover": 0.35,
+     "after": 1.6
+    },
+    {
+     "do": "shot",
+     "name": "d02_scrivi_sopra_a"
+    },
+    {
+     "do": "sleep",
+     "s": 0.15
+    },
+    {
+     "do": "shot",
+     "name": "d03_blink_b"
+    },
+    {
+     "do": "sleep",
+     "s": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 0.45
+    },
+    {
+     "do": "sleep",
+     "s": 0.6
+    },
+    {
+     "do": "sleep",
+     "s": 0.2
+    },
+    {
+     "do": "shot",
+     "name": "d07_blink_f"
+    },
+    {
+     "do": "slot",
+     "n": 46,
+     "hover": 0.35,
+     "after": 1.6
+    },
+    {
+     "do": "shot",
+     "name": "d08_dopo_back"
+    }
+   ]
+  },
+  {
+   "name": "s2_conferma_toast",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "cmd",
+     "text": "/adminmania userprofile DrakoBlu",
+     "wait": 0.5,
+     "open": false
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "wait": 2,
+   "post": [],
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 1.5
+    },
+    {
+     "do": "slot",
+     "n": 44,
+     "hover": 0.35,
+     "after": 1.6
+    },
+    {
+     "do": "slot",
+     "n": 32,
+     "hover": 0.35,
+     "after": 1.6
+    },
+    {
+     "do": "slot",
+     "n": 50,
+     "hover": 0.35,
+     "after": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "d10_conferma_sopra"
+    },
+    {
+     "do": "slot",
+     "n": 41,
+     "hover": 0.35,
+     "after": 0.3
+    },
+    {
+     "do": "shot",
+     "name": "d11_toast_a"
+    },
+    {
+     "do": "sleep",
+     "s": 0.5
+    },
+    {
+     "do": "shot",
+     "name": "d12_toast_b"
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "shot",
+     "name": "d13_toast_c"
+    }
+   ]
+  },
+  {
+   "name": "s3_cronolista",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "cmd",
+     "text": "/bm guitest cronolista",
+     "wait": 0.5,
+     "open": false
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "wait": 2,
+   "post": [],
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "d20_cronolista"
+    },
+    {
+     "do": "hover",
+     "n": 7,
+     "hover": 1.0
+    },
+    {
+     "do": "shot",
+     "name": "d21_cronolista_filtro"
+    }
+   ]
+  },
+  {
+   "name": "s5_sanzione_regole",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "cmd",
+     "text": "/adminmania userprofile Zaffiro77",
+     "wait": 0.5,
+     "open": false
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "wait": 2,
+   "post": [],
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 1.5
+    },
+    {
+     "do": "slot",
+     "n": 11,
+     "hover": 0.35,
+     "after": 1.6
+    },
+    {
+     "do": "shot",
+     "name": "d40_mute"
+    },
+    {
+     "do": "slot",
+     "n": 30,
+     "hover": 0.35,
+     "after": 1.6
+    },
+    {
+     "do": "shot",
+     "name": "d41_mute_sel"
+    },
+    {
+     "do": "slot",
+     "n": 41,
+     "hover": 0.35,
+     "after": 2.0
+    },
+    {
+     "do": "shot",
+     "name": "d42_dopo_ok"
+    },
+    {
+     "do": "slot",
+     "n": 10,
+     "hover": 0.35,
+     "after": 1.8
+    },
+    {
+     "do": "shot",
+     "name": "d43_dopo_regola"
+    },
+    {
+     "do": "slot",
+     "n": 33,
+     "hover": 0.35,
+     "after": 1.0
+    },
+    {
+     "do": "shot",
+     "name": "d44_dopo_no"
+    }
+   ]
+  },
+  {
+   "name": "s7_solo",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "cmd",
+     "text": "/bm guitest cmdset",
+     "wait": 0.5,
+     "open": false
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "wait": 2,
+   "post": [],
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "d60_cmdset"
+    }
+   ]
+  },
+  {
+   "name": "f10_profilo_p2",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 8.5 180 12",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "cmd",
+     "text": "/adminmania userprofile Tester",
+     "wait": 0.5,
+     "open": false
+    },
+    {
+     "do": "sleep",
+     "s": 3.0
+    }
+   ],
+   "wait": 2,
+   "post": [],
+   "actions": [
+    {
+     "do": "sleep",
+     "s": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "f10_p1"
+    },
+    {
+     "do": "slot",
+     "n": 44,
+     "hover": 0.35,
+     "after": 1.6
+    },
+    {
+     "do": "shot",
+     "name": "f11_p2"
+    },
+    {
+     "do": "slot",
+     "n": 19,
+     "hover": 0.35,
+     "after": 1.6
+    },
+    {
+     "do": "shot",
+     "name": "f12_p2_click19"
+    },
+    {
+     "do": "slot",
+     "n": 25,
+     "hover": 0.35,
+     "after": 1.6
+    },
+    {
+     "do": "shot",
+     "name": "f13_p2_click25"
+    }
+   ]
+  }
+ ]
+}
