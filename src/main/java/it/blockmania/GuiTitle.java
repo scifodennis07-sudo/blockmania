@@ -21,6 +21,8 @@ public final class GuiTitle {
     private final BlockMania plugin;
     private Component result = Component.empty();
     private int cursor;
+    /** Di quanto la posizione REALE del cursore supera quella contata (es. dopo atComponent(cursor, vuoto, -7): il conto torna indietro, lo schermo no). */
+    private int drift;
 
     /** Popup sopra popup: livello 0 = normale, 1 e 2 = disegnati con i font "_b" / "_c" (strati sopra il popup di sotto). */
     public int layer;
@@ -45,6 +47,11 @@ public final class GuiTitle {
     /** Suffisso dei font dei popup per il livello di sovrapposizione. */
     public String sfx() {
         return layer == 0 ? "" : layer == 1 ? "_b" : "_c";
+    }
+
+    /** Posizione reale del cursore (conto + correzioni dei pezzi vuoti): da qui si continua il titolo (popup sopra popup, toast). */
+    public int realCursor() {
+        return cursor + drift;
     }
 
     /** Dove si trova il cursore adesso (in pixel dall'inizio del titolo). */
@@ -117,6 +124,9 @@ public final class GuiTitle {
         }
         result = result.append(component);
         cursor = x + advance;
+        if (Component.empty().equals(component)) {
+            drift -= advance;   // un pezzo vuoto sposta solo il conto, non lo schermo
+        }
         return this;
     }
 
@@ -151,7 +161,7 @@ public final class GuiTitle {
     }
 
     public Component build() {
-        rememberEnd(result, cursor);
+        rememberEnd(result, cursor + drift);
         return result;
     }
 

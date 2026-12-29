@@ -37,7 +37,7 @@ import java.util.regex.Pattern;
 public final class GuiToast {
 
     /** Uguali a tools/genera_font_toast.py del pack. */
-    static final int TOP = 7;
+    static final int TOP = -9;   // il riquadro a una riga sta tutto SOPRA la targhetta del titolo della GUI (quelli a piu' righe scendono un po')
     static final int PASSO = 7;
     static final int ROWS = 3;
     static final int LEVELS = 4;

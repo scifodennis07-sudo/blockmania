@@ -266,7 +266,7 @@ public final class CmdPopups implements Listener {
         }
         h.kind = kind;
         h.title = g.build();
-        h.end = g.cursor();
+        h.end = g.realCursor();
         h.layer = g.layer;
         h.parentTitle = g.parentTitle;
         h.parentEnd = g.parentEnd;
@@ -643,7 +643,7 @@ public final class CmdPopups implements Listener {
             int row = i / 5;
             int col = i % 5;
             int grp = (groupOf(rules.get(first + i).code()) - 1) % 5;
-            GnUi.glyph(g, "cpc.r" + row + "." + GRP[grp], 18 * col);
+            GnUi.glyph(g, "cpc.r" + row + "." + GRP[grp], 25 * col);   // celle larghe 1.97.0: passo 25 px (il PNG ha la cella in colonna 0)
         }
         // popup SCELTA REGOLA come in 1.97.0 (grafica originale approvata): titolo INTERO nella barra (interno 66 px: "REGOLA BAN / WARN / MUTE" stanno tutti)
         tinyC2(g, "REGOLA " + kindLabel, 189, GnCmdLayout.row("lista", "title"), 66, WHITE, SH_TITLE);
