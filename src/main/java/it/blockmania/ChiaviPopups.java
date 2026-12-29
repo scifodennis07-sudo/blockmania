@@ -15,7 +15,7 @@ import java.util.function.Consumer;
 
 /**
  * Popup CHIAVI / ASSEGNI / BUONI del profilo (pagina 2), sistema velo + popup (CmdPopups): le celle sono slot con l'OGGETTO vero (tooltip),
- * sotto il numero (-10 -1 [numero] +1 +10, il numero si scrive cliccandolo) e INDIETRO / DAI. DAI trasforma nel conto del player (ChiaviBuoni) il numero scelto
+ * sotto il numero (-10 -1 [numero] +1 +10, il numero si scrive cliccandolo; i BUONI invece hanno grado + durata e DAI ne da' uno) e INDIETRO / DAI. DAI trasforma nel conto del player (ChiaviBuoni) il numero scelto
  * di pezzi in item veri (inventario, se pieno deposito; offline solo deposito). Layout: GnCmdLayout (generato dal pack), popup "chiavi", "assegni", "buoni".
  */
 public final class ChiaviPopups {
@@ -24,6 +24,7 @@ public final class ChiaviPopups {
         UUID target;
         String cat;
         int sel;
+        int dur;   // buoni: durata scelta (indice in ChiaviBuoni.BUONI_DURATE)
         long qty = 1;
         CmdPopups.Bg bg;
         Runnable back;
@@ -59,6 +60,10 @@ public final class ChiaviPopups {
         ChiaviBuoni cb = plugin.getChiaviBuoni();
         CmdPopups cp = plugin.getCmdPopups();
         String pop = st.cat;
+        if (pop.equals(ChiaviBuoni.BUONI)) {
+            drawBuoni(viewer, st);
+            return;
+        }
         List<String> types = cb.types(pop);
         int cells = 0;   // celle tipo davvero disegnate dal layout (assegni: 7 = 4 palle, coin, blockcoin, colpo potenziato)
         while (cells < MAX_CELLS && GnCmdLayout.slots(pop, "item" + cells).length > 0) {
@@ -131,6 +136,75 @@ public final class ChiaviPopups {
         cp.bind(h, pop, "num", "&f" + qty, List.of("&7da 1 in su", "", "&eclicca per scrivere il numero"),
                 () -> cp.drawWrite(viewer, st.bg, 1, max, String.valueOf(qty), v -> redraw(viewer, st, v), () -> draw(viewer, st)));
         cp.bind(h, pop, "ok", "&adai", "&eclicca per dare &f" + qty, () -> give(viewer, st, type));
+        cp.show(viewer, h);
+    }
+
+    /**
+     * BUONI VIP: si sceglie il grado (5 celle: VIP, MVP, DELUXE, ELITE, ROYAL) e sotto la durata (7 / 14 / 30 giorni / permanente), poi DAI
+     * consegna UN buono di quel grado e di quella durata. Niente numero: -10 -1 +1 +10 non esistono in questo popup.
+     */
+    private void drawBuoni(Player viewer, State st) {
+        ChiaviBuoni cb = plugin.getChiaviBuoni();
+        CmdPopups cp = plugin.getCmdPopups();
+        String pop = ChiaviBuoni.BUONI;
+        List<String> grades = VipGrades.ALL;
+        st.sel = Math.max(0, Math.min(st.sel, grades.size() - 1));
+        st.dur = Math.max(0, Math.min(st.dur, ChiaviBuoni.BUONI_DURATE.length - 1));
+        String grade = grades.get(st.sel);
+        int days = ChiaviBuoni.BUONI_DURATE[st.dur];
+        String type = ChiaviBuoni.voucherType(grade, days);
+
+        GuiTitle g = new GuiTitle(plugin);
+        st.bg.draw.accept(g);
+        GnUi.glyph(g, "cp." + pop);
+        GnUi.glyph(g, "cpo." + pop + ".item" + st.sel);
+        GnUi.glyph(g, "cpo." + pop + ".dur" + st.dur);
+        cp.title(g, pop, pop.toUpperCase(Locale.ROOT));
+        cp.tinyC2(g, grade.toUpperCase(Locale.ROOT) + " " + ChiaviBuoni.durationText(days).toUpperCase(Locale.ROOT), 189,
+                GnCmdLayout.row(pop, "cap1"), 124, CmdPopups.DARK, null);
+        CmdPopups.H h = cp.holder(g, st.bg);
+
+        cp.bind(h, pop, "x", "&cindietro", "&eclicca per tornare al profilo", () -> cp.leave(h, st.back));
+        cp.bind(h, pop, "back", "&cindietro", "&eclicca per tornare al profilo", () -> cp.leave(h, st.back));
+        cp.bind(h, pop, "info", "&einformazioni", List.of("&7di: &f" + nameOf(st.target),
+                "&71. scegli il grado", "&72. scegli la durata", "&7dai: consegna 1 buono", "&7(tasto destro sul buono: dà il grado)"), null);
+        for (int i = 0; i < grades.size(); i++) {
+            final int idx = i;
+            ItemStack shown = cb.preview(pop, ChiaviBuoni.voucherType(grades.get(i), days));
+            if (shown == null) {
+                continue;
+            }
+            ItemMeta m = shown.getItemMeta();
+            List<Component> lore = new ArrayList<>();
+            if (m.lore() != null) {
+                lore.addAll(m.lore());
+            }
+            lore.add(plugin.text(" "));
+            lore.add(plugin.text(idx == st.sel ? "&7scelto" : "&eclicca per sceglierlo"));
+            m.lore(lore);
+            LoreWrap.fix(m);
+            shown.setItemMeta(m);
+            for (int s : GnCmdLayout.slots(pop, "item" + i)) {
+                h.inv.setItem(s, shown);
+                h.actions.put(s, () -> {
+                    st.sel = idx;
+                    draw(viewer, st);
+                });
+            }
+        }
+        for (int i = 0; i < ChiaviBuoni.BUONI_DURATE.length; i++) {
+            final int idx = i;
+            String txt = ChiaviBuoni.durationText(ChiaviBuoni.BUONI_DURATE[i]);
+            cp.bind(h, pop, "dur" + i, "&f" + txt, idx == st.dur ? "&7scelta" : "&eclicca per scegliere: " + txt, () -> {
+                st.dur = idx;
+                draw(viewer, st);
+            });
+        }
+        cp.bind(h, pop, "ok", "&adai", List.of("&eclicca per dare 1 buono", "&f" + grade.toUpperCase(Locale.ROOT) + " " + ChiaviBuoni.durationText(days)),
+                () -> {
+                    st.qty = 1;
+                    give(viewer, st, type);
+                });
         cp.show(viewer, h);
     }
 

@@ -620,7 +620,11 @@ buoni:
     particella: "HAPPY_VILLAGER"
     quantita: 20
   messaggio: "&7hai incassato un buono: &6%valore%"
-  tipi:                         # al massimo i primi 5 (le celle del popup sono 5); ogni buono ha un ID unico e si incassa UNA volta
+  # 2.1.1: i buoni che si danno (popup, /adminmania items dai buono <tipo>) sono i 20 buoni-GRADO: <grado>-<durata>, grado = vip mvp deluxe elite royal,
+  # durata = 7g 14g 30g perm (es. mvp-14g, royal-perm). Tasto destro = imposta quel grado (perm = senza scadenza). Un grado piu' alto del buono non si abbassa mai
+  # (il buono resta al player); stesso grado = si sommano i giorni. Il modello di ogni grado e' nel pack (buono_grado_<grado>, cmd 6120..6124; cambiabile con cmd-grado.<grado>).
+  # I tipi qui sotto sono SOLO i vecchi buoni gia' emessi (coin / VIP a giorni): restano incassabili ma non compaiono piu' nel popup.
+  tipi:                         # vecchi buoni: ogni buono ha un ID unico e si incassa UNA volta
     coin100:
       cmd: 6110                 # item/new_item/buono_coin
       label: "100 COIN"

@@ -34,6 +34,7 @@ public final class NumeriAssegniCheck {
             }
         }
         pops.remove("scrivi");
+        pops.remove("buoni");   // 2.1.1: i buoni non hanno piu' il numero (grado + durata)
         for (String p : pops) {
             int[] num = rect.get(p + ".num");
             String[] ids = {"m10", "m1", "p1", "p10"};
@@ -52,7 +53,7 @@ public final class NumeriAssegniCheck {
             int[] back = rect.get(p + ".back");
             ok(p + ": i numeri stanno sopra INDIETRO / DAI", back != null && num[1] < back[1]);
         }
-        for (String need : new String[]{"chiavi", "assegni", "buoni", "qty", "qtyvar", "numero", "cmdnum", "riduci", "vipdurata"}) {
+        for (String need : new String[]{"chiavi", "assegni", "qty", "qtyvar", "numero", "cmdnum", "riduci", "vipdurata"}) {
             ok("popup con numero coperto: " + need, pops.contains(need));
         }
 
@@ -63,6 +64,10 @@ public final class NumeriAssegniCheck {
         ok("assegni: NIENTE item7", GnCmdLayout.slots("assegni", "item7").length == 0);
         ok("chiavi: 4 celle", GnCmdLayout.slots("chiavi", "item3").length == 1 && GnCmdLayout.slots("chiavi", "item4").length == 0);
         ok("buoni: 5 celle", GnCmdLayout.slots("buoni", "item4").length == 1 && GnCmdLayout.slots("buoni", "item5").length == 0);
+        for (int i = 0; i < 4; i++) {
+            ok("buoni: durata dur" + i, GnCmdLayout.slots("buoni", "dur" + i).length == 3);
+        }
+        ok("buoni: niente numero ne' +-", !pops.contains("buoni") && GnCmdLayout.slots("buoni", "num").length == 0 && GnCmdLayout.slots("buoni", "p1").length == 0);
 
         // 3) regole degli assegni
         ok("7 tipi", ChequeRules.KINDS.size() == 7);
@@ -81,6 +86,10 @@ public final class NumeriAssegniCheck {
             ok("ChiaviPopups lega " + id, chiavi.contains("\"" + id + "\""));
         }
         ok("ChiaviPopups: i +- non consegnano (solo redraw)", !chiavi.contains("\"p10\", \"&a+10\", null, () -> give("));
+        ok("ChiaviPopups: popup buoni con grado + durata", chiavi.contains("drawBuoni") && chiavi.contains("\"dur\" + i"));
+        String cb = read("src/main/java/it/blockmania/ChiaviBuoni.java");
+        ok("ChiaviBuoni: 7 / 14 / 30 / permanente", cb.contains("BUONI_DURATE = {7, 14, 30, 0}"));
+        ok("ChiaviBuoni: un grado piu' alto non si abbassa", cb.contains("have > want"));
         String cmd = read("src/main/java/it/blockmania/CmdPopups.java");
         ok("CmdPopups: nessun ramo 'solo tastierino' (spec.typed)", !cmd.contains("s.spec.typed"));
         String pow = read("src/main/java/it/blockmania/UserProfilePowers.java");

@@ -12,9 +12,9 @@ import java.util.function.Consumer;
 
 /**
  * Popup della pagina 2 del profilo (1.99.5), sistema "velo + popup trasparente + overlay" di CmdPopups: RESET, CRONOLOGIA (scelta),
- * scelta del RANK VIP, DURATA del VIP (giorni scrivibili o permanente), MODIFICA VIP, RANK SPECIALI.
+ * scelta del RANK VIP (con info del grado attuale e TOGLI VIP), DURATA del VIP (giorni scrivibili o permanente), RANK SPECIALI.
  * Pulsanti = slot cliccabili, rettangoli e slot da GnCmdLayout (generato da tools/popup_griglia.py del pack, popup reset, cronologia,
- * viprank, vipdurata, vipmod, rankspec). Nessun tasto Q: ogni azione e' un click normale; le eliminazioni passano dal popup conferma.
+ * viprank, vipdurata, vipinfo, rankspec). Nessun tasto Q: ogni azione e' un click normale; le eliminazioni passano dal popup conferma.
  * Questa classe disegna e chiama i callback; la logica (SpecialRanks, PEX, audit) resta in UserProfileGui.
  */
 public final class ProfilePopups {
@@ -25,14 +25,17 @@ public final class ProfilePopups {
     /** Massimo giorni scrivibili per la durata del VIP (10 anni). */
     static final int MAX_DAYS = 3650;
 
-    /** Colore (codice &) di ogni rank VIP: quello del suo riquadro nel popup (VIP arancione, MVP blu, DELUXE verde, ELITE viola, ROYAL rosso). */
+    /**
+     * Colore (codice &) di ogni grado VIP, lo stesso del suo riquadro nel popup, della barra del profilo e delle pex di tab / chat / nametag (pack: tools/colori_gradi.py):
+     * VIP verde, MVP blu, DELUXE magenta, ELITE rosso, ROYAL oro.
+     */
     static String gradeColor(String grade) {
         return switch (grade) {
             case "mvp" -> "&9";
-            case "deluxe" -> "&a";
-            case "elite" -> "&5";
-            case "royal" -> "&c";
-            default -> "&6";
+            case "deluxe" -> "&d";
+            case "elite" -> "&c";
+            case "royal" -> "&6";
+            default -> "&a";
         };
     }
 
@@ -41,13 +44,14 @@ public final class ProfilePopups {
         return grade == null ? "PLAYER" : grade.toUpperCase(Locale.ROOT);
     }
 
-    /** Colore del rank speciale nel tooltip (come l'overlay del popup). */
-    private static String specialColor(String rank) {
+    /** Colore del rank speciale (toni sobri, gli stessi di pex e barre del profilo: pack tools/colori_gradi.py, tono medio). */
+    static String specialColor(String rank) {
         return switch (rank) {
-            case "youtuber" -> "&c";
-            case "streamer" -> "&5";
-            case "partner" -> "&a";
-            default -> "&6";
+            case "youtuber" -> "&#a94c40";
+            case "streamer" -> "&#75639f";
+            case "booster" -> "&#b87a98";
+            case "partner" -> "&#468b87";
+            default -> "&f";
         };
     }
 
@@ -113,38 +117,95 @@ public final class ProfilePopups {
 
     // ------------------------------------------------------------------ scelta del RANK VIP
 
+    /** Ricompense brevi di un grado (una riga ciascuna): vault del deposito e moltiplicatore della giornaliera, da config. */
+    List<String> rewardLines(String grade) {
+        List<String> out = new ArrayList<>();
+        VaultManager vm = plugin.getVault();
+        if (vm != null) {
+            out.add("&7deposito: &f" + vm.countOf(grade) + " vault");
+        }
+        double mult = plugin.getConfig().getDouble("rewards-gui.daily.grade-multipliers." + grade, 1.0);
+        String m = mult == Math.rint(mult) ? String.valueOf((long) mult) : String.valueOf(mult);
+        out.add("&7giornaliera: &fx" + m);
+        return out;
+    }
+
     /**
-     * Lista dei rank VIP (VIP, MVP, DELUXE, ELITE, ROYAL), ognuno un riquadro col suo colore. current (o null) = rank che il player ha gia':
-     * si vede premuto e non si sceglie. barTitle = titolo nella barra ("AGGIUNGI VIP" / "MODIFICA VIP"), caption = riga sopra i riquadri.
+     * Lista dei rank VIP (VIP, MVP, DELUXE, ELITE, ROYAL), ognuno un riquadro col suo colore. current = rank che il player ha gia' (null = nessuno):
+     * il suo riquadro ha il bordo blu "selezionato" e al click chiama onCurrent (info + TOGLI VIP); i gradi PIU' BASSI sono grigi e non si scelgono
+     * (si puo' solo salire: per scendere si toglie il VIP); i gradi piu' alti chiamano onPick. Il tooltip di ogni grado elenca le sue ricompense.
+     * barTitle = titolo nella barra ("AGGIUNGI VIP" / "MODIFICA VIP"), caption = riga sopra i riquadri.
      */
-    public void vipRank(Player p, CmdPopups.Bg bg, String barTitle, String caption, String who, String current, Consumer<String> onPick, Runnable onBack) {
+    public void vipRank(Player p, CmdPopups.Bg bg, String barTitle, String caption, String who, String current, Consumer<String> onPick, Runnable onCurrent, Runnable onBack) {
         String pop = "viprank";
+        int curIdx = current == null ? -1 : SpecialRanks.VIP_GRADES.indexOf(current);
         GuiTitle g = new GuiTitle(plugin);
         bg.draw.accept(g);
         GnUi.glyph(g, "cp.viprank");
-        if (current != null) {
-            GnUi.glyph(g, "cpo.viprank." + current);
+        for (String grade : SpecialRanks.VIP_GRADES) {
+            int idx = SpecialRanks.VIP_GRADES.indexOf(grade);
+            if (idx < curIdx) {
+                GnUi.glyph(g, "cpo.viprankoff." + grade);   // piu' basso dell'attuale: tasto grigio
+            } else if (idx == curIdx) {
+                GnUi.glyph(g, "cpo.viprank." + grade);      // attuale: bordo blu
+            }
         }
         cp().title(g, pop, barTitle, 84);
         cp().tinyC2(g, caption, 189, GnCmdLayout.row(pop, "cap"), 124, CmdPopups.DARK, null);
         CmdPopups.H h = cp().holder(g, bg);
         cp().bind(h, pop, "x", "&cindietro", "&eclicca per tornare indietro", () -> cp().leave(h, onBack));
         cp().bind(h, pop, "back", "&cindietro", "&eclicca per tornare indietro", () -> cp().leave(h, onBack));
-        List<String> info = new ArrayList<>(List.of("&7di: &f" + who, "&7grado ora: &f" + gradeName(current), "&7scegli il rank, poi la durata"));
-        cp().bind(h, pop, "info", "&einformazioni", info, null);
-        VaultManager vm = plugin.getVault();
-        for (String grade : SpecialRanks.VIP_GRADES) {
-            String color = gradeColor(grade);
-            List<String> lore = new ArrayList<>();
-            lore.add("&7rank: " + color + gradeName(grade));
-            if (vm != null) {
-                lore.add("&7vault: &f" + vm.countOf(grade));
-            }
-            lore.add("");
-            boolean now = grade.equals(current);
-            lore.add(now ? "&7e' il rank attuale" : "&eclicca per scegliere");
-            cp().bind(h, pop, grade, color + grade, lore, now ? null : () -> cp().leave(h, () -> onPick.accept(grade)));
+        List<String> info = new ArrayList<>(List.of("&7di: &f" + who, "&7grado ora: &f" + gradeName(current)));
+        if (current != null) {
+            info.add("&7si puo' solo salire di grado");
         }
+        cp().bind(h, pop, "info", "&einformazioni", info, null);
+        for (String grade : SpecialRanks.VIP_GRADES) {
+            int idx = SpecialRanks.VIP_GRADES.indexOf(grade);
+            String color = gradeColor(grade);
+            List<String> lore = new ArrayList<>(rewardLines(grade));
+            lore.add("");
+            Runnable action;
+            if (idx < curIdx) {
+                lore.add("&7grado piu' basso dell'attuale");
+                action = null;
+            } else if (idx == curIdx) {
+                lore.add("&eclicca per le informazioni");
+                action = () -> cp().leave(h, onCurrent);
+            } else {
+                lore.add(current == null ? "&eclicca per scegliere" : "&eclicca per salire a " + gradeName(grade));
+                action = () -> cp().leave(h, () -> onPick.accept(grade));
+            }
+            cp().bind(h, pop, grade, color + grade, lore, action);
+        }
+        cp().show(p, h);
+    }
+
+    // ------------------------------------------------------------------ info del grado attuale (TOGLI VIP)
+
+    /**
+     * Popup del grado ATTUALE (si arriva cliccandolo in MODIFICA VIP): da quando e' VIP, scadenza, ricompense del grado e TOGLI VIP (la conferma la chiede il chiamante).
+     * since = quando ha avuto il VIP (ms, 0 = non registrato), expiry = scadenza (ms, 0 = permanente).
+     */
+    public void vipInfo(Player p, CmdPopups.Bg bg, String grade, String who, long since, long expiry, Runnable onRemove, Runnable onBack) {
+        String pop = "vipinfo";
+        boolean perm = expiry <= 0;
+        GuiTitle g = new GuiTitle(plugin);
+        bg.draw.accept(g);
+        GnUi.glyph(g, "cp.vipinfo");
+        cp().title(g, pop, gradeName(grade), 84);
+        cp().tinyC2(g, since > 0 ? gradeName(grade) + " DAL " + dateOf(since) : gradeName(grade) + " DA DATA SCONOSCIUTA", 189, GnCmdLayout.row(pop, "cap1"), 124, CmdPopups.DARK, null);
+        cp().tinyC2(g, perm ? "PERMANENTE: NESSUNA SCADENZA" : "SCADE IL " + dateOf(expiry), 189, GnCmdLayout.row(pop, "cap2"), 124, CmdPopups.DARK, null);
+        cp().tinyC2(g, "RICOMPENSE DEL GRADO", 189, GnCmdLayout.row(pop, "rict"), 124, CmdPopups.WHITE, "&#1c202e");
+        CmdPopups.H h = cp().holder(g, bg);
+        cp().bind(h, pop, "x", "&cindietro", "&eclicca per tornare ai gradi", () -> cp().leave(h, onBack));
+        cp().bind(h, pop, "back", "&cindietro", "&eclicca per tornare ai gradi", () -> cp().leave(h, onBack));
+        cp().bind(h, pop, "info", "&einformazioni", List.of("&7di: &f" + who, "&7grado: " + gradeColor(grade) + gradeName(grade),
+                "&7da: &f" + (since > 0 ? DATE_TIME.format(Instant.ofEpochMilli(since)) : "non registrato"),
+                "&7scadenza: &f" + (perm ? "permanente" : DATE_TIME.format(Instant.ofEpochMilli(expiry)))), null);
+        cp().bind(h, pop, "ric", gradeColor(grade) + "ricompense " + grade, rewardLines(grade), null);
+        cp().bind(h, pop, "togli", "&ctogli vip", List.of("&7toglie il grado " + gradeName(grade), "", "&eclicca per togliere (poi la conferma)"),
+                () -> cp().leave(h, onRemove));
         cp().show(p, h);
     }
 
@@ -196,51 +257,6 @@ public final class ProfilePopups {
         cp().show(p, h);
     }
 
-    // ------------------------------------------------------------------ MODIFICA VIP
-
-    /** Cosa fa MODIFICA VIP: callback del chiamante (UserProfileGui), uno per tasto. */
-    public static final class VipModSpec {
-        public String grade;
-        /** Scadenza in ms (0 = permanente). */
-        public long expiry;
-        public String who = "";
-        public Runnable plus;
-        public Runnable minus;
-        public Runnable rank;
-        public Runnable duration;
-        public Runnable remove;
-        public Runnable back;
-    }
-
-    /** Popup MODIFICA VIP: + GIORNI, - GIORNI, RANK (cambia rank), DURATA (giorni o permanente), RIMUOVI VIP. */
-    public void vipMod(Player p, CmdPopups.Bg bg, VipModSpec s) {
-        String pop = "vipmod";
-        boolean perm = s.expiry <= 0;
-        String state = gradeName(s.grade) + (perm ? " PERMANENTE" : " - " + dateOf(s.expiry));
-        GuiTitle g = new GuiTitle(plugin);
-        bg.draw.accept(g);
-        GnUi.glyph(g, "cp.vipmod");
-        cp().title(g, pop, "MODIFICA VIP", 84);
-        cp().tinyC2(g, state, 189, GnCmdLayout.row(pop, "stato"), 124, CmdPopups.DARK, null);
-        CmdPopups.H h = cp().holder(g, bg);
-        cp().bind(h, pop, "x", "&cindietro", "&eclicca per tornare al profilo", () -> cp().leave(h, s.back));
-        cp().bind(h, pop, "back", "&cindietro", "&eclicca per tornare al profilo", () -> cp().leave(h, s.back));
-        cp().bind(h, pop, "info", "&einformazioni", List.of("&7di: &f" + s.who, "&7rank: " + gradeColor(s.grade) + gradeName(s.grade),
-                "&7durata: &f" + (perm ? "permanente" : "fino al " + DATE_TIME.format(Instant.ofEpochMilli(s.expiry)))), null);
-        String noDays = perm ? "&7e' permanente: usa durata" : null;
-        cp().bind(h, pop, "plus", "&a+ giorni", perm ? List.of("&7allunga il VIP", noDays) : List.of("&7allunga il VIP", "", "&eclicca per scegliere i giorni"),
-                () -> cp().leave(h, s.plus));
-        cp().bind(h, pop, "minus", "&6- giorni", perm ? List.of("&7accorcia il VIP", noDays) : List.of("&7accorcia il VIP", "", "&eclicca per scegliere i giorni"),
-                () -> cp().leave(h, s.minus));
-        cp().bind(h, pop, "rank", gradeColor(s.grade) + "rank", List.of("&7ora: " + gradeColor(s.grade) + gradeName(s.grade), "&7scegli un altro rank", "", "&eclicca per scegliere"),
-                () -> cp().leave(h, s.rank));
-        cp().bind(h, pop, "dur", "&bdurata", List.of("&7ora: &f" + (perm ? "permanente" : "scade il " + dateOf(s.expiry)), "&7giorni da adesso o permanente", "", "&eclicca per scegliere"),
-                () -> cp().leave(h, s.duration));
-        cp().bind(h, pop, "remove", "&crimuovi vip", List.of("&7toglie il grado " + gradeName(s.grade), "", "&eclicca per togliere (poi la conferma)"),
-                () -> cp().leave(h, s.remove));
-        cp().show(p, h);
-    }
-
     // ------------------------------------------------------------------ RANK SPECIALI
 
     /** Un rank speciale come lo vede il popup: id (youtuber...), attivo si/no. */
@@ -282,7 +298,7 @@ public final class ProfilePopups {
     // ------------------------------------------------------------------ prova (/bm guitest <nome>)
 
     /** Nomi dei popup di prova di questa classe (dati finti, sopra la pagina 2 del profilo di chi li apre). */
-    static final List<String> TESTS = List.of("reset", "cronologia", "viprank", "viprankmod", "vipdurata", "vipdurataperm", "vipmod", "rankspec",
+    static final List<String> TESTS = List.of("reset", "cronologia", "viprank", "viprankmod", "vipdurata", "vipdurataperm", "vipinfo", "rankspec",
             "cronolista", "ruoli", "confermaprofilo", "numeroprofilo", "chiavi", "assegni", "buoni");
 
     /** Apre il popup di prova; false se il nome non e' uno dei suoi. */
@@ -296,23 +312,11 @@ public final class ProfilePopups {
             case "chiavi", "assegni", "buoni" -> plugin.getChiaviPopups().open(p, p.getUniqueId(), name, raw, close);   // 2.0.4: -10 -1 [n] +1 +10
             case "reset" -> reset(p, bg, p.getName(), say, close);
             case "cronologia" -> history(p, bg, p.getName(), say, close);
-            case "viprank" -> vipRank(p, bg, "AGGIUNGI VIP", "SCEGLI IL RANK", p.getName(), null, say, close);
-            case "viprankmod" -> vipRank(p, bg, "MODIFICA VIP", "SCEGLI IL NUOVO RANK", p.getName(), "deluxe", say, close);
+            case "viprank" -> vipRank(p, bg, "AGGIUNGI VIP", "SCEGLI IL RANK", p.getName(), null, say, () -> say.accept("attuale"), close);
+            case "viprankmod" -> vipRank(p, bg, "MODIFICA VIP", "SCEGLI IL NUOVO RANK", p.getName(), "deluxe", say, () -> say.accept("attuale"), close);
             case "vipdurata" -> vipDuration(p, bg, "AGGIUNGI VIP", "elite", p.getName(), new Duration(false, 30), d -> say.accept("durata " + d), close);
             case "vipdurataperm" -> vipDuration(p, bg, "MODIFICA VIP", "royal", p.getName(), new Duration(true, 30), d -> say.accept("durata " + d), close);
-            case "vipmod" -> {
-                VipModSpec v = new VipModSpec();
-                v.grade = "deluxe";
-                v.expiry = System.currentTimeMillis() + 12 * DAY_MS;
-                v.who = p.getName();
-                v.plus = () -> say.accept("+ giorni");
-                v.minus = () -> say.accept("- giorni");
-                v.rank = () -> say.accept("rank");
-                v.duration = () -> say.accept("durata");
-                v.remove = () -> say.accept("rimuovi");
-                v.back = close;
-                vipMod(p, bg, v);
-            }
+            case "vipinfo" -> vipInfo(p, bg, "deluxe", p.getName(), System.currentTimeMillis() - 40 * DAY_MS, System.currentTimeMillis() + 12 * DAY_MS, () -> say.accept("togli"), close);
             case "rankspec" -> specialRanks(p, bg, p.getName(), List.of(new SpecialState("youtuber", true), new SpecialState("streamer", false),
                     new SpecialState("booster", true), new SpecialState("partner", false)), (r, on) -> say.accept(r + (on ? " togli" : " assegna")), close);
             case "cronolista" -> {

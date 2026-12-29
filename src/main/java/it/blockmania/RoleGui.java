@@ -10,13 +10,13 @@ import java.util.UUID;
 
 /**
  * Popup "cambia grado / ruolo" (PEX) del profilo utente e staff, sistema nuovo velo + popup + overlay (CmdPopups, popup "ruoli" di
- * tools/popup_griglia.py): freccia, barra col grado (le barre ruolo-1..11 del pack, stessi pixel), freccia, N/M, INDIETRO / CONFERMA.
+ * tools/popup_griglia.py): freccia, barra col grado (le barre ruolo-1..13 del pack, stessi pixel), freccia, N/M, INDIETRO / CONFERMA.
  * Parte dal primo grado indicato; le frecce scorrono, CONFERMA assegna con StaffRoles.set, INDIETRO / X tornano. Nessun tasto speciale.
  */
 public final class RoleGui {
 
-    /** Barre ruolo disegnate nel pack (ruolo-1..11): indici 0..10 di StaffRoles.barIndex. Co-founder e founder non hanno il glifo: nome scritto nella barra. */
-    private static final int ROLE_GLYPHS = 11;
+    /** Barre ruolo disegnate nel pack (ruolo-1..13): indici 0..12 di StaffRoles.barIndex, co-founder (11) e founder (12) compresi (2.1.1: avevano la barra grigia col nome scritto). */
+    private static final int ROLE_GLYPHS = 13;
     private static final String POP = "ruoli";
 
     private static final class Session {

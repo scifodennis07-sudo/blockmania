@@ -58,6 +58,8 @@ public final class SpecialRanks {
     private final Map<UUID, Long> vips = new LinkedHashMap<>();
     /** uuid -> grado VIP (vip, mvp, deluxe, elite, royal); assente = "vip" (dati salvati prima dei gradi). */
     private final Map<UUID, String> vipGrades = new LinkedHashMap<>();
+    /** uuid -> quando e' diventato VIP (ms; assente = non registrato, VIP dato prima di 2.1.1). Resta con gli upgrade di grado. */
+    private final Map<UUID, Long> vipSince = new LinkedHashMap<>();
 
     private SpecialRanks(BlockMania plugin) {
         this.plugin = plugin;
@@ -72,6 +74,7 @@ public final class SpecialRanks {
         ranks.clear();
         vips.clear();
         vipGrades.clear();
+        vipSince.clear();
         if (!file.exists()) {
             return;
         }
@@ -106,6 +109,10 @@ public final class SpecialRanks {
                     vips.put(UUID.fromString(k), vs.getLong(k, 0L));
                     String gr = y.getString("vipgrade." + k, VIP);
                     vipGrades.put(UUID.fromString(k), VIP_GRADES.contains(gr) ? gr : VIP);
+                    long since = y.getLong("vipsince." + k, 0L);
+                    if (since > 0) {
+                        vipSince.put(UUID.fromString(k), since);
+                    }
                 } catch (IllegalArgumentException ex) {
                     plugin.getLogger().warning("special-ranks.yml: uuid non valido " + k);
                 }
@@ -123,6 +130,9 @@ public final class SpecialRanks {
         for (Map.Entry<UUID, Long> e : vips.entrySet()) {
             y.set("vip." + e.getKey(), e.getValue());
             y.set("vipgrade." + e.getKey(), vipGrades.getOrDefault(e.getKey(), VIP));
+            if (vipSince.containsKey(e.getKey())) {
+                y.set("vipsince." + e.getKey(), vipSince.get(e.getKey()));
+            }
         }
         try {
             plugin.getDataFolder().mkdirs();
@@ -145,6 +155,7 @@ public final class SpecialRanks {
             if (dead(e.getValue(), now)) {
                 it.remove();
                 String old = vipGrades.remove(e.getKey());
+                vipSince.remove(e.getKey());
                 gradeCommands(e.getKey(), old == null ? VIP : old, "on-remove");
                 touched.add(e.getKey());
                 tell(e.getKey(), "&7Il tuo grado &e" + (old == null ? VIP : old).toUpperCase(Locale.ROOT) + " &7è scaduto: non hai più i suoi vantaggi.");
@@ -247,6 +258,12 @@ public final class SpecialRanks {
         return e != null && !dead(e, System.currentTimeMillis()) ? vipGrades.getOrDefault(u, VIP) : null;
     }
 
+    /** Da quando il player e' VIP in ms (0 = non registrato: VIP dato prima che si salvasse la data). */
+    public long vipSince(UUID u) {
+        Long s = u == null ? null : vipSince.get(u);
+        return s == null ? 0L : s;
+    }
+
     /** Scadenza del VIP in ms (0 = per sempre o non VIP). */
     public long vipExpiry(UUID u) {
         Long e = u == null ? null : vips.get(u);
@@ -265,12 +282,16 @@ public final class SpecialRanks {
         if (gradeOrNull == null) {
             vips.remove(u);
             vipGrades.remove(u);
+            vipSince.remove(u);
             if (old != null) {
                 gradeCommands(u, old, "on-remove");
             }
         } else {
             String g = gradeOrNull.toLowerCase(Locale.ROOT);
             g = VIP_GRADES.contains(g) ? g : VIP;
+            if (!vips.containsKey(u)) {
+                vipSince.put(u, System.currentTimeMillis());   // nuovo VIP: da adesso (gli upgrade e le proroghe non cambiano la data)
+            }
             vips.put(u, Math.max(0L, expiresAtMillisOr0));
             vipGrades.put(u, g);
             ensureIds(u);

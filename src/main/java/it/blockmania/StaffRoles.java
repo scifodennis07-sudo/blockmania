@@ -29,7 +29,7 @@ public final class StaffRoles implements Listener {
             "co_founder", "founder");
     /** Ruoli speciali fuori scala: permesso a parte, si sommano al grado staff. */
     public static final List<String> SPECIAL = List.of("builder", "dev", "t_maker");
-    /** Ordine mostrato nel popup (indice = glifo U+E120 + indice, ruolo-1..11). */
+    /** Ordine mostrato nel popup (indice = glifo U+E120 + indice, ruolo-1..13). */
     public static final List<String> ORDER = List.of("jr_helper", "helper", "jr_mod", "mod", "sr_mod", "jr_admin", "admin", "sr_admin",
             "co_founder", "founder", "builder", "dev", "t_maker");
 
