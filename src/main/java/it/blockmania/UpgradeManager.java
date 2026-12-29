@@ -725,7 +725,7 @@ public final class UpgradeManager implements Listener {
     //  senza potenziamento (divieto velato nello sfondo) hanno slot invisibili senza azione.
     // ------------------------------------------------------------------
 
-    private static final int GUI_PER_PAGE = 10;
+    static final int GUI_PER_PAGE = 10;
     /** Tacche e numeri del livello: stessi glifi della pagina Ricompense (font default, E900 tacche, E500 cifre). */
     private static final char TICK_BASE = '\ue900';
     private static final int[] TICK_X = {35, 125};
@@ -752,9 +752,8 @@ public final class UpgradeManager implements Listener {
         return Math.min(7, (level * 7 + max - 1) / max);
     }
 
-    private Component guiTitle(Player player, int page, int pages) {
-        var c = plugin.getConfig();
-        GuiTitle t = new GuiTitle(plugin);
+    /** Sfondo nuovo + tacche e numeri dei livelli di target (anche offline); usato dalla GUI e dalla GUI staff del profilo. */
+    void drawNewBase(GuiTitle t, UUID target, int page) {
         GnUi.glyph(t, "potenz.bg");
         List<String> upgrades = orderedUpgrades();
         for (int i = 0; i < GUI_PER_PAGE; i++) {
@@ -763,7 +762,7 @@ public final class UpgradeManager implements Listener {
                 break;
             }
             String id = upgrades.get(index);
-            int level = getLevel(player, id);
+            int level = getLevel(target, id);
             int max = maxLevel(id);
             int row = 1 + i % 5;
             int side = i < 5 ? 0 : 1;
@@ -776,7 +775,7 @@ public final class UpgradeManager implements Listener {
                 }
                 t.at(TICK_X[side] + GnUi.IMG, sb.toString(), "", 4 * n);
             }
-            State st = stateOf(player, id);
+            State st = stateOf(target, id);
             int rgb = st == State.MAX ? NEW_GREEN : st == State.LOCKED ? NEW_RED : 0xFFFFFF;
             String set = "lvl" + row;
             String text = String.valueOf(level);
@@ -785,6 +784,12 @@ public final class UpgradeManager implements Listener {
             t.at(start + 1, shadow + GuiTitle.glyphs(plugin, set + "-shadow", text), "");
             t.at(start, String.format("&#%06X", rgb) + GuiTitle.glyphs(plugin, set, text), "");
         }
+    }
+
+    private Component guiTitle(Player player, int page, int pages) {
+        var c = plugin.getConfig();
+        GuiTitle t = new GuiTitle(plugin);
+        drawNewBase(t, player.getUniqueId(), page);
         // titolo e numero pagina con la convenzione del titolo normale (cursore 7 px indietro)
         t.atComponent(t.cursor(), Component.empty(), -7);
         barTitle(plugin, t, "POTENZIAMENTI");
