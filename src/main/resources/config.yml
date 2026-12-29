@@ -748,7 +748,7 @@ messages:
   stat-done:
     type: success
     channel: actionbar
-    text: "%text%"
+    text: "%text% (operazione completata)"
   reset-all:
     type: success
     channel: actionbar
