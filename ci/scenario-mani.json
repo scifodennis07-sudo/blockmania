@@ -1,0 +1,123 @@
+{
+ "player": "Tester",
+ "steps": [
+  {
+   "name": "spawn",
+   "wait": 3
+  },
+  {
+   "name": "dai_lanciapalle",
+   "cmd": "/adminmania items get lanciapalle",
+   "wait": 2
+  },
+  {
+   "name": "mano_lanciapalle",
+   "key": "1",
+   "wait": 3
+  },
+  {
+   "name": "skin_propria_on",
+   "cmd": "/bm lanciapalle skin on",
+   "wait": 4
+  },
+  {
+   "name": "mano_vuota_vanilla",
+   "key": "2",
+   "wait": 3
+  },
+  {
+   "name": "arma_di_nuovo",
+   "key": "1",
+   "wait": 3
+  },
+  {
+   "name": "mira",
+   "actions": [
+    {
+     "do": "keydown",
+     "key": "shift"
+    },
+    {
+     "do": "sleep",
+     "s": 2
+    }
+   ],
+   "wait": 1
+  },
+  {
+   "name": "mira_off",
+   "actions": [
+    {
+     "do": "keyup",
+     "key": "shift"
+    },
+    {
+     "do": "sleep",
+     "s": 1
+    }
+   ],
+   "wait": 2
+  },
+  {
+   "name": "guarda_giu",
+   "actions": [
+    {
+     "do": "look",
+     "dx": 0,
+     "dy": 14,
+     "steps": 4,
+     "gap": 0.2
+    }
+   ],
+   "wait": 2
+  },
+  {
+   "name": "guarda_dritto",
+   "actions": [
+    {
+     "do": "look",
+     "dx": 0,
+     "dy": -14,
+     "steps": 4,
+     "gap": 0.2
+    }
+   ],
+   "wait": 2
+  },
+  {
+   "name": "test1_slim",
+   "cmd": "/bm lanciapalle skintest 1 slim",
+   "wait": 4
+  },
+  {
+   "name": "test2",
+   "cmd": "/bm lanciapalle skintest 2",
+   "wait": 4
+  },
+  {
+   "name": "test3_slim",
+   "cmd": "/bm lanciapalle skintest 3 slim",
+   "wait": 4
+  },
+  {
+   "name": "test4",
+   "cmd": "/bm lanciapalle skintest 4",
+   "wait": 4
+  },
+  {
+   "name": "test5_slim",
+   "cmd": "/bm lanciapalle skintest 5 slim",
+   "wait": 4
+  },
+  {
+   "name": "test6",
+   "cmd": "/bm lanciapalle skintest 6",
+   "wait": 4
+  },
+  {
+   "name": "fallback_skin_off",
+   "cmd": "/bm lanciapalle skin off",
+   "wait": 4
+  }
+ ]
+}
