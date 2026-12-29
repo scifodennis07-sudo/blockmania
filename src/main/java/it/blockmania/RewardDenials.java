@@ -22,6 +22,7 @@ public final class RewardDenials {
         DEFAULTS.put("rw-deny-invalid", "Il livello %level% non esiste: %type% arriva fino al livello %max%");
         DEFAULTS.put("rw-deny-locked", "Non hai ancora giocato abbastanza: livello %level% non raggiunto, "
                 + "ti servono ancora %missing% %unit% (ne hai %have% su %need%)");
+        DEFAULTS.put("rw-deny-order", "Prima devi ritirare la ricompensa del livello %first%.");
         DEFAULTS.put("rw-deny-day-done", "Gia' ritirato: la giornaliera di %dayname% l'hai gia' presa");
         DEFAULTS.put("rw-deny-day-expired", "Giorno scaduto: la giornaliera di %dayname% e' persa, lunedi' si riparte da zero");
         DEFAULTS.put("rw-deny-day-future", "Non ancora disponibile: la giornaliera di %dayname% si ritira da %dayname%, oggi e' %today%");
@@ -70,6 +71,25 @@ public final class RewardDenials {
      */
     public static Denial level(String typeName, String unit, int level, int max, int reached, boolean claimed,
                                String missingText, String haveText, String needText) {
+        return level(typeName, unit, level, max, reached, claimed, missingText, haveText, needText, 0);
+    }
+
+    /**
+     * Primo livello ancora da ritirare tra quelli raggiunti (1..reached), 0 se non ce ne sono: le ricompense si ritirano in ordine,
+     * dalla prima in avanti. claimed.test(n) = il livello n e' gia' ritirato.
+     */
+    public static int firstPending(int reached, java.util.function.IntPredicate claimed) {
+        for (int n = 1; n <= reached; n++) {
+            if (!claimed.test(n)) {
+                return n;
+            }
+        }
+        return 0;
+    }
+
+    /** Come sopra, con l'ordine: se firstPending (da firstPending(...), 0 = nessuno) e' prima del livello cliccato, si rifiuta e si indica quale. */
+    public static Denial level(String typeName, String unit, int level, int max, int reached, boolean claimed,
+                               String missingText, String haveText, String needText, int firstPending) {
         String lv = String.valueOf(level);
         if (level < 1 || level > max) {
             return new Denial("rw-deny-invalid", "%level%", lv, "%type%", typeName, "%max%", String.valueOf(max));
@@ -80,6 +100,9 @@ public final class RewardDenials {
         if (level > reached) {
             return new Denial("rw-deny-locked", "%level%", lv, "%type%", typeName, "%unit%", unit,
                     "%missing%", missingText, "%have%", haveText, "%need%", needText);
+        }
+        if (firstPending > 0 && firstPending < level) {
+            return new Denial("rw-deny-order", "%first%", String.valueOf(firstPending), "%level%", lv, "%type%", typeName);
         }
         return null;
     }

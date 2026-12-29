@@ -573,7 +573,8 @@ public final class CmdPopups implements Listener {
             int grp = (groupOf(rules.get(first + i).code()) - 1) % 5;
             GnUi.glyph(g, "cpc.r" + row + "." + GRP[grp], 18 * col);
         }
-        title(g, "lista", "REGOLA " + kindLabel);
+        // popup SCELTA REGOLA come prima di 1.99.1: titolo nella barra originale (larghezza 62, niente abbreviazioni vocali)
+        tinyC2(g, "REGOLA " + kindLabel, 189, GnCmdLayout.row("lista", "title"), 62, WHITE, SH_TITLE);
         for (int i = 0; i < shown; i++) {
             int row = i / 5;
             int[] r = GnCmdLayout.rect("lista", "c" + row + "_" + (i % 5));
@@ -1218,10 +1219,16 @@ public final class CmdPopups implements Listener {
                 });
                 commands(p, sp);
             }
+            case "ordine" -> plugin.getRewards().testOrdine(p);   // ricompense livelli: 10 raggiunti, nessuno ritirato (ordine dei ritiri)
+            case "gradovip", "gradomvp", "gradodeluxe", "gradoelite", "graderoyal", "gradonessuno" -> {   // dà il grado vero a chi lo chiama e apre il suo profilo pagina 2
+                String g = name.substring(5);
+                SpecialRanks.of(plugin).setVip(p.getUniqueId(), g.equals("nessuno") ? null : g, 0);
+                plugin.getUserProfile().open(p, p.getUniqueId(), UserProfileGui.PAGE_RANKS);
+            }
             case "qty", "qtyvar" -> plugin.getItemsGui().testQty(p, name.equals("qtyvar"));
             default -> {
                 if (!plugin.getProfilePopups().test(p, name)) {
-                    GuiMsg.send(plugin, p, "&7popup di prova: ban mute warn ban0 mute0 warn0 warn4 regole comandi ridotto cmd5 cmdstam cmdset qty qtyvar " + String.join(" ", ProfilePopups.TESTS));
+                    GuiMsg.send(plugin, p, "&7popup di prova: ban mute warn ban0 mute0 warn0 warn4 regole ordine gradovip gradomvp gradodeluxe gradoelite graderoyal gradonessuno comandi ridotto cmd5 cmdstam cmdset qty qtyvar " + String.join(" ", ProfilePopups.TESTS));
                 }
             }
         }

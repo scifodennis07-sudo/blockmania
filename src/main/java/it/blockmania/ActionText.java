@@ -466,14 +466,22 @@ public final class ActionText {
         return null;
     }
 
-    private static String vip(String[] t) {   // profile.edit vip add N dur | remove N [-Ng] | plus Dg N | minus Dg N
+    /** profile.edit vip add GRADO N dur | remove N [-Ng] | plus Dg N | minus Dg N | rank GRADO N | duration N dur (GRADO = vip, mvp, deluxe, elite, royal). */
+    private static String vip(String[] t) {
         String cmd = at(t, 2);
         return switch (cmd) {
-            case "add" -> "Ha dato il VIP a " + at(t, 3) + (t.length > 4 ? " (" + join(t, 4) + ")" : "");
+            case "add" -> {
+                boolean g = SpecialRanks.VIP_GRADES.contains(lower(at(t, 3)));   // vecchio formato (senza grado): add N dur
+                int n = g ? 4 : 3;
+                yield "Ha dato il rank " + (g ? at(t, 3).toUpperCase(Locale.ROOT) : "VIP") + " a " + at(t, n)
+                        + (t.length > n + 1 ? " (" + join(t, n + 1) + ")" : "");
+            }
             case "remove" -> t.length > 4 ? "Ha tolto " + t[4].replace("-", "").replace("g", " giorni di VIP a ") + at(t, 3)
                     : "Ha tolto il VIP a " + at(t, 3);
             case "plus" -> "Ha aggiunto " + at(t, 3).replace("g", " giorni di VIP a ") + at(t, 4);
             case "minus" -> "Ha tolto " + at(t, 3).replace("g", " giorni di VIP a ") + at(t, 4);
+            case "rank" -> "Ha cambiato il rank di " + at(t, 4) + " in " + at(t, 3).toUpperCase(Locale.ROOT);
+            case "duration" -> "Ha impostato la durata del VIP di " + at(t, 3) + (t.length > 4 ? " a " + join(t, 4) : "");
             default -> null;
         };
     }

@@ -29,11 +29,12 @@ public final class SpecialRanks {
     public static final List<String> RANKS = List.of("youtuber", "streamer", "partner", "booster");
     public static final String VIP = "vip";
     /** Gradi VIP in ordine crescente (vault del deposito: 1, 2, 3, 4, 5): gli stessi di VaultManager.RANKS e di rewards-gui.daily.grade-multipliers. */
-    public static final List<String> VIP_GRADES = List.of("vip", "mvp", "deluxe", "elite", "royal");
+    public static final List<String> VIP_GRADES = VipGrades.ALL;
 
     /** Indice del glifo per id (stile permesso, con "-"): U+E300 + indice. */
     private static final List<String> GLYPH_IDS = List.of("player", "vip", "jr-helper", "helper", "jr-mod", "mod", "sr-mod", "jr-admin",
-            "admin", "sr-admin", "co-founder", "founder", "builder", "dev", "t-maker", "youtuber", "streamer", "booster", "partner");
+            "admin", "sr-admin", "co-founder", "founder", "builder", "dev", "t-maker", "youtuber", "streamer", "booster", "partner",
+            "mvp", "deluxe", "elite", "royal");   // 19..22: gradi VIP piu' alti (U+E313..E316), pex nel pack come gli altri rank
 
     public static final Key FONT_LOGO = Key.key("minecraft", "pex_l");
     public static final Key FONT_NAME = Key.key("minecraft", "pex_n");
@@ -310,7 +311,7 @@ public final class SpecialRanks {
         return rankId == null ? "" : rankId.toLowerCase(Locale.ROOT).replace('_', '-').replace("'", "-");
     }
 
-    /** Indice del glifo (0..18) o -1. */
+    /** Indice del glifo (0..22) o -1. */
     public static int glyphIndex(String rankId) {
         String n = norm(rankId);
         if (n.equals("developer")) {
@@ -373,8 +374,9 @@ public final class SpecialRanks {
             List<String> r = sr.rolesOf(u);   // grado della scala per primo, poi builder/dev/t-maker
             out.addAll(r);
         }
-        if (vipOf(u) != null) {
-            out.add(VIP);
+        String vip = vipOf(u);
+        if (vip != null) {
+            out.add(vip);   // il grado VIP vero (vip, mvp, deluxe, elite, royal), non sempre "vip"
         }
         out.addAll(ranksOf(u));
         return out;
