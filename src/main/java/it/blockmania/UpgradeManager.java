@@ -998,6 +998,9 @@ public final class UpgradeManager implements Listener {
             }
             ItemStack fresh = plugin.createItem(li, player);
             fresh.setAmount(item.getAmount());
+            if (plugin.getGlobalSearch() != null) {
+                plugin.getGlobalSearch().copyCode(item, fresh);   // Global Search: il lanciapalle rifatto tiene il suo codice
+            }
             if (player.isSneaking() && i == inv.getHeldItemSlot()) {
                 plugin.applyModel(fresh, li, true);
             }

@@ -1080,6 +1080,17 @@ public final class StaffBoard implements Listener {
         }
     }
 
+    /** Annuncio di sistema (Global Search...): compare in ANNUNCI STAFF con il pallino delle novita' e avvisa lo staff online. */
+    public void postSystemAnnouncement(String author, String text) {
+        int id = 1;
+        for (Announcement a : announcements()) {
+            id = Math.max(id, a.id() + 1);
+        }
+        String txt = text == null ? "" : (text.length() > 300 ? text.substring(0, 300) : text);
+        announcements().add(0, new Announcement(id, null, author, System.currentTimeMillis(), txt));
+        saveAnnouncements();
+    }
+
     private void openAnnouncements(Player p, int page) {
         int pg = 1;
         boolean admin = isOwner(p);
