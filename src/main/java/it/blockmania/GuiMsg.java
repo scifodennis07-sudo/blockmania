@@ -6,7 +6,7 @@ import org.bukkit.entity.Player;
 
 /**
  * Messaggi dopo azioni nelle GUI: vanno in chat come sempre e, se il giocatore ha una GUI aperta
- * (dove la chat si legge male), anche nella bossbar in alto (la stessa del messaggio "HAI RICEVUTO ...").
+ * (dove la chat si legge male), anche nel TOAST dentro la GUI (GuiToast; con una finestra non nostra, la bossbar).
  * Il testo usa i codici colore & del plugin; &c = errore (icona rossa), &a = successo (icona verde),
  * &e = avviso, tutto il resto = info.
  */
@@ -61,6 +61,11 @@ public final class GuiMsg {
             return;
         }
         String type = typeOf(msg);
+        // toast DENTRO la GUI (stessa grafica e stesso suono dell'action bar); se la finestra non e' nostra resta la bossbar
+        plugin.playMessageSound(p, type);
+        if (plugin.getGuiToast().show(p, type, null, msg)) {
+            return;
+        }
         FileConfiguration c = plugin.getConfig();
         String base = "styles." + type;
         String baseColor = c.getString(base + ".color", "&7");

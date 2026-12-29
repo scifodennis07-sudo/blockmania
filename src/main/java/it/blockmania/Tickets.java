@@ -2557,7 +2557,7 @@ public final class Tickets implements Listener {
             switching.remove(id);
         }
         // descrizione: actionbar sempre, bossbar+chat se c'e un testo esteso
-        p.sendActionBar(plugin.text("&e" + title));
+        plugin.feedback(p, "warning", null, title, false);
         if (chatHint != null && !chatHint.isEmpty()) {
             GuiMsg.send(plugin, p, chatHint);
         }
@@ -3136,7 +3136,7 @@ public final class Tickets implements Listener {
             case "tagme" -> {
                 // anteprima: stessa notifica che riceve lo staffer taggato, ticket fittizio, nessun dato modificato
                 sendTagNotice(p, "NomeStaff", 9999, "esempio di messaggio del tag: puoi guardare questo ticket?");
-                p.sendActionBar(plugin.text("&7anteprima del tag: ticket di prova #9999, nessun ticket reale modificato"));
+                plugin.feedback(p, "info", null, "anteprima del tag: ticket di prova #9999, nessun ticket reale modificato", false);
             }
             case "test" -> {
                 Ticket t = new Ticket();
