@@ -131,6 +131,7 @@ public final class MinesGui implements Listener {
     }
 
     private ItemStack pane(String path, int cmd, String name, List<String> lore, String[] r, boolean hide) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         ItemStack stack = new ItemStack(material(path));
         ItemMeta meta = stack.getItemMeta();
         meta.setCustomModelData(cmd);
@@ -152,6 +153,7 @@ public final class MinesGui implements Listener {
     }
 
     private ItemStack invisible(String name, List<String> lore, String[] r, boolean hide) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         return pane(GUI + "invisible", plugin.getConfig().getInt(GUI + "invisible.cmd", 999), name, lore, r, hide);
     }
 
@@ -529,10 +531,10 @@ public final class MinesGui implements Listener {
         int owned = ammo.getMine(player);
         if (mine != owned + 1) {
             if (mine <= owned) {
-                plugin.sendDefault(player, "mine-deny-owned", "Hai gia' la miniera %mine%: la prossima da sbloccare e' la %next%",
+                plugin.sendDefault(player, "mine-deny-owned", "Hai già la miniera %mine%: la prossima da sbloccare è la %next%.",
                         "%mine%", String.valueOf(mine), "%next%", String.valueOf(owned + 1));
             } else {
-                plugin.sendDefault(player, "mine-deny-far", "Non puoi comprare la miniera %mine%: prima devi sbloccare la %next% (ora sei alla %owned%)",
+                plugin.sendDefault(player, "mine-deny-far", "Non puoi comprare la miniera %mine%: prima devi sbloccare la %next% (ora sei alla %owned%).",
                         "%mine%", String.valueOf(mine), "%next%", String.valueOf(owned + 1), "%owned%", String.valueOf(owned));
             }
             plugin.playConfiguredSound(player.getLocation(), "mines-gui.sounds.error");
@@ -542,7 +544,7 @@ public final class MinesGui implements Listener {
         int price = c.getInt(GUI + "prices." + mine, blocksOf(mine));
         int have = ammo.getBlockCoin(player);
         if (have < price) {
-            plugin.sendDefault(player, "mine-deny-funds", "Non puoi comprare la miniera %mine%: ti mancano %missing% blockcoin (costa %price%, ne hai %blockcoin%)",
+            plugin.sendDefault(player, "mine-deny-funds", "Non puoi comprare la miniera %mine%: ti mancano %missing% blockcoin (costa %price%, ne hai %blockcoin%).",
                     "%mine%", String.valueOf(mine), "%missing%", String.valueOf(price - have),
                     "%price%", String.valueOf(price), "%blockcoin%", String.valueOf(have));
             plugin.playConfiguredSound(player.getLocation(), "mines-gui.sounds.error");

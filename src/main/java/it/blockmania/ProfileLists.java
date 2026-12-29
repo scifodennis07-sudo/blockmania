@@ -377,6 +377,7 @@ public final class ProfileLists {
     // ------------------------------------------------------------------
 
     private ItemStack pane(String name, List<String> lore) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         ItemStack stack = new ItemStack(Material.GLASS_PANE);
         ItemMeta meta = stack.getItemMeta();
         meta.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));

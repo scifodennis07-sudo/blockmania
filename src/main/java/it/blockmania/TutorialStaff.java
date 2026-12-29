@@ -108,7 +108,7 @@ public final class TutorialStaff implements Listener {
     /** /tutorial staff [stop]. */
     public void handle(org.bukkit.command.CommandSender sender, String[] args) {
         if (!(sender instanceof Player p)) {
-            sender.sendMessage("solo i giocatori vedono il tutorial");
+            sender.sendMessage("Il tutorial si vede solo in gioco: da console non puoi avviarlo.");
             return;
         }
         if (args.length > 0 && args[0].equalsIgnoreCase("stop")) {
@@ -126,12 +126,12 @@ public final class TutorialStaff implements Listener {
     public void start(Player p) {
         stop(p, false);
         if (!loadYaml()) {
-            GuiMsg.send(plugin, p, "&ctutorial-staff.yml non si legge, avvisa un admin.");
+            GuiMsg.send(plugin, p, "&cNon riesco a leggere il file del tutorial staff (tutorial-staff.yml): avvisa un admin.");
             return;
         }
         List<Chapter> all = parseChapters();
         if (all.isEmpty()) {
-            GuiMsg.send(plugin, p, "&cIl tutorial staff è vuoto (tutorial-staff.yml).");
+            GuiMsg.send(plugin, p, "&cIl tutorial staff è vuoto: nel file tutorial-staff.yml non c'è nessun capitolo. Avvisa un admin.");
             return;
         }
         Run r = new Run(p);

@@ -524,7 +524,7 @@ public final class UserProfilePowers implements Listener {
         List<Rules.Rule> sorted = new ArrayList<>(rules == null ? List.of() : rules);
         sorted.sort(Comparator.comparing(Rules.Rule::code, String.CASE_INSENSITIVE_ORDER));
         if (sorted.isEmpty()) {
-            GuiMsg.send(plugin, p, "&cnessuna regola con questa sanzione");
+            GuiMsg.send(plugin, p, "&cNon c'è nessuna regola con questa sanzione: scegline un'altra.");
             later(onMenu);
             return;
         }
@@ -1410,6 +1410,7 @@ public final class UserProfilePowers implements Listener {
     }
 
     private ItemStack pane(String name, List<String> lore) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         ItemStack stack = new ItemStack(Material.GLASS_PANE);
         ItemMeta meta = stack.getItemMeta();
         meta.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));
@@ -1600,7 +1601,7 @@ public final class UserProfilePowers implements Listener {
             // testo libero: se non e' stato modificato vale il testo iniziale; vuoto ok
             String raw = typed(av, s);
             if (raw.length() > 100) {
-                err(p, "Il testo puo' avere al massimo 100 caratteri.");
+                err(p, "Il testo è troppo lungo: può avere al massimo 100 caratteri.");
                 reopenAnvil(p, s);
                 return;
             }
@@ -1612,7 +1613,7 @@ public final class UserProfilePowers implements Listener {
         }
         Long v = parse(av.getRenameText(), s.min);
         if (v == null) {
-            err(p, "Valore non valido: scrivi solo numeri " + rangeText(s.min, s.max) + ".");
+            err(p, "Non è un numero valido: scrivi solo numeri " + rangeText(s.min, s.max) + ".");
             reopenAnvil(p, s);
             return;
         }
@@ -1656,7 +1657,7 @@ public final class UserProfilePowers implements Listener {
             }
             if (s.text) {
                 if (msg.length() > 256) {
-                    err(p, "Il testo puo' avere al massimo 256 caratteri.");
+                    err(p, "Il testo è troppo lungo: può avere al massimo 256 caratteri.");
                     awaiting.put(id, s);
                     return;
                 }
@@ -1665,7 +1666,7 @@ public final class UserProfilePowers implements Listener {
             }
             Long v = parse(msg, s.min);
             if (v == null || v < s.min || v > s.max) {
-                err(p, "Serve un numero " + rangeText(s.min, s.max) + ".");
+                err(p, "Scrivi un numero " + rangeText(s.min, s.max) + ".");
                 awaiting.put(id, s);
                 return;
             }

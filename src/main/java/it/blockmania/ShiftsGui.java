@@ -138,7 +138,7 @@ public final class ShiftsGui implements Listener {
     /** Apre la GUI turni; onBack = dove torna la X (staffboard), null = chiude. */
     public void open(Player p, Runnable onBack) {
         if (!Shifts.isStaff(plugin, p)) {
-            GuiMsg.sendTiny(plugin, p, "&cQUESTA SEZIONE È SOLO PER LO STAFF: IL TUO ACCOUNT NON HA UN RUOLO STAFF, CHIEDI A UN ADMIN.");
+            GuiMsg.sendTiny(plugin, p, "&cNon puoi aprire questa sezione: è solo per lo staff e il tuo account non ha un ruolo staff. Chiedi a un admin.");
             plugin.playConfiguredSound(p.getLocation(), "message-sounds.error");
             return;
         }
@@ -155,7 +155,7 @@ public final class ShiftsGui implements Listener {
     public void openArchive(Player p, LocalDate day, Runnable back) {
         Shifts s = Shifts.of(plugin);
         if (s == null || day == null || !s.isArchived(day)) {
-            GuiMsg.send(plugin, p, "&cQuesto giorno non e' nell'archivio.");
+            GuiMsg.send(plugin, p, "&cNon posso mostrare questo giorno: non è nell'archivio dei turni.");
             plugin.playConfiguredSound(p.getLocation(), "message-sounds.error");
             return;
         }
@@ -455,13 +455,13 @@ public final class ShiftsGui implements Listener {
             case OK -> {
                 // il ridisegno lo fa il listener di Shifts
             }
-            case FULL -> deny(p, "questa fascia e' piena.");
-            case CONFLICT -> deny(p, "in questa fascia sei gia' in un'altra sezione.");
-            case ALREADY -> deny(p, "sei gia' prenotato qui.");
-            case PAST -> deny(p, "orario passato: non si puo' piu' prenotare.");
-            case PAUSED -> deny(p, "sei in pausa: finisci prima la pausa.");
-            case TOO_FAR -> deny(p, "non si puo prenotare cosi in anticipo.");
-            default -> deny(p, "prenotazione non valida.");
+            case FULL -> deny(p, "Non puoi prenotare: questa fascia è già piena.");
+            case CONFLICT -> deny(p, "Non puoi prenotare: in questa fascia sei già prenotato in un'altra sezione.");
+            case ALREADY -> deny(p, "Hai già prenotato questa fascia.");
+            case PAST -> deny(p, "Non puoi prenotare: questa fascia oraria è già passata.");
+            case PAUSED -> deny(p, "Non puoi prenotare mentre sei in pausa: finisci prima la pausa.");
+            case TOO_FAR -> deny(p, "Non puoi prenotare così in anticipo: puoi farlo solo per oggi e domani.");
+            default -> deny(p, "Non posso fare questa prenotazione: la fascia non è più valida. Riapri la schermata dei turni.");
         }
         if (r != Shifts.Result.OK) {
             open(p);
@@ -484,7 +484,7 @@ public final class ShiftsGui implements Listener {
         UUID id = p.getUniqueId();
         if (!s.onPause(id)) {
             if (plugin.getConfig().getBoolean("turni.pausa.solo-in-turno", true) && !s.inShift(id)) {
-                deny(p, "puoi andare in pausa solo durante il tuo turno.");
+                deny(p, "Non puoi andare in pausa adesso: la pausa si può fare solo durante il tuo turno.");
                 return;
             }
             s.startPause(id);
@@ -515,6 +515,7 @@ public final class ShiftsGui implements Listener {
 
     /** Pane invisibile (le tessere sono disegnate nel titolo). */
     private ItemStack pane(String name, List<String> lore) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         ItemStack stack = new ItemStack(Material.GLASS_PANE);
         ItemMeta meta = stack.getItemMeta();
         meta.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));

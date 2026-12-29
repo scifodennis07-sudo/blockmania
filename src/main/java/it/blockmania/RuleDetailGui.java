@@ -183,7 +183,7 @@ public final class RuleDetailGui implements Listener {
     private void openNoAuth(Player staff, String code, Runnable onBack, int scroll) {
         Rules.Rule r = rules.get(code);
         if (r == null) {
-            GuiMsg.send(plugin, staff, "&cregola " + (rules.isStaff() ? "staff " : "") + code + " non trovata");
+            GuiMsg.send(plugin, staff, "&cLa regola " + (rules.isStaff() ? "staff " : "") + code + " non esiste più: forse l'ha eliminata un altro admin.");
             if (onBack != null) {
                 onBack.run();
             }
@@ -590,6 +590,7 @@ public final class RuleDetailGui implements Listener {
     // ------------------------------------------------------------------
 
     private ItemStack pane(String name, List<String> lore) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         ItemStack stack = new ItemStack(Material.GLASS_PANE);
         ItemMeta meta = stack.getItemMeta();
         meta.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));
@@ -788,9 +789,9 @@ public final class RuleDetailGui implements Listener {
                 if (a != null) {
                     a.record(p, (rules.isStaff() ? "staffrules" : "rules") + " remove " + code);
                 }
-                GuiMsg.send(plugin, p, "&aregola " + code + " eliminata");
+                GuiMsg.send(plugin, p, "&aRegola " + code + " eliminata.");
             } else {
-                GuiMsg.send(plugin, p, "&cregola " + code + " non trovata");
+                GuiMsg.send(plugin, p, "&cLa regola " + code + " non esiste più: forse l'ha eliminata un altro admin.");
             }
             if (onBack != null) {
                 Bukkit.getScheduler().runTask(plugin, onBack);

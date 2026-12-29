@@ -121,7 +121,7 @@ capitoli:
       - "D: Da PROFILI trovi qualsiasi giocatore."
       - {t: "A: Clicca PROFILI e cerca un nome.", azione: "click:StaffBoard:profili"}
       - "A: Il profilo utente ha le pagine: stamina, grado, VIP, cronologia."
-      - "D: La testa apre l'altro profilo. Con shift + click destro cambi il nick."
+      - "D: La testa apre l'altro profilo. Con shift + clic destro cambi il nick."
     l2:
       - "D: È la scheda del giocatore."
     l3:

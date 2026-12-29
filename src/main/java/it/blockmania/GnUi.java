@@ -52,7 +52,10 @@ final class GnUi {
 
     /** Solo i caratteri che il font tiny ha (lettere e cifre ASCII, punteggiatura), accenti tolti, spazi singoli. */
     static String safe(String raw) {
-        String plain = java.text.Normalizer.normalize(raw == null ? "" : raw, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        // le vocali accentate (a', e', i', o', u': come nel resto del plugin) restano leggibili anche nel font tiny, che e' solo ASCII
+        String src = raw == null ? "" : raw.replace("\u00e0", "a'").replace("\u00e8", "e'").replace("\u00e9", "e'").replace("\u00ec", "i'")
+                .replace("\u00f2", "o'").replace("\u00f9", "u'").replace("\u00c8", "E'").replace("\u00c0", "A'");
+        String plain = java.text.Normalizer.normalize(src, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
         StringBuilder sb = new StringBuilder();
         for (char ch : plain.toCharArray()) {
             sb.append(ch < 128 && (Character.isLetterOrDigit(ch) || PUNCT.indexOf(ch) >= 0) ? ch : ' ');

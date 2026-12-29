@@ -260,12 +260,12 @@ public final class Power implements Listener {
             return false;
         }
         if (charges(player) <= 0) {
-            plugin.sendDefault(player, "power-deny-locked", "Attacco potenziato non disponibile: hai 0 cariche, te ne serve almeno 1");
+            plugin.sendDefault(player, "power-deny-locked", "Non puoi usare l'attacco potenziato: hai 0 cariche e te ne serve almeno 1.");
             return false;
         }
         double cost = shotCost(player);
         if (stamina(player) < cost - 0.001) {
-            plugin.sendDefault(player, "power-deny-stamina", "Stamina insufficiente: hai %have% e ne servono %need%, aspetta che si ricarichi",
+            plugin.sendDefault(player, "power-deny-stamina", "Non puoi usare l'attacco potenziato: la stamina è insufficiente (hai %have% e ne servono %need%), aspetta che si ricarichi.",
                     "%have%", String.valueOf((int) Math.floor(stamina(player))), "%need%", String.valueOf((int) Math.ceil(cost)));
             return false;
         }
@@ -295,7 +295,7 @@ public final class Power implements Listener {
             boolean ready = stamina(player) >= shotCost(player) - 0.001;
             String key = ready ? "power-attack.actionbar.ready" : "power-attack.actionbar.waiting";
             String text = c.getString(key, ready
-                    ? "{icon:fireball} &dx%charges% attacco potenziato sbloccato {key:shift + click destro}"
+                    ? "{icon:fireball} &dx%charges% attacco potenziato sbloccato {key:shift + clic destro}"
                     : "{icon:fireball} &dx%charges% attacco potenziato sbloccato &7aspetta la stamina");
             player.sendActionBar(plugin.actionBarText(text, "%charges%", String.valueOf(charges(player))));
             shown.add(id);

@@ -257,7 +257,7 @@ public final class TaskGui implements Listener {
 
     private boolean guard(Player p) {
         if (tasks() == null) {
-            deny(p, "le task non sono disponibili.");
+            deny(p, "Le task non si possono aprire adesso: il servizio non è attivo. Avvisa un admin.");
             return false;
         }
         if (!p.isOp()) {
@@ -265,13 +265,13 @@ public final class TaskGui implements Listener {
             StaffRoles roles = plugin.getStaffRoles();
             boolean staff = (a != null && a.level(p) > 0) || (roles != null && roles.roleOf(p.getUniqueId()) != null);
             if (!staff) {
-                deny(p, "le task sono solo per lo staff.");
+                deny(p, "Non puoi aprire le task: sono solo per lo staff.");
                 return false;
             }
         }
         StaffDiscipline disc = plugin.getStaffDiscipline();
         if (disc != null && disc.isSuspended(p.getUniqueId())) {
-            deny(p, "sei sospeso: non puoi usare le task.");
+            deny(p, "Non puoi usare le task: sei sospeso dallo staff.");
             return false;
         }
         return true;
@@ -508,7 +508,7 @@ public final class TaskGui implements Listener {
             return;
         }
         if (!tasks().canCreate(p)) {
-            deny(p, "non puoi creare task (servono helper o un grado piu' alto).");
+            deny(p, "Non puoi creare task: serve il grado helper o uno più alto.");
             return;
         }
         reloadWords();
@@ -531,7 +531,7 @@ public final class TaskGui implements Listener {
     /** Incudine per la frase (frase lunga: il popup "continua in chat" e' quello generico di askText). */
     private void askSentence(Player p, String initial) {
         if (parser() == null) {
-            deny(p, "il lettore delle frasi non e' disponibile.");
+            deny(p, "Non posso leggere la frase adesso: il lettore delle frasi non è disponibile. Avvisa un admin.");
             open(p);
             return;
         }
@@ -574,7 +574,7 @@ public final class TaskGui implements Listener {
             drafts.put(p.getUniqueId(), d);
         }
         if (text == null || text.isBlank()) {
-            deny(p, "scrivi cosa deve fare l'ordine.");
+            deny(p, "Non ho creato l'ordine: scrivi cosa deve fare.");
             askSentence(p, "");
             return;
         }
@@ -586,7 +586,7 @@ public final class TaskGui implements Listener {
             parsed = null;
         }
         if (parsed == null || parsed.isEmpty()) {
-            deny(p, "non ho capito nessun ordine: riscrivi la frase.");
+            deny(p, "Non ho capito nessun ordine in questa frase: riscrivila in modo più semplice.");
             askSentence(p, text.trim());
             return;
         }
@@ -627,7 +627,7 @@ public final class TaskGui implements Listener {
             return;
         }
         if (text == null || text.isBlank()) {
-            deny(p, "la motivazione e' obbligatoria.");
+            deny(p, "Non puoi salvare: la motivazione è obbligatoria.");
             askMotivation(p, "");
             return;
         }
@@ -716,11 +716,11 @@ public final class TaskGui implements Listener {
         int unsureCount = unsure;
         Runnable save = () -> {
             if (d.orders.isEmpty()) {
-                deny(p, "non ci sono ordini da salvare.");
+                deny(p, "Non puoi salvare: non c'è nessun ordine nella task.");
             } else if (unsureCount > 0) {
-                deny(p, "ci sono " + unsureCount + " ordini da chiarire (gialli): clicca e scegli cosa intendevi.");
+                deny(p, " Non puoi salvare: ci sono " + unsureCount + " ordini da chiarire (quelli gialli): aprili e scegli cosa intendevi.");
             } else if (d.reason == null || d.reason.isBlank()) {
-                deny(p, "manca la motivazione.");
+                deny(p, "Non puoi salvare: manca la motivazione.");
                 askMotivation(p, "");
             } else {
                 confirmSave(p);
@@ -762,7 +762,7 @@ public final class TaskGui implements Listener {
         }
         plugin.getProfileUi().confirmOver(p, "Eliminare l'anteprima? Gli ordini scritti si perdono.", bgHere(p), () -> {
             drafts.remove(p.getUniqueId());
-            GuiMsg.send(plugin, p, "&7anteprima eliminata.");
+            GuiMsg.send(plugin, p, "&7Anteprima eliminata: la task non è stata creata.");
             open(p);
         }, onNo);
     }
@@ -881,7 +881,7 @@ public final class TaskGui implements Listener {
             np = parser().choose(pa, c);
         } catch (RuntimeException ex) {
             plugin.getLogger().warning("TaskGui: errore nella scelta: " + ex);
-            deny(p, "non sono riuscito ad applicare la scelta.");
+            deny(p, "Non sono riuscito ad applicare la tua scelta: riprova.");
             return;
         }
         TaskParser.ParsedBranch b = o.branches().get(bi);
@@ -901,7 +901,7 @@ public final class TaskGui implements Listener {
         List<StaffTasks.Order> orders = new ArrayList<>();
         for (TaskParser.ParsedOrder o : d.orders) {
             if (TaskParser.uncertain(o)) {
-                deny(p, "ci sono ordini da chiarire: scegli cosa intendevi prima di salvare.");
+                deny(p, "Non puoi salvare: ci sono ordini da chiarire. Scegli cosa intendevi, poi salva.");
                 openPreview(p, 0);
                 return;
             }
@@ -920,7 +920,7 @@ public final class TaskGui implements Listener {
             }
             StaffTasks.Task t = tasks().create(p, orders, d.reason);
             if (t == null) {
-                deny(p, "non e' stato possibile creare la task (controlla ordini e motivazione).");
+                deny(p, "Non sono riuscito a creare la task: controlla gli ordini e la motivazione.");
                 openPreview(p, 0);
                 return;
             }
@@ -1183,7 +1183,7 @@ public final class TaskGui implements Listener {
         StaffTasks t = tasks();
         StaffTasks.Task k = t.get(taskId);
         if (k == null) {
-            deny(p, "task non trovata.");
+            deny(p, "Non trovo questa task: forse è stata eliminata.");
             back.run();
             return;
         }
@@ -1400,7 +1400,7 @@ public final class TaskGui implements Listener {
             StaffTasks.Charge now = tasks().chargeOf(p.getUniqueId());
             if (now != null) {
                 tasks().release(p.getUniqueId(), "disincaricato");
-                GuiMsg.send(plugin, p, "&7incarico lasciato.");
+                GuiMsg.send(plugin, p, "&7Hai lasciato l'incarico: l'ordine torna libero.");
             }
             after.run();
         }, () -> {
@@ -1433,7 +1433,7 @@ public final class TaskGui implements Listener {
             }
             StaffTasks.Charge c = tasks().chargeOf(p.getUniqueId());
             if (c == null) {
-                GuiMsg.send(plugin, p, "&aordine completato.");   // ramo "non fare nulla": completato subito
+                GuiMsg.send(plugin, p, "&aOrdine completato: è stato segnato come fatto.");   // ramo "non fare nulla": completato subito
                 self.run();
                 return;
             }
@@ -1489,7 +1489,7 @@ public final class TaskGui implements Listener {
             }
             String err = tasks().finishCustom(p);
             if (err == null) {
-                GuiMsg.send(plugin, p, "&aordine segnato come fatto.");
+                GuiMsg.send(plugin, p, "&aOrdine segnato come fatto.");
             } else {
                 deny(p, err);
             }
@@ -1501,7 +1501,7 @@ public final class TaskGui implements Listener {
         put(h, P3_NO, pane("&cdisdici", List.of("&7Lasci l'incarico: l'ordine torna libero.", "", "&eclicca per disdire")), () -> {
             if (tasks().chargeOf(p.getUniqueId()) != null) {
                 tasks().release(p.getUniqueId(), "disincaricato");
-                GuiMsg.send(plugin, p, "&7incarico lasciato.");
+                GuiMsg.send(plugin, p, "&7Hai lasciato l'incarico: l'ordine torna libero.");
             }
             after.run();
         });
@@ -1532,7 +1532,7 @@ public final class TaskGui implements Listener {
                 GuiMsg.send(plugin, p, "&7task &f#" + taskId + "&7 spostata nel cestino.");
                 afterDelete.run();
             } else {
-                deny(p, "non e' stato possibile eliminare la task (solo chi l'ha creata o gli admin).");
+                deny(p, "Non puoi eliminare questa task: possono farlo solo chi l'ha creata e gli admin.");
                 onNo.run();
             }
         }, onNo);
@@ -1549,7 +1549,7 @@ public final class TaskGui implements Listener {
             return;
         }
         if (!tasks().isAdmin(p)) {
-            deny(p, "il cestino e' solo per gli admin.");
+            deny(p, "Non puoi aprire il cestino: è solo per gli admin.");
             return;
         }
         List<Filter> filters = withAdv(p, "trash", TRASH_FILTERS);
@@ -1577,7 +1577,7 @@ public final class TaskGui implements Listener {
                     if (tasks().restore(p, id)) {
                         GuiMsg.send(plugin, p, "&7task &f#" + id + "&7 ripristinata.");
                     } else {
-                        deny(p, "non e' stato possibile ripristinare la task.");
+                        deny(p, "Non sono riuscito a ripristinare la task: riprova.");
                     }
                     back.run();
                 }, back);
@@ -2311,6 +2311,7 @@ public final class TaskGui implements Listener {
 
     /** Pane invisibile (bottoni disegnati nell'immagine). */
     private ItemStack pane(String name, List<String> lore) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         ItemStack stack = new ItemStack(Material.GLASS_PANE);
         ItemMeta meta = stack.getItemMeta();
         meta.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));

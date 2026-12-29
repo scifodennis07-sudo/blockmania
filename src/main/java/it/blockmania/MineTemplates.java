@@ -1544,7 +1544,7 @@ public final class MineTemplates implements Listener {
                 return;
             }
             if (t == null) {
-                plugin.sendDefault(p, "mine-deny-unavailable", "La miniera %mine% non e' ancora pronta: lo staff non l'ha ancora creata, riprova piu' tardi", "%mine%", String.valueOf(mine));
+                plugin.sendDefault(p, "mine-deny-unavailable", "La miniera %mine% non è ancora pronta: lo staff non l'ha ancora creata, riprova più tardi.", "%mine%", String.valueOf(mine));
                 plugin.playConfiguredSound(p.getLocation(), "mines-gui.sounds.error");
                 return;
             }
@@ -1555,7 +1555,7 @@ public final class MineTemplates implements Listener {
     private void proceedEnter(Player player, Template t, int mine) {
         World w = world();
         if (w == null) {
-            plugin.sendDefault(player, "mine-deny-unavailable", "La miniera %mine% non e' ancora pronta: lo staff non l'ha ancora creata, riprova piu' tardi", "%mine%", String.valueOf(mine));
+            plugin.sendDefault(player, "mine-deny-unavailable", "La miniera %mine% non è ancora pronta: lo staff non l'ha ancora creata, riprova più tardi.", "%mine%", String.valueOf(mine));
             return;
         }
         UUID id = player.getUniqueId();
@@ -1634,7 +1634,7 @@ public final class MineTemplates implements Listener {
                 return;
             }
             if (t == null) {
-                plugin.sendDefault(p, "mine-deny-unavailable", "La miniera %mine% non e' ancora pronta: lo staff non l'ha ancora creata, riprova piu' tardi", "%mine%", String.valueOf(mine));
+                plugin.sendDefault(p, "mine-deny-unavailable", "La miniera %mine% non è ancora pronta: lo staff non l'ha ancora creata, riprova più tardi.", "%mine%", String.valueOf(mine));
                 return;
             }
             proceedVisit(p, owner, t, mine);
@@ -1644,7 +1644,7 @@ public final class MineTemplates implements Listener {
     private void proceedVisit(Player visitor, UUID owner, Template t, int mine) {
         World w = world();
         if (w == null) {
-            plugin.sendDefault(visitor, "mine-deny-unavailable", "La miniera %mine% non e' ancora pronta: lo staff non l'ha ancora creata, riprova piu' tardi", "%mine%", String.valueOf(mine));
+            plugin.sendDefault(visitor, "mine-deny-unavailable", "La miniera %mine% non è ancora pronta: lo staff non l'ha ancora creata, riprova più tardi.", "%mine%", String.valueOf(mine));
             return;
         }
         UUID vid = visitor.getUniqueId();

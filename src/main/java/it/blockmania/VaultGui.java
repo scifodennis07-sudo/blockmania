@@ -86,7 +86,7 @@ public final class VaultGui implements Listener, CommandExecutor {
             return addCommand(sender, args);
         }
         if (!(sender instanceof Player p)) {
-            sender.sendMessage("solo i giocatori possono aprire il deposito");
+            sender.sendMessage("Questo comando si usa solo in gioco: da console non puoi aprire il deposito.");
             return true;
         }
         if (!p.hasPermission("blockmania.vault")) {
@@ -105,7 +105,7 @@ public final class VaultGui implements Listener, CommandExecutor {
                     op = cached;
                 }
                 if (op == null) {
-                    p.sendMessage(plugin.text(msg("unknown-player", "&cGiocatore sconosciuto: controlla di aver scritto bene il nick, non e' mai entrato nel server: &f") + a));
+                    p.sendMessage(plugin.text(msg("unknown-player", "&cNon trovo nessun giocatore con questo nick: controlla di averlo scritto bene, forse non è mai entrato nel server: &f") + a));
                     return true;
                 }
                 target = op.getUniqueId();
@@ -166,7 +166,7 @@ public final class VaultGui implements Listener, CommandExecutor {
         if (busy != null && !busy.viewer.equals(viewer.getUniqueId())) {
             Player other = Bukkit.getPlayer(busy.viewer);
             if (other != null && other.isOnline() && other.getOpenInventory().getTopInventory().getHolder() == busy) {
-                viewer.sendMessage(plugin.text(msg("busy", "&cDeposito gia' aperto da &f%who%").replace("%who%", other.getName())));
+                viewer.sendMessage(plugin.text(msg("busy", "&cNon puoi aprire il deposito: lo sta già usando &f%who%&c. Riprova tra poco.").replace("%who%", other.getName())));
                 return;
             }
             open.remove(owner);
@@ -191,7 +191,7 @@ public final class VaultGui implements Listener, CommandExecutor {
         viewer.openInventory(h.inventory);
         if (self && vaults.pending(owner) > 0) {
             int n = vaults.pending(owner);
-            viewer.sendMessage(plugin.text(msg("new-items", "&6DEPOSITO: &f%n% consegne nuove dal sistema").replace("%n%", String.valueOf(n))));
+            viewer.sendMessage(plugin.text(msg("new-items", "&6DEPOSITO: &fHai %n% consegne nuove nel deposito.").replace("%n%", String.valueOf(n))));
             vaults.clearPending(owner);
         }
     }
@@ -224,6 +224,7 @@ public final class VaultGui implements Listener, CommandExecutor {
     // ------------------------------------------------------------------ contenuto
 
     private ItemStack pane(String name, List<String> lore) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         Material m = Material.matchMaterial(plugin.getConfig().getString("deposito.invisible.material", "GLASS_PANE"));
         ItemStack stack = new ItemStack(m == null || !m.isItem() ? Material.GLASS_PANE : m);
         ItemMeta meta = stack.getItemMeta();

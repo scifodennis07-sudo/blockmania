@@ -535,7 +535,7 @@ public final class Tickets implements Listener {
         plugin.getMovements().record(p.getUniqueId(), MovementLog.Type.TICKET,
                 "Ha valutato il ticket #" + t.id + " con " + t.rating + " stelle");
         save();
-        ok(p, "grazie! hai valutato il ticket con " + t.rating + (t.rating == 1 ? " stella" : " stelle"));
+        ok(p, "Grazie! Hai valutato il ticket con " + t.rating + (t.rating == 1 ? " stella" : " stelle"));
     }
 
     /** Scaduto il tempo: 5 stelle in automatico e warn (comando in tickets.warn-command). */
@@ -991,6 +991,7 @@ public final class Tickets implements Listener {
     }
 
     private ItemStack pane(String name, List<String> lore) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         ItemStack stack = new ItemStack(Material.GLASS_PANE);
         ItemMeta meta = stack.getItemMeta();
         meta.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));
@@ -1788,7 +1789,7 @@ public final class Tickets implements Listener {
     public void openChat(Player p, int ticketId, int scroll) {
         Ticket t = tickets.get(ticketId);
         if (t == null || !canView(p, t)) {
-            err(p, "ticket non trovato");
+            err(p, "Non trovo questo ticket: forse è stato eliminato.");
             return;
         }
         seeFace(p);
@@ -1915,17 +1916,17 @@ public final class Tickets implements Listener {
     private void createTicket(Player p, String cat, String text) {
         Ticket pend = pendingRating(p.getUniqueId());
         if (pend != null) {
-            err(p, "prima devi valutare il ticket #" + pend.id);
+            err(p, "Prima di aprire un nuovo ticket devi valutare il ticket #" + pend.id);
             openChat(p, pend.id, 0);
             return;
         }
         if (openTicketOf(p.getUniqueId()) != null) {
-            err(p, "hai già un ticket aperto: chiudilo prima di aprirne un altro");
+            err(p, "Non puoi aprire un nuovo ticket: ne hai già uno aperto. Chiudilo prima.");
             return;
         }
         String msg = clean(text);
         if (msg.isEmpty()) {
-            err(p, "il messaggio è vuoto");
+            err(p, "Non ho inviato niente: il messaggio è vuoto.");
             return;
         }
         Ticket t = new Ticket();
@@ -2004,12 +2005,12 @@ public final class Tickets implements Listener {
 
     private boolean postMessage(Player p, Ticket t, String text, String kind) {
         if (!t.open) {
-            err(p, "il ticket è chiuso");
+            err(p, "Non puoi scrivere: il ticket è chiuso.");
             return false;
         }
         String msg = clean(text);
         if (msg.isEmpty()) {
-            err(p, "il messaggio è vuoto");
+            err(p, "Non ho inviato niente: il messaggio è vuoto.");
             return false;
         }
         boolean staff = staffSide(p, t);
@@ -2017,7 +2018,7 @@ public final class Tickets implements Listener {
         if (staff) {
             if (!t.staff.contains(id)) {
                 if (staffOpenCount(id) >= maxStaffOpen()) {
-                    err(p, "hai già " + maxStaffOpen() + " ticket aperti: chiudine uno prima di prenderne altri");
+                    err(p, " Non puoi prenderne altri: hai già " + maxStaffOpen() + " ticket aperti. Chiudine uno prima.");
                     return false;
                 }
                 t.staff.add(id);
@@ -2038,7 +2039,7 @@ public final class Tickets implements Listener {
 
     private void sendCanned(Player p, Ticket t, String key) {
         if (!t.open) {
-            err(p, "il ticket è chiuso");
+            err(p, "Non puoi scrivere: il ticket è chiuso.");
             return;
         }
         long before = t.autoClose;
@@ -2631,7 +2632,7 @@ public final class Tickets implements Listener {
             if (event.getRawSlot() == 2) {
                 String txt = clean("ANNULLA".equals(s.view.getRenameText()) ? "" : s.view.getRenameText());
                 if (txt.isEmpty()) {
-                    err(p, "scrivi prima il messaggio");
+                    err(p, "Prima scrivi il messaggio, poi invialo.");
                     return;
                 }
                 GuiSound.click(plugin, p);
@@ -2705,12 +2706,12 @@ public final class Tickets implements Listener {
             String cat = action.substring(7);
             Ticket pend = pendingRating(id);
             if (pend != null) {
-                err(p, "prima devi valutare il ticket #" + pend.id);
+                err(p, "Prima di aprire un nuovo ticket devi valutare il ticket #" + pend.id);
                 openChat(p, pend.id, 0);
                 return;
             }
             if (openTicketOf(id) != null) {
-                err(p, "hai già un ticket aperto: chiudilo prima di aprirne un altro");
+                err(p, "Non puoi aprire un nuovo ticket: ne hai già uno aperto. Chiudilo prima.");
                 return;
             }
             askText(p, "descrivi il problema", "", txt -> createTicket(p, cat, txt), () -> openMain(p));
@@ -2782,7 +2783,7 @@ public final class Tickets implements Listener {
                 final UUID owner = t.owner;
                 Bukkit.getScheduler().runTask(plugin, () -> plugin.getUserProfile().open(p, owner));
             } else {
-                p.sendMessage(plugin.text("&7Il profilo del giocatore non è disponibile."));
+                p.sendMessage(plugin.text("&7Non posso aprire il profilo: i dati del giocatore non sono disponibili."));
             }
         } else if (action.equals("links")) {
             openLinks(p, t, 0);
@@ -2859,7 +2860,7 @@ public final class Tickets implements Listener {
             }
         } else if (action.equals("rate")) {
             if (stars.getOrDefault(id, 0) < 1) {
-                err(p, "scegli prima quante stelle dare");
+                err(p, "Prima scegli quante stelle dare, poi conferma.");
             } else {
                 openConfirm(p, t, "rate", h.scroll);
             }
@@ -3049,7 +3050,7 @@ public final class Tickets implements Listener {
     /** /ticket [numero] */
     public boolean playerCommand(CommandSender sender, String[] args) {
         if (!(sender instanceof Player p)) {
-            sender.sendMessage("solo i giocatori possono usare i ticket");
+            sender.sendMessage("Questo comando si usa solo in gioco: da console non puoi usare i ticket.");
             return true;
         }
         if (!p.hasPermission("blockmania.use")) {
@@ -3094,11 +3095,11 @@ public final class Tickets implements Listener {
     /** /adminmania ticket [aperti|miei|chiusi|numero|#numero|codice|test]: senza argomenti la sezione TICKET dello staff. */
     public boolean staffCommand(CommandSender sender, String[] args) {
         if (!(sender instanceof Player p)) {
-            sender.sendMessage("solo i giocatori possono usare i ticket");
+            sender.sendMessage("Questo comando si usa solo in gioco: da console non puoi usare i ticket.");
             return true;
         }
         if (!isStaff(p)) {
-            err(p, "questo comando è solo per lo staff");
+            err(p, "Non puoi usare questo comando: è riservato allo staff.");
             return true;
         }
         seeStaff(p);

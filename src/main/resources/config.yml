@@ -682,541 +682,541 @@ messages:
     type: error
     channel: actionbar
     icon: "{icon:rosso_lucchetto}"
-    text: "non hai il permesso per usare questo comando"
+    text: "Non puoi usare questo comando: ti manca il permesso. Chiedi a un admin di darlo al tuo grado."
   unknown-subcommand:
     type: error
     channel: actionbar
     icon: "{icon:rosso_lente}"
-    text: "comando sconosciuto: %value%, scrivi /bm help per vedere la lista"
+    text: "Il comando %value% non esiste. Scrivi /bm help per vedere i comandi disponibili."
   missing-item:
     type: error
     channel: actionbar
     icon: "{icon:rosso_domanda}"
-    text: "scrivi il nome dell'oggetto che vuoi, scegli tra: %items%"
+    text: "Manca il nome dell'oggetto. Scegli tra: %items%."
   unknown-item:
     type: error
     channel: actionbar
     icon: "{icon:rosso_lente}"
-    text: "oggetto sconosciuto: %value%, disponibili: %items%"
+    text: "L'oggetto %value% non esiste. Scegli tra: %items%."
   missing-block:
     type: error
     channel: actionbar
     icon: "{icon:rosso_domanda}"
-    text: "scrivi il codice del blocco, da 1-1 a %max%-1"
+    text: "Manca il codice del blocco: scrivi un numero da 1-1 a %max%-1."
   invalid-block:
     type: error
     channel: actionbar
     icon: "{icon:rosso_domanda}"
-    text: "codice blocco non valido: %value%, scrivi un numero seguito da -1, da 1-1 a %max%-1"
+    text: "Il codice %value% non è valido: scrivi un numero seguito da -1, da 1-1 a %max%-1."
   missing-action:
     type: error
     channel: actionbar
     icon: "{icon:rosso_domanda}"
-    text: "scrivi cosa vuoi fare: get (aggiungi), remove (togli), see (guarda), reset (azzera)"
+    text: "Manca l'azione: scrivi get (aggiungi), remove (togli), see (guarda) o reset (azzera)."
   invalid-action:
     type: error
     channel: actionbar
     icon: "{icon:rosso_domanda}"
-    text: "azione non valida: %value%, scegli tra: %actions%"
+    text: "L'azione %value% non esiste. Scegli tra: %actions%."
   missing-type:
     type: error
     channel: actionbar
     icon: "{icon:rosso_domanda}"
-    text: "scrivi il tipo, scegli tra: %types% oppure all"
+    text: "Manca il tipo: scegli tra %types% oppure all (tutti)."
   unknown-ammo:
     type: error
     channel: actionbar
     icon: "{icon:rosso_lente}"
-    text: "tipo di palla sconosciuto: %value%, scegli tra: %types% oppure all"
+    text: "Il tipo di palla %value% non esiste. Scegli tra %types% oppure all (tutte)."
   missing-number:
     type: error
     channel: actionbar
     icon: "{icon:rosso_domanda}"
-    text: "scrivi %what% vuoi %verb%, poi (se vuoi) il nome del player"
+    text: "Manca la quantità: scrivi %what% vuoi %verb%, poi (se vuoi) il nome del player."
   invalid-number:
     type: error
     channel: actionbar
     icon: "{icon:rosso_domanda}"
-    text: "numero non valido: %value%, deve essere un intero maggiore di 0"
+    text: "Il numero %value% non è valido: scrivi un numero intero maggiore di 0."
   player-not-found:
     type: error
     channel: actionbar
     icon: "{icon:rosso_lente}"
-    text: "giocatore non trovato o offline: %value%"
+    text: "Non trovo il giocatore %value%: controlla il nome e che sia online."
   missing-player:
     type: error
     channel: actionbar
     icon: "{icon:rosso_domanda}"
-    text: "da console scrivi il nome del player"
+    text: "Da console devi scrivere anche il nome del player."
   given:
     type: success
     channel: actionbar
     icon: "{icon:verde_stella}"
-    text: "hai ricevuto %item%"
+    text: "Hai ricevuto %item%."
   given-other:
     type: success
     channel: actionbar
     icon: "{icon:verde_stella}"
-    text: "hai dato %item% a %player%"
+    text: "Hai dato %item% a %player%."
   stat-updated:
     type: success
     channel: actionbar
-    text: "%player% ora ha %value% %stat%"
+    text: "%player% ora ha %value% %stat%."
   reset-all:
     type: success
     channel: actionbar
-    text: "%player% e stato resettato: palle, coin, blockcoin, blockshell, miniera e potenziamenti"
+    text: "%player% è stato azzerato: palle, coin, blockcoin, blockshell, miniera e potenziamenti."
   unknown-upgrade:
     type: error
     channel: actionbar
     icon: "{icon:rosso_lente}"
-    text: "il potenziamento %value% non esiste. Scegli tra: %types%"
+    text: "Il potenziamento %value% non esiste. Scegli tra: %types%."
   block-sub-missing:
     type: error
     channel: actionbar
     icon: "{icon:rosso_domanda}"
-    text: "scrivi cosa vuoi fare con i blocchi, scegli tra: %actions%"
+    text: "Manca l'azione sui blocchi. Scegli tra: %actions%."
   block-sub-invalid:
     type: error
     channel: actionbar
     icon: "{icon:rosso_domanda}"
-    text: "azione non valida: %value%. Scegli tra: %actions%"
+    text: "L'azione %value% non esiste per i blocchi. Scegli tra: %actions%."
   wand-given:
     type: success
     channel: actionbar
     icon: "{icon:giallo_matita}"
-    text: "hai ricevuto la bacchetta: tasto sinistro = pos1, tasto destro = pos2"
+    text: "Hai ricevuto la bacchetta: tasto sinistro per il primo angolo (pos1), tasto destro per il secondo (pos2)."
   pos-set:
     type: success
     channel: actionbar
     icon: "{icon:giallo_matita}"
-    text: "%pos% impostata a %x% %y% %z% %size%"
+    text: "%pos% impostata a %x% %y% %z% %size%."
   missing-selection:
     type: error
     channel: actionbar
     icon: "{icon:rosso_domanda}"
-    text: "scegli prima i due angoli con la bacchetta (pos1 e pos2)"
+    text: "Prima scegli i due angoli della zona con la bacchetta (pos1 e pos2)."
   selection-too-big:
     type: error
     channel: actionbar
-    text: "zona troppo grande: %count% blocchi, il massimo e %max%"
+    text: "La zona è troppo grande: ha %count% blocchi e il massimo è %max%."
   edit-busy:
     type: error
     channel: actionbar
     icon: "{icon:blu_clessidra}"
-    text: "hai ancora un'operazione in corso, aspetta che finisca"
+    text: "Stai già facendo un'altra modifica: aspetta che finisca."
   edit-start:
     type: info
     channel: actionbar
     icon: "{icon:blu_clessidra}"
-    text: "lavoro su %count% blocchi, ci vuole un attimo"
+    text: "Sto modificando %count% blocchi: ci vuole un attimo."
   edit-done:
     type: success
     channel: actionbar
-    text: "fatto: %count% blocchi modificati (annulla con /bm block undo)"
+    text: "Fatto: hai modificato %count% blocchi. Per tornare indietro scrivi /bm block undo."
   edit-nothing:
     type: info
     channel: actionbar
-    text: "nessun blocco da modificare in questa zona"
+    text: "Non c'è nessun blocco da modificare in questa zona."
   undo-done:
     type: success
     channel: actionbar
     icon: "{icon:verde_spunta}"
-    text: "annullato: %count% blocchi ripristinati"
+    text: "Modifica annullata: ho rimesso a posto %count% blocchi."
   undo-empty:
     type: error
     channel: actionbar
     icon: "{icon:rosso_indietro}"
-    text: "non c'e niente da annullare"
+    text: "Non c'è niente da annullare: non hai fatto modifiche di recente."
   limits-usage:
     type: error
     channel: chat
-    text: "scrivi cosa vuoi fare: on (attiva), off (nessun limite), see (guarda), poi (se vuoi) il nome del player"
+    text: "Manca l'azione: scrivi on (attiva i limiti), off (nessun limite) o see (guarda), poi (se vuoi) il nome del player."
   power-usage:
     type: error
     channel: chat
-    text: "scrivi cosa vuoi fare: give, see, reset, set <numero> oppure uses <numero>, poi (se vuoi) il nome del player"
+    text: "Manca l'azione: scrivi give (dai), see (guarda), reset (azzera), set <numero> (imposta) o uses <numero> (usi per sblocco), poi (se vuoi) il nome del player."
   stamina-usage:
     type: error
     channel: chat
-    text: "scrivi cosa vuoi fare: see, refill, empty, set <0-100>, infinite, locked o normal, poi (se vuoi) il nome del player"
+    text: "Manca l'azione: scrivi see (guarda), refill (ricarica), empty (svuota), set <0-100> (imposta), infinite (infinita), locked (sempre vuota) o normal (normale), poi (se vuoi) il nome del player."
   stamina-state:
     type: success
     channel: chat
-    text: "stamina di %player%: %stamina%% (%mode%)"
+    text: "Stamina di %player%: %stamina%% (%mode%)."
   mines-usage:
     type: error
     channel: chat
-    text: "scrivi cosa vuoi fare: wand, pos1, pos2, set, replace, undo, createmines <n>, deletemines <n>, changemines <n>, editmines <n>, remove <n>, area [n] o list"
+    text: "Manca l'azione sulle miniere: scrivi wand (bacchetta), pos1, pos2, set (riempi), replace (sostituisci), undo (annulla), createmines <n> (crea), deletemines <n> (elimina), changemines <n> (cambia), editmines <n> (modifica), remove <n> (togli), area [n] o list (elenco)."
   mine-tpl-number:
     type: error
     channel: chat
-    text: "il numero della miniera va da 1 a %max%"
+    text: "Il numero della miniera deve essere da 1 a %max%."
   mine-tpl-exists:
     type: error
     channel: chat
-    text: "la miniera %mine% esiste gia: per sostituirla usa /bm mines changemines %mine%"
+    text: "La miniera %mine% esiste già. Per sostituirla scrivi /bm mines changemines %mine%."
   mine-tpl-missing:
     type: error
     channel: chat
-    text: "la miniera %mine% non esiste ancora: crea con /bm mines createmines %mine%"
+    text: "La miniera %mine% non esiste ancora. Per crearla scrivi /bm mines createmines %mine%."
   mine-tpl-noworld:
     type: error
     channel: chat
-    text: "il mondo %world% della miniera non e caricato"
+    text: "Non posso usare questa miniera: il mondo %world% non è caricato."
   mine-tpl-error:
     type: error
     channel: chat
-    text: "non sono riuscito a salvare la miniera (guarda la console)"
+    text: "Non sono riuscito a salvare la miniera. Guarda la console del server per il motivo."
   mine-tpl-none:
     type: info
     channel: chat
-    text: "nessuna miniera salvata, usa /bm mines createmines <n>"
+    text: "Non c'è nessuna miniera salvata. Per crearne una scrivi /bm mines createmines <n>."
   mine-tpl-deleted:
     type: success
     channel: chat
-    text: "miniera %mine% eliminata (copie dei player tolte: %count%)"
+    text: "Miniera %mine% eliminata. Ho tolto anche le copie dei player: %count%."
   mine-area-creating:
     type: info
     channel: chat
-    text: "sto creando il mondo area, il server puo bloccarsi qualche secondo..."
+    text: "Sto creando il mondo dell'area: il server può bloccarsi per qualche secondo."
   mine-area-created:
     type: success
     channel: chat
-    text: "mondo area creato con %count% miniere ufficiali, una accanto all'altra"
+    text: "Il mondo dell'area è pronto, con %count% miniere ufficiali una accanto all'altra."
   mine-area-empty:
     type: error
     channel: chat
-    text: "non c'e nessuna miniera ufficiale: crea con /bm mines createmines <n>"
+    text: "Non c'è nessuna miniera ufficiale. Per crearne una scrivi /bm mines createmines <n>."
   mine-area-go:
     type: info
     channel: chat
-    text: "sei nell'area, miniera %mine%. Qui ogni modifica chiede di salvare (shift + F) o annullare (shift + Q). Per uscire /mines exit"
+    text: "Sei nell'area, davanti alla miniera %mine%. Ogni modifica chiede di salvare (shift + F) o annullare (shift + Q). Per uscire scrivi /mines exit."
   mine-tpl-saved:
     type: success
     channel: chat
-    text: "miniera %mine% salvata: %count% blocchi. E' quella ufficiale di tutti i player"
+    text: "Miniera %mine% salvata con %count% blocchi: da ora è quella ufficiale di tutti i player."
   mine-tpl-changed:
     type: success
     channel: chat
-    text: "miniera %mine% sostituita con la nuova selezione: %count% blocchi"
+    text: "Miniera %mine% sostituita con la nuova selezione: %count% blocchi."
   mine-edit-start:
     type: info
     channel: chat
-    text: "sei nella miniera %mine%: modifica, poi shift + F salva e shift + Q annulla (ti riporta dove eri)"
+    text: "Sei nella miniera %mine%. Modificala, poi shift + F per salvare o shift + Q per annullare (ti riporto dove eri)."
   afk-on:
     type: info
     channel: actionbar
-    text: "sei AFK"
+    text: "Sei AFK: non ti muovi da un po'."
   afk-off:
     type: info
     channel: actionbar
-    text: "non sei piu AFK"
+    text: "Non sei più AFK."
   daily-wait:
     type: error
     channel: actionbar
-    text: "devi giocare ancora %minutes% minuti per ritirare la ricompensa giornaliera"
+    text: "Non puoi ritirare la ricompensa giornaliera: devi giocare ancora %minutes% minuti."
   daily-afk:
     type: error
     channel: actionbar
-    text: "non puoi ritirare la ricompensa giornaliera da AFK"
+    text: "Non puoi ritirare la ricompensa giornaliera mentre sei AFK. Muoviti e riprova."
   daily-already:
     type: error
     channel: actionbar
-    text: "hai gia ritirato la ricompensa di oggi"
+    text: "Hai già ritirato la ricompensa di oggi. Torna domani."
   daily-claimed:
     type: success
     channel: chat
-    text: "hai ricevuto %coin% coin con la ricompensa giornaliera (giorno %day%)"
+    text: "Hai ricevuto %coin% coin con la ricompensa giornaliera (giorno %day%)."
   reward-claimed:
     type: success
     channel: chat
-    text: "hai ricevuto: %reward% (livello %level%)"
+    text: "Hai ricevuto %reward% (livello %level%)."
   reward-exp:
     type: info
     channel: actionbar
-    text: "+%exp% exp battlepass"
+    text: "Hai guadagnato %exp% exp per il battlepass."
   rw-value:
     type: success
     channel: chat
-    text: "%player%: %what% = %value%"
+    text: "%player%: %what% = %value%."
   rw-types:
     type: info
     channel: chat
-    text: "tipologie: %types%"
+    text: "Tipi di ricompensa: %types%."
   mines-need-number:
     type: error
     channel: chat
-    text: "scrivi il numero della miniera su cui vuoi lavorare (da 1 a %max%)"
+    text: "Manca il numero della miniera: scrivilo da 1 a %max%."
   rw-need-sub:
     type: error
     channel: chat
-    text: "scrivi cosa vuoi fare: exp (esperienza del pass), livello (livelli di un tipo) oppure tipi (lista dei tipi)"
+    text: "Manca l'azione: scrivi exp (esperienza del pass), livello (livelli di un tipo) oppure tipi (elenco dei tipi)."
   rw-need-exp-action:
     type: error
     channel: chat
-    text: "scrivi cosa vuoi fare con l'exp: add (dai), remove (togli), set (imposta), see (guarda) o reset (azzera)"
+    text: "Manca l'azione sull'exp: scrivi add (dai), remove (togli), set (imposta), see (guarda) o reset (azzera)."
   rw-need-amount:
     type: error
     channel: chat
-    text: "scrivi quanta exp (un numero intero), poi (se vuoi) il nome del player"
+    text: "Manca la quantità di exp: scrivi un numero intero, poi (se vuoi) il nome del player."
   rw-need-type:
     type: error
     channel: chat
-    text: "scrivi il tipo di ricompensa, scegli tra: %types%"
+    text: "Manca il tipo di ricompensa. Scegli tra: %types%."
   rw-need-lvl-action:
     type: error
     channel: chat
-    text: "scrivi cosa vuoi fare: add (aggiungi livelli), remove (togli), set (imposta), see (guarda) o reset (azzera)"
+    text: "Manca l'azione sui livelli: scrivi add (aggiungi), remove (togli), set (imposta), see (guarda) o reset (azzera)."
   rw-need-levels:
     type: error
     channel: chat
-    text: "scrivi quanti livelli (un numero intero), poi (se vuoi) il nome del player"
+    text: "Manca il numero di livelli: scrivi un numero intero, poi (se vuoi) il nome del player."
   rw-need-player:
     type: error
     channel: chat
-    text: "da console scrivi il nome del player"
+    text: "Da console devi scrivere anche il nome del player."
   rw-usage:
     type: error
     channel: chat
-    text: "uso: /bm ricompense exp <give|take|set|get|reset> [numero] [giocatore]  oppure  /bm ricompense livello <tipo> <add|remove|set|get|reset> [numero] [giocatore]  oppure  /bm ricompense tipi"
+    text: "Comando incompleto. Esempi: /bm ricompense exp <give|take|set|get|reset> [numero] [giocatore], oppure /bm ricompense livello <tipo> <add|remove|set|get|reset> [numero] [giocatore], oppure /bm ricompense tipi."
   cheque-ammo:
     type: success
     channel: actionbar
-    text: "munizioni delle %ball% ricaricate"
+    text: "Munizioni delle %ball% ricaricate."
   cheque-power:
     type: success
     channel: actionbar
-    text: "hai ricevuto %uses% attacchi potenziati"
+    text: "Hai ricevuto %uses% attacchi potenziati."
   cheque-full:
     type: error
     channel: actionbar
-    text: "hai gia %what% al massimo: l'assegno non e' stato usato"
+    text: "L'assegno non è stato usato: hai già %what% al massimo."
   mine-edit-leave:
     type: error
     channel: actionbar
-    text: "non puoi uscire dalla miniera: salva con shift + F o annulla con shift + Q"
+    text: "Non puoi uscire dalla miniera mentre la modifichi: salva con shift + F o annulla con shift + Q."
   mine-leave-blocked:
     type: error
     channel: actionbar
-    text: "non puoi uscire dall'area della miniera"
+    text: "Non puoi uscire dall'area della miniera."
   mine-edit-nochange:
     type: info
     channel: chat
-    text: "non hai fatto nessuna modifica: sei uscito dalla modifica"
+    text: "Non hai fatto nessuna modifica: sei uscito dalla modifica."
   mine-edit-cancelled:
     type: info
     channel: chat
-    text: "modifiche annullate: la miniera %mine% e tornata com'era"
+    text: "Modifiche annullate: la miniera %mine% è tornata com'era."
   mine-unavailable:
     type: error
     channel: actionbar
     icon: "{icon:blu_clessidra}"
-    text: "la miniera %mine% non e ancora pronta"
+    text: "La miniera %mine% non è ancora pronta: lo staff non l'ha ancora creata."
   mine-loading:
     type: info
     channel: actionbar
     icon: "{icon:blu_clessidra}"
-    text: "sto preparando la tua miniera %mine%..."
+    text: "Sto preparando la tua miniera %mine%, un attimo..."
   mine-enter:
     type: success
     channel: actionbar
     icon: "{icon:verde_su}"
-    text: "sei nella tua miniera %mine%, per uscire scrivi /mines exit"
+    text: "Sei nella tua miniera %mine%. Per uscire scrivi /mines exit."
   mine-left:
     type: info
     channel: actionbar
     icon: "{icon:rosso_indietro}"
-    text: "sei tornato dove eri prima"
+    text: "Sei tornato dove eri prima."
   mine-not-inside:
     type: error
     channel: actionbar
-    text: "non sei dentro una miniera"
+    text: "Non sei dentro una miniera: non c'è niente da cui uscire."
   mine-edit-saved:
     type: success
     channel: chat
-    text: "modifiche alla miniera %mine% salvate: %count% blocchi"
+    text: "Modifiche alla miniera %mine% salvate: %count% blocchi."
   mine-world-loading:
     type: info
     channel: actionbar
     icon: "{icon:blu_clessidra}"
-    text: "il mondo delle miniere si sta preparando, riprova tra poco"
+    text: "Il mondo delle miniere si sta ancora preparando: riprova tra poco."
   mine-queue:
     type: info
     channel: actionbar
     icon: "{icon:blu_clessidra}"
-    text: "la tua miniera %mine% e in coda (davanti a te: %count%)..."
+    text: "La tua miniera %mine% è in coda: davanti a te ci sono %count% player."
   mine-bought:
     type: success
     channel: actionbar
     icon: "{icon:verde_moneta}"
-    text: "hai comprato la miniera %mine% per %price% blockcoin!"
+    text: "Hai comprato la miniera %mine% per %price% blockcoin."
   mine-no-funds:
     type: error
     channel: actionbar
     icon: "{icon:rosso_moneta}"
-    text: "ti servono %price% blockcoin per la miniera %mine% (ne hai %blockcoin%)"
+    text: "Non puoi comprare la miniera %mine%: ti servono %price% blockcoin e ne hai %blockcoin%."
   mine-far:
     type: error
     channel: actionbar
     icon: "{icon:rosso_lucchetto}"
-    text: "devi prima sbloccare la miniera precedente"
+    text: "Non puoi comprare questa miniera: prima devi sbloccare quella precedente."
   power-state:
     type: success
     channel: chat
-    text: "%player%: attacchi pronti %charges% (ogni sblocco ne da %uses%), colpi %hits%/%target%, stamina %stamina%%"
+    text: "%player%: attacchi pronti %charges% (ogni sblocco ne dà %uses%), colpi %hits%/%target%, stamina %stamina%%."
   limits-state:
     type: success
     channel: chat
-    text: "limitazioni di %player%: %state%"
+    text: "Limiti di %player%: %state%."
   power-unlocked:
     type: success
     channel: actionbar
     icon: "{icon:fireball}"
-    text: "attacco potenziato sbloccato! premi {key:shift + click destro} con il lanciapalle"
+    text: "Attacco potenziato sbloccato! Usalo con {key:shift + clic destro} tenendo il lanciapalle in mano."
   power-locked:
     type: error
     channel: actionbar
     icon: "{icon:rosso_lucchetto}"
-    text: "non hai ancora sbloccato l'attacco potenziato"
+    text: "Non puoi usare l'attacco potenziato: non l'hai ancora sbloccato."
   power-no-stamina:
     type: error
     channel: actionbar
     icon: "{icon:rosso_batteria}"
-    text: "la stamina non e piena, aspetta che si ricarichi"
+    text: "Non puoi usare l'attacco potenziato: la stamina non è piena, aspetta che si ricarichi."
   power-used:
     type: info
     channel: actionbar
     icon: "{icon:fireball}"
-    text: "attacco potenziato!"
+    text: "Hai usato l'attacco potenziato."
   ball-selected:
     type: info
     channel: actionbar
     icon: none
-    text: "%ball_icon% palla scelta: %ball% (%ammo%/%max%)"
+    text: "%ball_icon% Palla scelta: %ball% (%ammo%/%max% munizioni)."
   see:
     type: info
     channel: chat
-    text: "%player% ha %value% %stat%"
+    text: "%player% ha %value% %stat%."
   reloaded:
     type: success
     channel: actionbar
-    text: "config ricaricato, oggetti caricati: %count%"
+    text: "Configurazione ricaricata: oggetti caricati %count%."
   no-ammo:
     type: error
     channel: actionbar
     icon: "{icon:rosso_meno}"
-    text: "hai finito le palle"
+    text: "Non puoi sparare: hai finito le palle. Comprane altre nel negozio."
   shell-full:
     type: error
     channel: actionbar
     icon: "{icon:rosso_cassa}"
-    text: "hai troppe blockshell, non puoi distruggere altri blocchi"
+    text: "Non puoi rompere altri blocchi: hai troppe blockshell. Vendile al negozio."
   cannot-break:
     type: error
     channel: actionbar
-    text: "non puoi rompere questo blocco"
+    text: "Non puoi rompere questo blocco."
   ammo-full:
     type: error
     channel: actionbar
     icon: "{icon:rosso_cassa}"
-    text: "hai gia le palle al massimo (%ammo%)"
+    text: "Non puoi comprare altre palle: le hai già al massimo (%ammo%)."
   ammo-bought:
     type: success
     channel: actionbar
     icon: "{icon:verde_moneta}"
-    text: "hai comprato %amount% palle per %price% %currency%"
+    text: "Hai comprato %amount% palle per %price% %currency%."
   shop-no-funds:
     type: error
     channel: actionbar
     icon: "{icon:rosso_moneta}"
-    text: "non hai abbastanza %currency%: ti servono %price%, ne hai %balance%"
+    text: "Non puoi comprare: ti servono %price% %currency% e ne hai %balance%."
   sell-no-shells:
     type: error
     channel: actionbar
-    text: "non hai nessuna blockshell da vendere"
+    text: "Non hai nessuna blockshell da vendere."
   sell-busy:
     type: error
     channel: actionbar
-    text: "stai gia vendendo le tue blockshell"
+    text: "Stai già vendendo le tue blockshell: aspetta la fine."
   sell-done:
     type: success
     channel: actionbar
     icon: "{icon:verde_moneta}"
-    text: "hai ottenuto %coins% coin"
+    text: "Vendita finita: hai ottenuto %coins% coin."
   sell-hold-still:
     type: info
     channel: actionbar
     icon: "{icon:blu_orologio}"
-    text: "resta fermo fino alla fine della vendita"
+    text: "Resta fermo fino alla fine della vendita."
   sell-moved:
     type: error
     channel: actionbar
     icon: "{icon:rosso_indietro}"
-    text: "ti sei mosso: vendita annullata, non hai perso niente. Riprova stando fermo"
+    text: "Ti sei mosso, quindi la vendita è stata annullata e non hai perso niente. Riprova stando fermo."
   sell-cancelled:
     type: error
     channel: actionbar
     icon: "{icon:rosso_indietro}"
-    text: "vendita interrotta, hai ottenuto %coins% coin"
+    text: "Vendita interrotta: hai ottenuto %coins% coin per quello che era già venduto."
   shop-removed:
     type: success
     channel: actionbar
     icon: "{icon:verde_spunta}"
-    text: "negozio %shop% tolto, la piuma e' tornata nel tuo inventario"
+    text: "Negozio %shop% tolto: la piuma è tornata nel tuo inventario."
   shop-remove-hint:
     type: warning
     channel: actionbar
     icon: "{icon:giallo_lampadina}"
-    text: "per togliere il negozio: shift + tasto destro a mano vuota, due volte"
+    text: "Per togliere il negozio fai shift + tasto destro a mano vuota, due volte."
   shop-remove-confirm:
     type: warning
     channel: actionbar
     icon: "{icon:giallo_lampadina}"
-    text: "togliere il negozio %shop%? shift + tasto destro di nuovo entro 5 secondi per confermare"
+    text: "Vuoi togliere il negozio %shop%? Fai di nuovo shift + tasto destro entro 5 secondi per confermare."
   shop-spawned:
     type: success
     channel: actionbar
     icon: "{icon:verde_stella}"
-    text: "hai ricevuto la piuma del negozio %shop%, piazzala dove vuoi"
+    text: "Hai ricevuto la piuma del negozio %shop%: piazzala dove vuoi."
   missing-shop:
     type: error
     channel: actionbar
     icon: "{icon:rosso_domanda}"
-    text: "scrivi il tipo di negozio che vuoi creare"
+    text: "Manca il tipo di negozio da creare: scrivi ammo (palle) o sell (vendita)."
   invalid-shop:
     type: error
     channel: actionbar
     icon: "{icon:rosso_lente}"
-    text: "negozio non valido: %value%, scegli tra: ammo, sell"
+    text: "Il negozio %value% non esiste. Scegli tra: ammo (palle) e sell (vendita)."
   player-only:
     type: error
     channel: actionbar
-    text: "questo comando si usa solo in gioco"
+    text: "Questo comando si usa solo in gioco: da console non puoi farlo."
   upgrade-bought:
     type: success
     channel: actionbar
     icon: "{icon:verde_su}"
-    text: "potenziamento %upgrade% al livello %level% per %cost% %currency%"
+    text: "Hai potenziato %upgrade% al livello %level% per %cost% %currency%."
   sale-no-gui:
     type: error
     channel: actionbar
-    text: "non puoi aprire nessuna gui mentre stai vendendo"
+    text: "Non puoi aprire menu mentre stai vendendo: aspetta la fine della vendita."
   upgrade-locked:
     type: error
     channel: actionbar
     icon: "{icon:rosso_lucchetto}"
-    text: "per potenziare %upgrade% oltre il livello %level% devi sbloccare la miniera successiva"
+    text: "Non puoi potenziare %upgrade% oltre il livello %level%: prima devi sbloccare la miniera successiva."
   upgrade-max:
     type: error
     channel: actionbar
     icon: "{icon:rosso_x}"
-    text: "il potenziamento %upgrade% e' gia al livello massimo"
+    text: "%upgrade% è già al livello massimo: non c'è altro da potenziare."
   upgrade-no-funds:
     type: error
     channel: actionbar
     icon: "{icon:rosso_moneta}"
-    text: "non hai abbastanza %currency%: ti servono %cost%, ne hai %balance%"
+    text: "Non puoi potenziare: ti servono %cost% %currency% e ne hai %balance%."
 
 # ----------------------------------------------------------------------
 #  /blockmania help  (sempre in chat)
@@ -1234,7 +1234,7 @@ help:
     get:
       permission: blockmania.get
       usage: "/bm get <oggetto> [player]"
-      description: "ti da un oggetto, come il lanciapalle. se scrivi un player lo da a lui"
+      description: "ti dà un oggetto, come il lanciapalle. se scrivi un player lo dà a lui"
       example: "/bm get lanciapalle"
     block:
       permission: blockmania.get
@@ -1272,11 +1272,11 @@ help:
     afk:
       permission: blockmania.use
       usage: "/bm afk"
-      description: "attiva o disattiva la modalita AFK (da AFK non conta il tempo di gioco)"
+      description: "attiva o disattiva la modalità AFK (da AFK non conta il tempo di gioco)"
     cheque:
       permission: blockmania.get
       usage: "/bm cheque <tipo> [quantita] [player]"
-      description: "ti da degli assegni (standardball, doubleball, ghostball, explosionball, coin, blockcoin, power)"
+      description: "ti dà degli assegni (standardball, doubleball, ghostball, explosionball, coin, blockcoin, power)"
     mines:
       permission: blockmania.build
       usage: "/bm mines <wand|pos1|pos2|set|replace|remove|undo|createmines <n>|deletemines <n>|changemines <n>|editmines <n>|area [n]|list>"
@@ -1295,7 +1295,7 @@ help:
     mine:
       permission: blockmania.stats
       usage: "/bm mine <get|remove|see|reset> [numero] [player]"
-      description: "gestisce la miniera del giocatore (parte da 1). Decide fino a che livello puo potenziare"
+      description: "gestisce la miniera del giocatore (parte da 1). Decide fino a che livello può potenziare"
       example: "/bm mine get 1"
     items:
       permission: blockmania.get
@@ -1320,7 +1320,7 @@ help:
     shop:
       permission: blockmania.shop.edit
       usage: "/bm shop <ammo|doubleball|ghostball|explosionball|sell> [player]"
-      description: "ti da la piuma per piazzare un negozio: uno per ogni palla (ammo = standardball) e sell per vendere le blockshell"
+      description: "ti dà la piuma per piazzare un negozio: uno per ogni palla (ammo = standardball) e sell per vendere le blockshell"
       example: "/bm shop ammo"
     bgtest:
       permission: blockmania.reload
@@ -1659,7 +1659,7 @@ hologram:
   height: 2.4                  # (vecchia chiave, non piu' usata: la scritta sta sopra la macchinetta, vedi above-machine)
   look-range: 6                # la scritta compare solo se il mirino e' sulla macchinetta, fino a tanti blocchi
   look-width: 1.2              # larghezza (blocchi) dell'area di mira della macchinetta; l'altezza e' shops.<tipo>.altezza-macchinetta
-  wide-click: true             # il click destro vale su tutto il corpo della macchinetta (area look-width x altezza), non solo sulla scatola stretta dello stand
+  wide-click: true             # il clic destro vale su tutto il corpo della macchinetta (area look-width x altezza), non solo sulla scatola stretta dello stand
   above-machine: 0.15          # distanza (blocchi) fra la cima della macchinetta e la prima riga di scritta (la scritta sale da li')
   update-ticks: 5              # ogni quanti tick si aggiorna (20 tick = 1 secondo)
 
@@ -1981,7 +1981,7 @@ power-attack:
   damage-multiplier: 10.0      # danno rispetto al normale
   trail-particles: 4           # fiamme della scia a ogni tick
   actionbar:                   # il testo dell'attacco potenziato sta nella actionbar (i messaggi normali lo coprono per qualche secondo)
-    ready: "{icon:fireball} &dx%charges% attacco potenziato sbloccato {key:shift + click destro}"
+    ready: "{icon:fireball} &dx%charges% attacco potenziato sbloccato {key:shift + clic destro}"
     waiting: "{icon:fireball} &dx%charges% attacco potenziato sbloccato &7aspetta la stamina"
   sounds:
     unlock:

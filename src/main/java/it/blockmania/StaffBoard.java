@@ -323,7 +323,7 @@ public final class StaffBoard implements Listener {
     /** /staffboard, /sb, /adminmania staffboard. */
     public void command(CommandSender sender) {
         if (!(sender instanceof Player p)) {
-            sender.sendMessage("solo i giocatori possono aprire la staffboard");
+            sender.sendMessage("Questo comando si usa solo in gioco: da console non puoi aprire la staffboard.");
             return;
         }
         open(p);
@@ -331,7 +331,7 @@ public final class StaffBoard implements Listener {
 
     public void open(Player p) {
         if (!isStaff(p)) {
-            GuiMsg.sendTiny(plugin, p, "&cQUESTO COMANDO È SOLO PER LO STAFF: IL TUO ACCOUNT NON HA UN RUOLO STAFF, CHIEDI A UN ADMIN.");
+            GuiMsg.sendTiny(plugin, p, "&cNon puoi usare questo comando: è solo per lo staff e il tuo account non ha un ruolo staff. Chiedi a un admin.");
             plugin.playConfiguredSound(p.getLocation(), "message-sounds.error");
             return;
         }
@@ -1106,7 +1106,7 @@ public final class StaffBoard implements Listener {
     private void askAnnouncement(Player p) {
         int pg = 1;
         if (!isOwner(p)) {
-            deny(p, "solo da admin in su.");
+            deny(p, "Non puoi farlo: serve almeno il grado admin.");
             openPage(p, pg);
             return;
         }
@@ -1348,7 +1348,7 @@ public final class StaffBoard implements Listener {
                 id = best == null ? -1 : best.id();
             }
             if (id < 0) {
-                deny(p, "nessun ticket trovato per \"" + clean(q) + "\".");
+                deny(p, "Non ho trovato nessun ticket per \"" + clean(q) + "\".");
                 openPage(p, pg);
                 return;
             }
@@ -2629,6 +2629,7 @@ public final class StaffBoard implements Listener {
 
     /** Pane invisibile (pulsanti disegnati nell'immagine). */
     private ItemStack pane(String name, List<String> lore) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         ItemStack stack = new ItemStack(Material.GLASS_PANE);
         ItemMeta meta = stack.getItemMeta();
         meta.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));

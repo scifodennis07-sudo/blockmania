@@ -891,6 +891,7 @@ public final class UserProfileGui implements Listener {
     // ------------------------------------------------------------------
 
     private ItemStack pane(String name, List<String> lore) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         return pane(plugin.text(name), lore);
     }
 
@@ -1337,7 +1338,7 @@ public final class UserProfileGui implements Listener {
                 String summary = plugin.getPlayerReset().resetPlayer(target, p);
                 plugin.getMovements().record(target, MovementLog.Type.STAFF, "Reset del player da " + p.getName());
                 audit(p, "profile.reset player " + nameOf(target));
-                GuiMsg.send(plugin, p, "&aplayer " + nameOf(target) + " resettato" + (summary == null || summary.isBlank() ? "" : ": &7" + summary));
+                GuiMsg.send(plugin, p, "&aPlayer " + nameOf(target) + " azzerato (le sanzioni sono rimaste)" + (summary == null || summary.isBlank() ? "." : ": &7" + summary));
                 plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
                 again.run();
             }, reopen);
@@ -1353,7 +1354,7 @@ public final class UserProfileGui implements Listener {
                 plugin.getSanctions().resetAll(target);
                 plugin.getMovements().record(target, MovementLog.Type.STAFF, "Reset delle sanzioni da " + p.getName());
                 audit(p, "sanctions.undo resetall " + nameOf(target));
-                GuiMsg.send(plugin, p, "&asanzioni di " + nameOf(target) + " resettate");
+                GuiMsg.send(plugin, p, "&aSanzioni di " + nameOf(target) + " azzerate.");
                 plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
                 again.run();
             }, reopen);
@@ -1394,7 +1395,7 @@ public final class UserProfileGui implements Listener {
             return;
         }
         if (SpecialRanks.of(plugin).vipOf(target) != null) {
-            GuiMsg.send(plugin, p, "&c" + nameOf(target) + " e gia VIP: usa MODIFICA VIP");
+            GuiMsg.send(plugin, p, "&c" + nameOf(target) + " è già VIP: per cambiarlo usa MODIFICA VIP.");
             again.run();
             return;
         }
@@ -1425,7 +1426,7 @@ public final class UserProfileGui implements Listener {
         SpecialRanks sr = SpecialRanks.of(plugin);
         String grade = sr.vipOf(target);
         if (grade == null) {
-            GuiMsg.send(plugin, p, "&c" + nameOf(target) + " non e VIP: usa AGGIUNGI VIP");
+            GuiMsg.send(plugin, p, "&c" + nameOf(target) + " non è VIP: per dargli il VIP usa AGGIUNGI VIP.");
             again.run();
             return;
         }
@@ -1448,7 +1449,7 @@ public final class UserProfileGui implements Listener {
 
     private void vipDaysAsk(Player p, UUID target, boolean plus, Consumer<GuiTitle> bg, Runnable again) {
         if (SpecialRanks.of(plugin).vipExpiry(target) <= 0) {
-            GuiMsg.send(plugin, p, "&c" + nameOf(target) + " ha il VIP permanente: usa DURATA per dargli una scadenza");
+            GuiMsg.send(plugin, p, "&c" + nameOf(target) + " ha il VIP permanente, che non scade mai: per dargli una scadenza usa DURATA.");
             vipMod(p, target, bg, again);
             return;
         }
@@ -1661,7 +1662,7 @@ public final class UserProfileGui implements Listener {
             return;
         }
         if (tp == null || pw == null) {
-            GuiMsg.send(plugin, p, "&cStamina non disponibile (errore interno).");
+            GuiMsg.send(plugin, p, "&cNon posso cambiare la stamina adesso: il servizio non risponde. Avvisa un admin.");
             back(p, target);
             return;
         }
@@ -1788,7 +1789,7 @@ public final class UserProfileGui implements Listener {
         SanctionManager.Status st = statusOf(target, kind);
         long remaining = st.endMs() - System.currentTimeMillis();
         if (!st.active() || cut <= 0) {
-            GuiMsg.send(plugin, p, "&cnessuna sanzione attiva da ridurre");
+            GuiMsg.send(plugin, p, "&cNon c'è nessuna sanzione attiva da ridurre per questo player.");
             sanctionMenu(p, target, kind, page);
             return;
         }
@@ -1827,7 +1828,7 @@ public final class UserProfileGui implements Listener {
             GuiMsg.send(plugin, p, "&a" + k + " add eseguito su " + nameOf(target) + " (regola " + rule.code() + ")");
             plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
         } else {
-            GuiMsg.send(plugin, p, "&cnessuna sanzione applicata (regola non applicabile o limite warn raggiunto)");
+            GuiMsg.send(plugin, p, "&cNon ho dato nessuna sanzione: la regola non si può applicare oppure il player ha già raggiunto il limite di warn.");
         }
         back(p, target);
     }

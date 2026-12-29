@@ -302,7 +302,7 @@ public final class VaultManager {
         }
         if (toVault) {
             player.sendMessage(plugin.text(plugin.getConfig().getString("deposito.messages.pending",
-                    "&6DEPOSITO: &finventario pieno, un oggetto e' stato messo nel tuo deposito (/deposito)")));
+                    "&6DEPOSITO: &fHai l'inventario pieno, quindi l'oggetto è stato messo nel tuo deposito (scrivi /deposito per ritirarlo).")));
         }
         return toVault;
     }

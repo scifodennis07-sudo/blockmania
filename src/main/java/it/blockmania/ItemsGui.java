@@ -140,6 +140,7 @@ public final class ItemsGui implements Listener {
     // ---------- oggetti della GUI ----------
 
     private ItemStack invisible(String name, List<String> lore, String[] r) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         var c = plugin.getConfig();
         Material m = Material.matchMaterial(c.getString(P + "invisible.material", "GLASS_PANE"));
         ItemStack stack = new ItemStack(m == null || !m.isItem() ? Material.GLASS_PANE : m);
@@ -740,7 +741,7 @@ public final class ItemsGui implements Listener {
                 if (left[0] <= 0 && toDrop.isEmpty()) {
                     if (toVault[0]) {
                         player.sendMessage(plugin.text(plugin.getConfig().getString("deposito.messages.pending",
-                                "&6DEPOSITO: &finventario pieno, un oggetto e' stato messo nel tuo deposito (/deposito)")));
+                                "&6DEPOSITO: &fHai l'inventario pieno, quindi l'oggetto è stato messo nel tuo deposito (scrivi /deposito per ritirarlo).")));
                     }
                     cancel();
                 }

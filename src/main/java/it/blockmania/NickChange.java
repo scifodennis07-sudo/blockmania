@@ -70,7 +70,7 @@ public final class NickChange {
             }
         };
         if (!isAdmin(p, admin)) {
-            GuiMsg.send(p, admin, "&cil cambio nick lo possono fare solo gli admin: il tuo account non ha quel grado");
+            GuiMsg.send(p, admin, "&cNon puoi cambiare il nick: possono farlo solo gli admin e il tuo account non ha quel grado.");
             back.run();
             return;
         }
@@ -79,7 +79,7 @@ public final class NickChange {
             return;
         }
         if (BUSY.contains(target)) {
-            GuiMsg.send(p, admin, "&ccambio nick gia' in corso per questo player");
+            GuiMsg.send(p, admin, "&cC'è già un cambio nick in corso per questo player: aspetta che finisca.");
             back.run();
             return;
         }
@@ -87,17 +87,17 @@ public final class NickChange {
         p.getProfileUi().askText(admin, "scrivi il nuovo nick", "NUOVO NICK", "", text -> {
             String nick = text == null ? "" : text.trim();
             if (!NICK.matcher(nick).matches()) {
-                GuiMsg.send(p, admin, "&cnick non valido: 3-16 caratteri tra lettere, numeri e _");
+                GuiMsg.send(p, admin, "&cIl nick non è valido: deve avere da 3 a 16 caratteri tra lettere, numeri e trattino basso (_).");
                 back.run();
                 return;
             }
             if (nick.equals(oldName)) {
-                GuiMsg.send(p, admin, "&cquello e' gia' il suo nick");
+                GuiMsg.send(p, admin, "&cIl player ha già questo nick: non c'è niente da cambiare.");
                 back.run();
                 return;
             }
             if (takenByName(p, nick, target)) {
-                GuiMsg.send(p, admin, "&cil nick " + nick + " e' gia' occupato");
+                GuiMsg.send(p, admin, "&cIl nick " + nick + " è già usato da un altro player: scegline un altro.");
                 p.playConfiguredSound(admin.getLocation(), "message-sounds.error");
                 back.run();
                 return;
@@ -107,13 +107,13 @@ public final class NickChange {
                     return;
                 }
                 if (newUuid == null) {
-                    GuiMsg.send(p, admin, "&cnon trovo l'account " + nick + " (nick inesistente o servizio non raggiungibile)");
+                    GuiMsg.send(p, admin, "&cNon trovo l'account " + nick + " (il nick non esiste oppure il servizio dei nick non risponde: riprova tra poco).");
                     back.run();
                     return;
                 }
                 boolean same = newUuid.equals(target);
                 if (!same && takenByUuid(p, newUuid)) {
-                    GuiMsg.send(p, admin, "&cl'account " + nick + " ha gia' dati sul server: nick occupato");
+                    GuiMsg.send(p, admin, "&cL'account " + nick + " ha già dei dati sul server: il nick è occupato e non si può usare.");
                     p.playConfiguredSound(admin.getLocation(), "message-sounds.error");
                     back.run();
                     return;
@@ -125,7 +125,7 @@ public final class NickChange {
                         return;
                     }
                     if (!isAdmin(p, admin)) {   // il grado puo' essere cambiato mentre il popup era aperto
-                        GuiMsg.send(p, admin, "&cil cambio nick lo possono fare solo gli admin: il tuo account non ha quel grado");
+                        GuiMsg.send(p, admin, "&cNon puoi cambiare il nick: possono farlo solo gli admin e il tuo account non ha quel grado.");
                         back.run();
                         return;
                     }
@@ -250,19 +250,19 @@ public final class NickChange {
                         + (same ? "stesso account" : "nuovo account " + newId) + ", " + changes + " modifiche in "
                         + files + " file)");
             }
-            GuiMsg.send(p, admin, "&anick cambiato: " + oldName + " -> " + newName + " (" + changes + " modifiche in "
+            GuiMsg.send(p, admin, "&aNick cambiato: " + oldName + " -> " + newName + " (" + changes + " modifiche in "
                     + files + " file)");
             p.playConfiguredSound(admin.getLocation(), "message-sounds.success");
             for (String n : notes) {
                 p.getLogger().warning("NickChange: " + n);
             }
             if (!notes.isEmpty()) {
-                GuiMsg.send(p, admin, "&eattenzione: " + notes.size() + " avvisi nel log del server (serve forse un riavvio)");
+                GuiMsg.send(p, admin, "&eAttenzione: " + notes.size() + " avvisi nel log del server (serve forse un riavvio)");
             }
         } catch (Throwable ex) {
             p.getLogger().severe("NickChange " + oldName + " -> " + newName + " fallito: " + ex);
             ex.printStackTrace();
-            GuiMsg.send(p, admin, "&ccambio nick non riuscito: " + ex.getMessage() + " (guarda il log)");
+            GuiMsg.send(p, admin, "&cNon sono riuscito a cambiare il nick: " + ex.getMessage() + " (guarda il log)");
         } finally {
             BUSY.remove(oldId);
         }

@@ -132,12 +132,12 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         String role = plugin.getStaffRoles() == null ? null : plugin.getStaffRoles().roleOf(rp.getUniqueId());
         boolean ok = rp.isOp() || (role != null && StaffRoles.SCALE.indexOf(role) >= StaffRoles.SCALE.indexOf("admin"));
         if (!ok) {
-            deny(sender, "solo gli admin possono importare il regolamento");
+            deny(sender, "Non puoi importare il regolamento: possono farlo solo gli admin.");
             return true;
         }
         int[] r = rules.importDefaults(rp);
         if (r[2] < 0) {
-            sender.sendMessage("§cregolamento di default non trovato nel plugin");
+            sender.sendMessage("§cNon trovo il regolamento di base dentro il plugin: avvisa chi gestisce il server.");
             return true;
         }
         sender.sendMessage("§a" + what + ": aggiunte " + r[0] + " regole§7, gia' presenti " + r[1]
@@ -426,11 +426,11 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
     /** /adminmania userprofile <nome>: apre il profilo (anche di un player offline gia' conosciuto dal server). */
     private boolean userProfileCommand(CommandSender sender, String[] args) {
         if (!(sender instanceof Player p)) {
-            sender.sendMessage("solo i giocatori possono aprire il profilo");
+            sender.sendMessage("Questo comando si usa solo in gioco: da console non puoi aprire il profilo.");
             return true;
         }
         if (level(p) <= 0 && !p.isOp()) {
-            deny(sender, "questo comando è solo per lo staff");
+            deny(sender, "Non puoi usare questo comando: è riservato allo staff.");
             return true;
         }
         if (!allowed(p, "profile", "see")) {
@@ -449,7 +449,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         if (isId) {
             id = plugin.getPlayerIds().byId(args[1]);
             if (id == null) {
-                deny(sender, "id sconosciuto: " + args[1]);
+                deny(sender, "Non trovo nessun profilo con questo id: " + args[1]);
                 return true;
             }
         } else if (online != null) {
@@ -457,7 +457,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         } else {
             org.bukkit.OfflinePlayer off = Bukkit.getOfflinePlayerIfCached(args[1]);
             if (off == null) {
-                deny(sender, "giocatore sconosciuto: " + args[1]);
+                deny(sender, "Non trovo nessun giocatore con questo nome: " + args[1]);
                 return true;
             }
             id = off.getUniqueId();
@@ -497,8 +497,8 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
     boolean authorize(CommandSender sender, String group, String verb, UUID target, long amount) {
         if (!allowed(sender, group, verb)) {
             log(sender, "NEGATO " + group + "." + verb + " (userprofile)");
-            deny(sender, "il tuo ruolo (" + roleName(sender) + ") non può fare questo (" + group + " " + verb
-                    + "). Chiedilo a un ruolo più alto.");
+            deny(sender, "il tuo ruolo (" + roleName(sender) + ") non può fare questa azione (" + group + " " + verb
+                    + "). Chiedi a un ruolo più alto di farla.");
             return false;
         }
         if (verb.equals("see")) {
@@ -507,7 +507,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         if (sender instanceof Player self && !sender.isOp() && target != null && self.getUniqueId().equals(target)
                 && level(sender) < roleLevel(plugin.getConfig().getString("adminmania.self-min", "admin"))) {
             log(sender, "NEGATO su se stesso " + group + "." + verb + " (userprofile)");
-            deny(sender, "col tuo ruolo non puoi dare, togliere o azzerare niente a te stesso");
+            deny(sender, "Non puoi dare, togliere o azzerare niente a te stesso: il tuo ruolo non lo permette.");
             return false;
         }
         if (amount > 0 && !checkCaps(sender, group, verb, new String[]{"", "", String.valueOf(amount)})) {
@@ -545,13 +545,13 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             return userProfileCommand(sender, args);
         }
         if (level(sender) <= 0 && !hasDept(sender, List.of("builder", "texturemaker", "developer"))) {
-            deny(sender, "questo comando è solo per lo staff");
+            deny(sender, "Non puoi usare questo comando: è riservato allo staff.");
             return true;
         }
         // /adminmania rules (alias regole): GUI delle regole, stesso permesso di "sanctions see"
         if (args.length >= 1 && (args[0].equalsIgnoreCase("rules") || args[0].equalsIgnoreCase("regole"))) {
             if (!(sender instanceof Player rp)) {
-                sender.sendMessage("solo i giocatori possono aprire le regole");
+                sender.sendMessage("Questo comando si usa solo in gioco: da console non puoi aprire le regole.");
                 return true;
             }
             if (!allowed(rp, "sanctions", "see")) {
@@ -568,7 +568,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         // /adminmania staffrules (alias regolestaff): GUI delle regole staff, stesso permesso di /adminmania rules
         if (args.length >= 1 && (args[0].equalsIgnoreCase("staffrules") || args[0].equalsIgnoreCase("regolestaff"))) {
             if (!(sender instanceof Player rp)) {
-                sender.sendMessage("solo i giocatori possono aprire le regole staff");
+                sender.sendMessage("Questo comando si usa solo in gioco: da console non puoi aprire le regole staff.");
                 return true;
             }
             if (!allowed(rp, "sanctions", "see")) {
@@ -577,7 +577,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
             if (plugin.getStaffRulesGui() == null) {
-                sender.sendMessage("le regole staff non sono disponibili");
+                sender.sendMessage("Le regole staff non si possono aprire adesso: il servizio non è attivo. Avvisa un admin.");
                 return true;
             }
             if (args.length >= 2 && args[1].equalsIgnoreCase("importa")) {
@@ -589,21 +589,21 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         // /adminmania task: GUI delle task staff (permessi e sospensione li controlla TaskGui/StaffTasks)
         if (args.length >= 1 && args[0].equalsIgnoreCase("task")) {
             if (!(sender instanceof Player tp)) {
-                sender.sendMessage("solo i giocatori possono aprire le task");
+                sender.sendMessage("Questo comando si usa solo in gioco: da console non puoi aprire le task.");
                 return true;
             }
             if (plugin.getTaskGui() == null) {
-                sender.sendMessage("le task non sono disponibili");
+                sender.sendMessage("Le task non si possono aprire adesso: il servizio non è attivo. Avvisa un admin.");
                 return true;
             }
             if (args.length >= 2 && args[1].equalsIgnoreCase("test")) {
                 if (!tp.isOp() || plugin.getStaffTasks() == null) {
-                    deny(sender, "solo un OP puo' usare la modalita' test delle task");
+                    deny(sender, "Non puoi usare la modalità di prova delle task: serve essere OP.");
                     return true;
                 }
                 boolean on = plugin.getStaffTasks().toggleTestMode();
-                sender.sendMessage(on ? "\u00a7amodalita' test task ATTIVA: da OP puoi prendere in carico le tue task"
-                        : "\u00a7cmodalita' test task disattivata");
+                sender.sendMessage(on ? "\u00a7aModalità di prova delle task attiva: ora puoi prendere in carico anche le task create da te."
+                        : "\u00a7cModalità di prova delle task spenta: non puoi più prendere in carico le task create da te.");
                 return true;
             }
             plugin.getTaskGui().open(tp, null);
@@ -615,7 +615,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
         String g = group(args[0]);
         if (!GROUPS.contains(g)) {
-            deny(sender, "gruppo sconosciuto: " + args[0] + ". Scegli tra: " + visibleGroups(sender) + " (o /adminmania help)");
+            deny(sender, "Il gruppo di comandi non esiste: " + args[0] + ". Scegli uno tra: " + visibleGroups(sender) + " (o /adminmania help)");
             return true;
         }
         if (!anyAllowed(sender, g)) {
@@ -629,7 +629,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         }
         String[] t = translate(args);
         if (t == null) {
-            deny(sender, "in " + g + " non esiste " + args[1] + ". Scegli tra: " + groupNames(sender, g));
+            deny(sender, "in " + g + " non esiste " + args[1] + ". Scegli uno tra: " + groupNames(sender, g));
             return true;
         }
         String verb = verbOf(t);
@@ -637,8 +637,8 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
         if (group != null && verb != null) {
             if (!allowed(sender, group, verb)) {
                 log(sender, "NEGATO " + group + "." + verb + " | " + String.join(" ", args));
-                deny(sender, "il tuo ruolo (" + roleName(sender) + ") non può fare questo (" + group + " " + verb
-                        + "). Chiedilo a un ruolo più alto.");
+                deny(sender, "il tuo ruolo (" + roleName(sender) + ") non può fare questa azione (" + group + " " + verb
+                        + "). Chiedi a un ruolo più alto di farla.");
                 return true;
             }
             if (isWrite(verb) && !checkSelf(sender, t)) {
@@ -653,7 +653,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
         } else if (group != null && !anyAllowed(sender, group)) {
-            deny(sender, "il tuo ruolo non può usare questo comando");
+            deny(sender, "Non puoi usare questo comando: il tuo ruolo non ha questo permesso.");
             return true;
         }
         // task: sotto admin dare/togliere/settare/azzerare si puo' solo per le azioni del proprio incarico
@@ -692,7 +692,7 @@ public final class AdminCommand implements CommandExecutor, TabCompleter {
             if (sender instanceof Player sp) {
                 st.done(sp, ta[0], ta[1], ta[2], tTarget, tAmount);
             }
-            GuiMsg.sendTiny(plugin, sender, "&a" + ta[4] + " e' offline: fatto al suo prossimo accesso");
+            GuiMsg.sendTiny(plugin, sender, "&a" + ta[4] + " è offline: la modifica verrà applicata quando entra nel server.");
             log(sender, group + "." + verb + " (offline, in coda) | " + String.join(" ", args));
             return true;
         }

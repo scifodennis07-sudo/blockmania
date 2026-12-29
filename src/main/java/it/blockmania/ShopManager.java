@@ -460,13 +460,13 @@ public final class ShopManager implements Listener {
         int current = ammo.getAmmo(player, type);
         int max = ammo.getAmmoMax(player, type);
         if (current >= max) {
-            plugin.sendDefault(player, "shop-deny-full", "Palle gia' al massimo (%ammo%): non c'e' niente da comprare", "%ammo%", current + "/" + max);
+            plugin.sendDefault(player, "shop-deny-full", "Non puoi comprare palle: le hai già al massimo (%ammo%).", "%ammo%", current + "/" + max);
             return;
         }
         int price = priceFor(player, shop, type, max - current);
         int balance = ammo.getBalance(player, currency);
         if (balance < price) {
-            plugin.sendDefault(player, "shop-deny-funds", "Non puoi comprare: ti mancano %missing% %currency% (costa %price%, ne hai %balance%)",
+            plugin.sendDefault(player, "shop-deny-funds", "Non puoi comprare: ti mancano %missing% %currency% (costa %price%, ne hai %balance%).",
                     "%missing%", String.valueOf(price - balance),
                     "%price%", String.valueOf(price),
                     "%currency%", plugin.tiny(currency),
@@ -502,7 +502,7 @@ public final class ShopManager implements Listener {
     public void onInventoryOpen(org.bukkit.event.inventory.InventoryOpenEvent event) {
         if (event.getPlayer() instanceof Player player && sales.containsKey(player.getUniqueId())) {
             event.setCancelled(true);
-            plugin.sendDefault(player, "sale-deny-gui", "Non puoi aprire menu mentre vendi: aspetta la fine della vendita oppure muoviti per annullarla");
+            plugin.sendDefault(player, "sale-deny-gui", "Non puoi aprire menu mentre vendi: aspetta la fine della vendita oppure muoviti per annullarla.");
         }
     }
 

@@ -331,7 +331,7 @@ public final class RulePopups implements Listener {
         choose(staff, "Cosa vuoi modificare?", opts, false, g -> detail().drawDimmedBackground(g, rules.get(code) != null ? rules.get(code) : r, scroll), cmd -> {
             Rules.Rule cur = rules.get(code);
             if (cur == null) {
-                GuiMsg.send(plugin, staff, "&cLa regola non esiste piu'.");
+                GuiMsg.send(plugin, staff, "&cLa regola non esiste più: forse l'ha eliminata un altro admin.");
                 if (onDone != null) {
                     onDone.run();
                 }
@@ -358,7 +358,7 @@ public final class RulePopups implements Listener {
         ui.askText(staff, title, bar, initial, in -> {
             String v = in == null ? "" : in.trim();
             if (v.isEmpty()) {
-                GuiMsg.send(plugin, staff, "&cScrivi qualcosa: il valore non puo' essere vuoto.");
+                GuiMsg.send(plugin, staff, "&cNon ho salvato: scrivi qualcosa, il campo non può restare vuoto.");
                 Bukkit.getScheduler().runTask(plugin, () -> askField(staff, r, scroll, title, bar, initial, onBack, onDone, edit));
                 return;
             }
@@ -370,7 +370,7 @@ public final class RulePopups implements Listener {
                 if (err != null) {
                     GuiMsg.send(plugin, staff, "&c" + err);
                 } else {
-                    GuiMsg.send(plugin, staff, "&aRegola modificata.");
+                    GuiMsg.send(plugin, staff, "&aRegola modificata e salvata.");
                 }
                 if (onDone != null) {
                     onDone.run();
@@ -387,12 +387,12 @@ public final class RulePopups implements Listener {
         ui.askText(staff, "codice della regola", "CODICE", code, in -> {
             String v = in == null ? "" : in.trim();
             if (!Rules.validCode(v)) {
-                GuiMsg.send(plugin, staff, "&cCodice non valido: usa numero.numero, per esempio 1.2");
+                GuiMsg.send(plugin, staff, "&cIl codice non è valido: scrivilo come numero.numero, per esempio 1.2.");
                 Bukkit.getScheduler().runTask(plugin, () -> askCode(staff, r, scroll, onBack, onDone));
                 return;
             }
             if (v.equals(code)) {
-                GuiMsg.send(plugin, staff, "&cIl codice e' gia' " + v + ".");
+                GuiMsg.send(plugin, staff, "&cNon posso usare questo codice: è già della regola " + v + ".");
                 backToMenu.run();
                 return;
             }
@@ -403,7 +403,7 @@ public final class RulePopups implements Listener {
                 if (err != null) {
                     GuiMsg.send(plugin, staff, "&c" + err);
                 } else {
-                    GuiMsg.send(plugin, staff, "&aCodice cambiato in " + v + ".");
+                    GuiMsg.send(plugin, staff, "&aCodice della regola cambiato in " + v + ".");
                 }
                 if (onDone != null) {
                     onDone.run();
@@ -471,7 +471,7 @@ public final class RulePopups implements Listener {
         if (err != null) {
             GuiMsg.send(plugin, staff, "&c" + err);
         } else {
-            GuiMsg.send(plugin, staff, "&aSanzione della regola modificata.");
+            GuiMsg.send(plugin, staff, "&aSanzione della regola modificata e salvata.");
         }
         if (onDone != null) {
             onDone.run();
@@ -905,11 +905,13 @@ public final class RulePopups implements Listener {
     }
 
     private ItemStack pane(String name, List<String> lore) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         return pane(name, lore, false);
     }
 
     /** prewrapped = lore gia' spezzata a pixel (Rules.wrapLore): LoreWrap (limite a caratteri) non deve rispezzarla. */
     private ItemStack pane(String name, List<String> lore, boolean prewrapped) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         ItemStack stack = new ItemStack(Material.GLASS_PANE);
         ItemMeta meta = stack.getItemMeta();
         meta.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));

@@ -123,6 +123,7 @@ public final class BlockMania extends JavaPlugin {
         saveConfig();
         // ricarica dal file appena scritto: senza questo le sezioni nuove (come background.icons) restano vuote al primo avvio
         reloadConfig();
+        TextMigration.apply(this);   // messaggi riscritti in 2.0.5: arrivano anche nei config gia' salvati
         loadItems();
         background = new Background(this);
         guiToast = new GuiToast(this);
@@ -214,7 +215,7 @@ public final class BlockMania extends JavaPlugin {
         if (minesCommand != null) {
             minesCommand.setExecutor((sender, cmd, label, args) -> {
                 if (!(sender instanceof org.bukkit.entity.Player player)) {
-                    sender.sendMessage("solo i giocatori possono aprire le miniere");
+                    sender.sendMessage("Questo comando si usa solo in gioco: da console non puoi aprire le miniere.");
                     return true;
                 }
                 if (!player.hasPermission("blockmania.use")) {
@@ -383,7 +384,7 @@ public final class BlockMania extends JavaPlugin {
             for (String path : new String[]{"power-attack.bossbar.ready", "messages.power-unlocked.text"}) {
                 String old = c.getString(path, "");
                 if (old.contains("shift + f")) {
-                    c.set(path, old.replace("shift + f", "shift + click destro"));
+                    c.set(path, old.replace("shift + f", "shift + clic destro"));
                 }
             }
             // "clicca per ..." nelle miniere: ora la riga dice cosa succede davvero (%action%)
@@ -428,8 +429,8 @@ public final class BlockMania extends JavaPlugin {
         if (done < 5) {
             // i comandi nei testi diventano tasti (riquadro separato): {key:...}
             String[][] fixes = {
-                    {"power-attack.bossbar.ready", "shift + click destro"},
-                    {"messages.power-unlocked.text", "shift + click destro"},
+                    {"power-attack.bossbar.ready", "shift + clic destro"},
+                    {"messages.power-unlocked.text", "shift + clic destro"},
                     {"mines.edit.bossbar", "shift + f"},
                     {"mines.edit.bossbar", "shift + q"}};
             for (String[] f : fixes) {
@@ -442,7 +443,7 @@ public final class BlockMania extends JavaPlugin {
         }
         if (done < 6) {
             // testi dell'attacco potenziato (solo bossbar, corti) e comandi rinominati (setmines -> createmines)
-            c.set("power-attack.bossbar.ready", "&dx%charges% attacco potenziato sbloccato &8| {key:shift + click destro}");
+            c.set("power-attack.bossbar.ready", "&dx%charges% attacco potenziato sbloccato &8| {key:shift + clic destro}");
             c.set("power-attack.bossbar.waiting", "&dx%charges% attacco potenziato sbloccato &8| &7aspetta la stamina");
             for (String path : new String[]{"messages.mines-usage.text", "messages.mine-tpl-exists.text",
                     "messages.mine-tpl-missing.text", "messages.mine-tpl-none.text", "help.commands.mines.description",

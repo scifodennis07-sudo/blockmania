@@ -172,11 +172,11 @@ public final class TicketStaffGui implements Listener {
 
     private boolean guard(Player p) {
         if (tk() == null) {
-            deny(p, "i ticket non sono disponibili.");
+            deny(p, "I ticket non si possono aprire adesso: il servizio non è attivo. Avvisa un admin.");
             return false;
         }
         if (!tk().staffAccess(p)) {
-            deny(p, "questa sezione e' solo per lo staff.");
+            deny(p, "Non puoi aprire questa sezione: è solo per lo staff.");
             return false;
         }
         return true;
@@ -558,7 +558,7 @@ public final class TicketStaffGui implements Listener {
             if (plugin.getUserProfile() != null && owner != null) {
                 plugin.getUserProfile().open(p, owner, self);   // la X del profilo torna a questa lista
             } else {
-                deny(p, "il profilo del giocatore non e' disponibile.");
+                deny(p, "Non posso aprire il profilo: i dati del giocatore non sono disponibili.");
             }
         };
         Runnable shift = canTake ? () -> {
@@ -1087,6 +1087,7 @@ public final class TicketStaffGui implements Listener {
     }
 
     private ItemStack pane(String name, List<String> lore) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         ItemStack stack = new ItemStack(Material.GLASS_PANE);
         ItemMeta meta = stack.getItemMeta();
         meta.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));
