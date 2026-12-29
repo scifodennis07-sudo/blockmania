@@ -204,6 +204,14 @@ final class GnGlyphs {
         r("cp.chiavi", "minecraft:gn_cp_pop", 0xE415, 169);
         r("cp.assegni", "minecraft:gn_cp_pop", 0xE416, 169);
         r("cp.buoni", "minecraft:gn_cp_pop", 0xE417, 169);
+        r("cp.reset", "minecraft:gn_cp_pop", 0xE418, 169);
+        r("cp.cronologia", "minecraft:gn_cp_pop", 0xE419, 169);
+        r("cp.viprank", "minecraft:gn_cp_pop", 0xE41A, 169);
+        r("cp.vipdurata", "minecraft:gn_cp_pop", 0xE41B, 169);
+        r("cp.vipmod", "minecraft:gn_cp_pop", 0xE41C, 169);
+        r("cp.rankspec", "minecraft:gn_cp_pop", 0xE41D, 169);
+        r("cp.cronolista", "minecraft:gn_cp_pop", 0xE41E, 169);
+        r("cp.ruoli", "minecraft:gn_cp_pop", 0xE41F, 169);
         r("cpo.sanzioni.add", "minecraft:gn_cp_ovl", 0xE400, 97);
         r("cpo.sanzioni.remove", "minecraft:gn_cp_ovl", 0xE401, 159);
         r("cpo.sanzioni.riduci", "minecraft:gn_cp_ovl", 0xE402, 159);
@@ -277,6 +285,16 @@ final class GnGlyphs {
         r("cpo.buoni.item2", "minecraft:gn_cp_ovl", 0xE446, 105);
         r("cpo.buoni.item3", "minecraft:gn_cp_ovl", 0xE447, 123);
         r("cpo.buoni.item4", "minecraft:gn_cp_ovl", 0xE448, 141);
+        r("cpo.viprank.vip", "minecraft:gn_cp_ovl", 0xE449, 87);
+        r("cpo.viprank.mvp", "minecraft:gn_cp_ovl", 0xE44A, 159);
+        r("cpo.viprank.deluxe", "minecraft:gn_cp_ovl", 0xE44B, 87);
+        r("cpo.viprank.elite", "minecraft:gn_cp_ovl", 0xE44C, 159);
+        r("cpo.viprank.royal", "minecraft:gn_cp_ovl", 0xE44D, 159);
+        r("cpo.vipdurata.perm", "minecraft:gn_cp_ovl", 0xE44E, 159);
+        r("cpo.rankspec.youtuber", "minecraft:gn_cp_ovl", 0xE44F, 87);
+        r("cpo.rankspec.streamer", "minecraft:gn_cp_ovl", 0xE450, 159);
+        r("cpo.rankspec.booster", "minecraft:gn_cp_ovl", 0xE451, 87);
+        r("cpo.rankspec.partner", "minecraft:gn_cp_ovl", 0xE452, 159);
         r("cpc.r0.blu", "minecraft:gn_cp_cell_r0", 0xE400, 69);
         r("cpc.r0.rosso", "minecraft:gn_cp_cell_r0", 0xE401, 69);
         r("cpc.r0.arancione", "minecraft:gn_cp_cell_r0", 0xE402, 69);
@@ -301,5 +319,16 @@ final class GnGlyphs {
         r("cpm.tacca_vuota", "minecraft:gn_cp_misc", 0xE401, 49);
         r("cpm.cursore", "minecraft:gn_cp_misc", 0xE402, 2);
         r("items.velo", "minecraft:gn_items_velo", 0xE400, 186);
+        r("cp.ruolo1", "minecraft:gn_cp_ruoli", 0xE400, 128);
+        r("cp.ruolo2", "minecraft:gn_cp_ruoli", 0xE401, 128);
+        r("cp.ruolo3", "minecraft:gn_cp_ruoli", 0xE402, 128);
+        r("cp.ruolo4", "minecraft:gn_cp_ruoli", 0xE403, 128);
+        r("cp.ruolo5", "minecraft:gn_cp_ruoli", 0xE404, 128);
+        r("cp.ruolo6", "minecraft:gn_cp_ruoli", 0xE405, 128);
+        r("cp.ruolo7", "minecraft:gn_cp_ruoli", 0xE406, 128);
+        r("cp.ruolo8", "minecraft:gn_cp_ruoli", 0xE407, 128);
+        r("cp.ruolo9", "minecraft:gn_cp_ruoli", 0xE408, 128);
+        r("cp.ruolo10", "minecraft:gn_cp_ruoli", 0xE409, 128);
+        r("cp.ruolo11", "minecraft:gn_cp_ruoli", 0xE40A, 128);
     }
 }

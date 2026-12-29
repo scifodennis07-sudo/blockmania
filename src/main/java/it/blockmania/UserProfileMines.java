@@ -25,7 +25,7 @@ import java.util.UUID;
 /**
  * Miniere nel profilo staff: stessa GUI di /mines (MinesGui) ma sul giocatore TARGET e con lo sfondo
  * "staff" (tasto reset blu al posto dell'info). Click su miniera posseduta = lo staffer ci va,
- * click su grigia = la da' (solo la prossima), Q = la toglie (solo l'ultima, con conferma),
+ * click su grigia = la da' (solo la prossima), shift+destro = la toglie (solo l'ultima, con conferma),
  * reset = toglie tutte (click, poi conferma). Funziona anche col player OFFLINE (R-OFF): dati salvati e modifiche in
  * coda fino al login (OfflinePdc). La conferma si chiude solo con i suoi pulsanti (ESC la riapre).
  *
@@ -316,7 +316,7 @@ public final class UserProfileMines implements Listener {
             String actionText;
             if (have) {
                 action = "enter:" + mine;
-                actionText = mine == owned && owned > 1 ? "&eclicca per visitare &8| &cQ elimina" : "&eclicca per visitarla";
+                actionText = mine == owned && owned > 1 ? "&eclicca per visitare &8| &f" + KeyIcons.SHIFT_RIGHT + "&c elimina" : "&eclicca per visitarla";
             } else if (mine == owned + 1) {
                 action = "give:" + mine;
                 actionText = "&eclicca per darla";
@@ -495,9 +495,9 @@ public final class UserProfileMines implements Listener {
         }
         final UUID target = holder.target;   // anche offline
         int pages = pageCount();
-        boolean drop = event.getClick() == ClickType.DROP || event.getClick() == ClickType.CONTROL_DROP;
+        boolean drop = event.getClick() == ClickType.SHIFT_RIGHT;
         if (action.equals("reset") && drop) {
-            return;   // Q non fa niente sul reset: e' un click normale e poi c'e' la conferma
+            return;   // shift+destro non fa niente sul reset: e' un click normale e poi c'e' la conferma
         }
         switch (action) {
             case "close" -> {

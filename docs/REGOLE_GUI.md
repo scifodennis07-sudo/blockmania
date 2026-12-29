@@ -54,3 +54,11 @@ oggetti, varianti, shop, cronologia, liste...). Mai solo nella GUI dello screens
 - BAN/MUTE senza sanzione: solo AGGIUNGI; WARN senza warn: solo AGGIUNGI, al massimo: solo RIMUOVI.
 - Popup centrati a (95, 89) +-1 px; popup ricompense (livelli, pass, giornaliera): testata e frecce di pagina (slot 47-51) coincidono con gli slot cliccabili.
 - Controllo: `python3 -I tools/verifica_slot_popup.py <plugin>` (repo pack) prima di ogni consegna.
+
+## Popup del profilo, pagina 2 (1.99.5)
+- RESET, CRONOLOGIA (scelta + liste), AGGIUNGI/MODIFICA VIP, RANK SPECIALI, PEX/RUOLI e le conferme/numeri aperti da li' usano il sistema velo + popup trasparente + overlay
+  (CmdPopups, ProfilePopups, RoleGui, ProfileLists): niente piu' pannelli cotti (up_popup, userprofile3, mines) ne' incudine per le durate.
+- Rank VIP scelti da una LISTA (VIP arancione, MVP blu, DELUXE verde, ELITE viola, ROYAL rosso = vault 1..5, SpecialRanks.VIP_GRADES), poi durata in giorni (tastierino) o PERMANENTE, poi conferma.
+- Rank speciali: nessuna durata, un click assegna (permanente) o toglie (con conferma); stato attivo = riquadro colorato.
+- NESSUN tasto Q nei popup del profilo: ogni azione e' un click normale (le eliminazioni passano dalla conferma). Il Q resta solo dove c'e' un handler che funziona
+  (ricerca nei filtri delle liste, cambio nick sulla testa).

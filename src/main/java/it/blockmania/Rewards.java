@@ -468,8 +468,8 @@ public final class Rewards implements Listener {
         for (String key : sec.getKeys(false)) {
             String grade = key.toLowerCase(Locale.ROOT);
             boolean has = p != null && p.hasPermission("blockmania.daily." + grade);
-            if (!has && grade.equals("vip")) {
-                has = SpecialRanks.of(plugin).vipOf(id) != null;
+            if (!has) {
+                has = grade.equals(SpecialRanks.of(plugin).vipOf(id));   // grado VIP assegnato dal profilo (anche a tempo)
             }
             if (has) {
                 best = Math.max(best, sec.getDouble(key, 1.0));

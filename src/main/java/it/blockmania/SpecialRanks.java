@@ -28,6 +28,8 @@ public final class SpecialRanks {
     /** Rank speciali non staff, nell'ordine di priorita' (il primo e' quello mostrato sopra la testa). */
     public static final List<String> RANKS = List.of("youtuber", "streamer", "partner", "booster");
     public static final String VIP = "vip";
+    /** Gradi VIP in ordine crescente (vault del deposito: 1, 2, 3, 4, 5): gli stessi di VaultManager.RANKS e di rewards-gui.daily.grade-multipliers. */
+    public static final List<String> VIP_GRADES = List.of("vip", "mvp", "deluxe", "elite", "royal");
 
     /** Indice del glifo per id (stile permesso, con "-"): U+E300 + indice. */
     private static final List<String> GLYPH_IDS = List.of("player", "vip", "jr-helper", "helper", "jr-mod", "mod", "sr-mod", "jr-admin",
@@ -53,6 +55,8 @@ public final class SpecialRanks {
     private final Map<UUID, Map<String, Long>> ranks = new LinkedHashMap<>();
     /** uuid -> scadenza del VIP (0 = per sempre); presente = e' VIP. */
     private final Map<UUID, Long> vips = new LinkedHashMap<>();
+    /** uuid -> grado VIP (vip, mvp, deluxe, elite, royal); assente = "vip" (dati salvati prima dei gradi). */
+    private final Map<UUID, String> vipGrades = new LinkedHashMap<>();
 
     private SpecialRanks(BlockMania plugin) {
         this.plugin = plugin;
@@ -66,6 +70,7 @@ public final class SpecialRanks {
     private void load() {
         ranks.clear();
         vips.clear();
+        vipGrades.clear();
         if (!file.exists()) {
             return;
         }
@@ -98,6 +103,8 @@ public final class SpecialRanks {
             for (String k : vs.getKeys(false)) {
                 try {
                     vips.put(UUID.fromString(k), vs.getLong(k, 0L));
+                    String gr = y.getString("vipgrade." + k, VIP);
+                    vipGrades.put(UUID.fromString(k), VIP_GRADES.contains(gr) ? gr : VIP);
                 } catch (IllegalArgumentException ex) {
                     plugin.getLogger().warning("special-ranks.yml: uuid non valido " + k);
                 }
@@ -114,6 +121,7 @@ public final class SpecialRanks {
         }
         for (Map.Entry<UUID, Long> e : vips.entrySet()) {
             y.set("vip." + e.getKey(), e.getValue());
+            y.set("vipgrade." + e.getKey(), vipGrades.getOrDefault(e.getKey(), VIP));
         }
         try {
             plugin.getDataFolder().mkdirs();
@@ -135,8 +143,10 @@ public final class SpecialRanks {
             var e = it.next();
             if (dead(e.getValue(), now)) {
                 it.remove();
+                String old = vipGrades.remove(e.getKey());
+                gradeCommands(e.getKey(), old == null ? VIP : old, "on-remove");
                 touched.add(e.getKey());
-                tell(e.getKey(), "&7il tuo grado &eVIP &7e' scaduto");
+                tell(e.getKey(), "&7il tuo grado &e" + (old == null ? VIP : old).toUpperCase(Locale.ROOT) + " &7e' scaduto");
             }
         }
         for (var it = ranks.entrySet().iterator(); it.hasNext(); ) {
@@ -230,10 +240,10 @@ public final class SpecialRanks {
         return true;
     }
 
-    /** "vip" se il player e' VIP (non scaduto), null se e' un player semplice. */
+    /** Grado VIP del player (vip, mvp, deluxe, elite, royal) se e' VIP (non scaduto), null se e' un player semplice. */
     public String vipOf(UUID u) {
         Long e = u == null ? null : vips.get(u);
-        return e != null && !dead(e, System.currentTimeMillis()) ? VIP : null;
+        return e != null && !dead(e, System.currentTimeMillis()) ? vipGrades.getOrDefault(u, VIP) : null;
     }
 
     /** Scadenza del VIP in ms (0 = per sempre o non VIP). */
@@ -242,19 +252,49 @@ public final class SpecialRanks {
         return e == null ? 0L : e;
     }
 
-    /** Da' o toglie il VIP (vipOrNull null = toglie). expiresAt 0 = per sempre. */
-    public void setVip(UUID u, String vipOrNull, long expiresAtMillisOr0) {
+    /**
+     * Da' o toglie il VIP (gradeOrNull null = toglie; altrimenti uno di VIP_GRADES, un valore sconosciuto vale "vip"). expiresAt 0 = per sempre.
+     * Se il grado cambia (o il VIP viene tolto) eseguono i comandi opzionali di config vip-grades.&lt;grado&gt;.on-remove / on-grant (es. gruppo LuckPerms).
+     */
+    public void setVip(UUID u, String gradeOrNull, long expiresAtMillisOr0) {
         if (u == null) {
             return;
         }
-        if (vipOrNull == null) {
+        String old = vips.containsKey(u) ? vipGrades.getOrDefault(u, VIP) : null;
+        if (gradeOrNull == null) {
             vips.remove(u);
+            vipGrades.remove(u);
+            if (old != null) {
+                gradeCommands(u, old, "on-remove");
+            }
         } else {
+            String g = gradeOrNull.toLowerCase(Locale.ROOT);
+            g = VIP_GRADES.contains(g) ? g : VIP;
             vips.put(u, Math.max(0L, expiresAtMillisOr0));
+            vipGrades.put(u, g);
             ensureIds(u);
+            if (!g.equals(old)) {
+                if (old != null) {
+                    gradeCommands(u, old, "on-remove");
+                }
+                gradeCommands(u, g, "on-grant");
+            }
         }
         save();
         refresh(u);
+    }
+
+    /** Comandi di console opzionali per un grado (config vip-grades.&lt;grado&gt;.&lt;when&gt;, %player% = nick). Vuoti di default: il grado vale subito dentro il plugin. */
+    private void gradeCommands(UUID u, String grade, String when) {
+        String name = Bukkit.getOfflinePlayer(u).getName();
+        if (name == null) {
+            return;
+        }
+        for (String cmd : plugin.getConfig().getStringList("vip-grades." + grade + "." + when)) {
+            if (!cmd.isBlank()) {
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd.replace("%player%", name));
+            }
+        }
     }
 
     private void ensureIds(UUID u) {

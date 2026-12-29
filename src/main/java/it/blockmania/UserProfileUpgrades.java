@@ -237,7 +237,7 @@ public final class UserProfileUpgrades implements Listener {
             put(inv, h, slot, um.invisible(c.getString(GUI + "next.name", "&7pagina successiva"),
                     c.getStringList(GUI + "next.lore"), general, false), "next");
         }
-        // al posto del tasto info c'e' il tasto reset (stessi slot): azzerare = eliminare, solo con Q e con conferma
+        // al posto del tasto info c'e' il tasto reset (stessi slot): azzerare = eliminare, solo con shift+destro e con conferma
         List<String> resetLore = new java.util.ArrayList<>(List.of("&7azzera: &ftutti i potenziamenti",
                 "&7di: &f" + UserProfilePowers.nameOf(target)));
         if (Bukkit.getPlayer(target) == null) {
@@ -294,7 +294,7 @@ public final class UserProfileUpgrades implements Listener {
             return;
         }
         if (event.getClick() == ClickType.DROP || event.getClick() == ClickType.CONTROL_DROP) {
-            return;   // Q non fa niente: il reset e' un click normale e poi c'e' la conferma
+            return;   // shift+destro non fa niente: il reset e' un click normale e poi c'e' la conferma
         }
         final UUID target = h.target;   // anche offline
         plugin.guiClick(staff);

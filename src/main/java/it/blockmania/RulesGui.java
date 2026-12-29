@@ -31,7 +31,7 @@ import java.util.UUID;
 
 /**
  * GUI delle regole (/adminmania rules): elenco a pagine di tutte le regole (ban, warn, mute, regolamento)
- * con pulsante FILTRA (blu): sinistro = filtro su, destro = filtro giu', Q = cerca, shift+sinistro = crea regola
+ * con pulsante FILTRA (blu): sinistro = filtro su, destro = filtro giu', shift+destro = cerca, shift+sinistro = crea regola
  * per codice o titolo (l'eliminazione si fa solo dalla GUI di dettaglio).
  * Regole STAFF: niente sanzione (tipo/tempo sono soggettivi): ne' nella lore, ne' nella creazione, ne' come filtro
  * (le regole staff nascono come tipo REGOLAMENTO senza durata).
@@ -136,7 +136,7 @@ public final class RulesGui implements Listener {
     private final Map<UUID, Session> sessions = new HashMap<>();
     /** Filtro ricordato per ogni staffer (null = tutte). */
     private final Map<UUID, Rules.Type> filters = new HashMap<>();
-    /** Filtro avanzato (Q sul filtro): testo cercato in codice e titolo; si azzera a ogni nuova apertura della GUI. */
+    /** Filtro avanzato (shift+destro sul filtro): testo cercato in codice e titolo; si azzera a ogni nuova apertura della GUI. */
     private final Map<UUID, String> searches = new HashMap<>();
     /** Aperta dalla STAFFBOARD: la X diventa "indietro" e torna li'. Tolto alla chiusura vera e al quit. */
     private final Map<UUID, Runnable> boardBack = new HashMap<>();
@@ -578,7 +578,7 @@ public final class RulesGui implements Listener {
         if (!rules.isStaff()) {
             blue.add("&f" + KeyIcons.LEFT + "&e su &8| &f" + KeyIcons.RIGHT + "&e giù");
         }
-        blue.add("&f" + KeyIcons.Q + "&e cerca &8| &f" + KeyIcons.SHIFT_LEFT + "&e crea");
+        blue.add("&f" + KeyIcons.SHIFT_RIGHT + "&e cerca &8| &f" + KeyIcons.SHIFT_LEFT + "&e crea");
         for (int slot : SLOTS_BLUE) {
             inv.setItem(slot, pane("&bfiltra per", blue));
         }
@@ -743,7 +743,7 @@ public final class RulesGui implements Listener {
         drawDimmedBackground(g, null, filter, page);
     }
 
-    /** Come sopra, con la ricerca (Q) dello staffer: sotto il popup la lista e' quella che aveva aperta (R-BG). */
+    /** Come sopra, con la ricerca (shift+destro) dello staffer: sotto il popup la lista e' quella che aveva aperta (R-BG). */
     public void drawDimmedBackground(GuiTitle g, Player staff, Rules.Type filter, int page) {
         drawDimmedBackground(g);
         Session s = new Session();
@@ -861,8 +861,8 @@ public final class RulesGui implements Listener {
         for (int b : SLOTS_BLUE) {
             if (slot == b) {
                 ClickType bc = event.getClick();
-                if (bc == ClickType.DROP || bc == ClickType.CONTROL_DROP) {
-                    // Q: filtro avanzato, cerca per codice o titolo (vuoto = tutte)
+                if (bc == ClickType.SHIFT_RIGHT) {
+                    // shift + destro: filtro avanzato, cerca per codice o titolo (vuoto = tutte)
                     plugin.guiClick(p);
                     final Rules.Type cur = s.filter;
                     Bukkit.getScheduler().runTask(plugin, () -> askSearch(p, cur));
@@ -872,8 +872,6 @@ public final class RulesGui implements Listener {
                     final Rules.Type cur = s.filter;
                     final int curPage = s.page;
                     Bukkit.getScheduler().runTask(plugin, () -> startCreate(p, cur, curPage));
-                } else if (bc == ClickType.SHIFT_RIGHT) {
-                    // niente
                 } else if (!rules.isStaff() && (bc.isLeftClick() || bc.isRightClick())) {
                     // sinistro = filtro precedente (su), destro = filtro successivo (giu')
                     plugin.guiClick(p);

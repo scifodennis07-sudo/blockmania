@@ -436,7 +436,7 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
             long exp = sr.vipExpiry(id);
             if (!(isVip && exp == 0L)) {   // VIP per sempre: niente da estendere
                 long base = isVip ? Math.max(System.currentTimeMillis(), exp) : System.currentTimeMillis();
-                sr.setVip(id, SpecialRanks.VIP, base + days * DAY_MS);
+                sr.setVip(id, isVip ? sr.vipOf(id) : SpecialRanks.VIP, base + days * DAY_MS);   // un grado piu' alto resta tale
             }
         }
         for (String cmd : s.getStringList("comandi")) {

@@ -126,8 +126,8 @@ public final class VaultManager {
         int best = countOf("player");
         for (String r : RANKS) {
             boolean has = perm.has("blockmania.vault." + r);
-            if (r.equals("vip") && SpecialRanks.of(plugin).vipOf(id) != null) {
-                has = true;   // il VIP di SpecialRanks (anche a tempo) vale come il permesso
+            if (r.equals(SpecialRanks.of(plugin).vipOf(id))) {
+                has = true;   // il grado VIP di SpecialRanks (anche a tempo) vale come il permesso del grado
             }
             if (has) {
                 best = Math.max(best, countOf(r));

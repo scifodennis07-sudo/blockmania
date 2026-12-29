@@ -163,7 +163,7 @@ public final class StaffProfileGui implements Listener {
         private final int page;
         private String sig = "";
         private boolean board;   // aperto dalla staffboard: la X e' "indietro"
-        private boolean admin;   // chi guarda e' admin o piu': Q sulla testa = cambio nick
+        private boolean admin;   // chi guarda e' admin o piu': shift+destro sulla testa = cambio nick
         private final Map<Integer, String> actions = new HashMap<>();
 
         Holder(UUID target, int page) {
@@ -718,7 +718,7 @@ public final class StaffProfileGui implements Listener {
                 hasNext ? "pg:next" : null);
         // riquadro testa: slot 9 = testa 2D grande (sborda su 10/18/19), gli altri pane invisibili con lo stesso nome/lore
         ItemStack headPane = headItem(target, d, h.admin);
-        String headAction = "head";   // click sulla testa grande = profilo utente; Q = cambio nick (solo admin in su)
+        String headAction = "head";   // click sulla testa grande = profilo utente; shift+destro = cambio nick (solo admin in su)
         set(h, S_HEAD[0], Heads.head2dLike(target, true, headPane), headAction);
         for (int i = 1; i < S_HEAD.length; i++) {
             set(h, S_HEAD[i], headPane, headAction);
@@ -784,11 +784,11 @@ public final class StaffProfileGui implements Listener {
         lore.add("&7stato: " + (online ? "&aonline" : "&8offline"));
         String role = d.info().role();
         lore.add("&7grado: &f" + (role == null || role.isEmpty() ? "nessuno" : role));
-        // ONDATA 4 punto 10: stessi comandi e stessa lore dello userprofile (clicca in alto, Q sotto)
+        // ONDATA 4 punto 10: stessi comandi e stessa lore dello userprofile (clicca in alto, shift+destro sotto)
         lore.add("");
         lore.add("&eclicca per aprire il profilo utente");
         if (admin) {
-            lore.add("&eQ per cambiare nick");
+            lore.add("&f" + KeyIcons.SHIFT_RIGHT + "&e per cambiare nick");
         }
         return pane("&f" + nameOf(target), lore);
     }
@@ -1004,14 +1004,14 @@ public final class StaffProfileGui implements Listener {
         plugin.guiClick(p);
         final UUID target = h.target;
         final boolean right = event.isRightClick();
-        final boolean drop = event.getClick() == ClickType.DROP || event.getClick() == ClickType.CONTROL_DROP;
+        final boolean drop = event.getClick() == ClickType.SHIFT_RIGHT;
         final int page = h.page;
         String act = action;
         if (action.equals("head")) {
-            // testa grande: Q = cambio nick (solo admin in su), qualsiasi altro click = profilo utente
+            // testa grande: shift+destro = cambio nick (solo admin in su), qualsiasi altro click = profilo utente
             act = drop ? (h.admin ? "nick" : null) : "user";
         } else if (drop) {
-            return;   // Q serve solo per il cambio nick (testa)
+            return;   // shift+destro serve solo per il cambio nick (testa)
         }
         if (act == null) {
             return;
@@ -1167,7 +1167,7 @@ public final class StaffProfileGui implements Listener {
                 });
     }
 
-    /** Popup task dello staffer: filtri tutte / completate / in carico / annullate (sinistro su, destro giu, Q cerca). */
+    /** Popup task dello staffer: filtri tutte / completate / in carico / annullate (sinistro su, destro giu, shift+destro cerca). */
     private void openTasks(Player p, UUID target, int fromPage) {
         List<ProfileLists.Filter> filters = List.of(
                 new ProfileLists.Filter("Completate", "COMPLETATA"),
@@ -1764,7 +1764,7 @@ public final class StaffProfileGui implements Listener {
     }
 
     // ------------------------------------------------------------------
-    //  Pagina 2: elenco warn / depex / sospensioni (come la cronologia sanzioni: reset totale e Q = cancella voce)
+    //  Pagina 2: elenco warn / depex / sospensioni (come la cronologia sanzioni: reset totale e shift+destro = cancella voce)
     // ------------------------------------------------------------------
 
     private void openDiscipline(Player p, UUID target, StaffDiscipline.Kind kind, int page) {
@@ -2346,7 +2346,7 @@ public final class StaffProfileGui implements Listener {
         if (in(P_BTN, slot)) {
             ClickType bc = event.getClick();
             boolean drop = bc == ClickType.DROP || bc == ClickType.CONTROL_DROP;
-            // pulsante reset: click normale, poi la conferma; Q non fa niente
+            // pulsante reset: click normale, poi la conferma; shift+destro non fa niente
             if (drop) {
                 return;
             }

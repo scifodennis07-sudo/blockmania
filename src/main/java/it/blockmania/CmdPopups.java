@@ -71,6 +71,8 @@ public final class CmdPopups implements Listener {
     static final class H implements InventoryHolder {
         Inventory inv;
         final Map<Integer, Runnable> actions = new HashMap<>();
+        /** Azioni che vogliono sapere QUALE click (sinistro / destro / shift+destro): es. il filtro delle liste. */
+        final Map<Integer, Consumer<ClickType>> typed = new HashMap<>();
         boolean chosen;       // premuto un tasto che porta via: da qui la chiusura e' voluta (R-ESC)
         boolean fired;        // anti doppio click
         int reopens;
@@ -215,6 +217,22 @@ public final class CmdPopups implements Listener {
         }
     }
 
+    /** Come bind, ma l'azione riceve il tipo di click (sinistro, destro, shift+destro): solo per i tasti che ne hanno bisogno (filtro delle liste). */
+    void bindTyped(H h, String popup, String id, String name, Object lore, Consumer<ClickType> action) {
+        List<String> lines = new ArrayList<>();
+        if (lore instanceof String one) {
+            lines.add(one);
+        } else if (lore instanceof List<?> many) {
+            for (Object o : many) {
+                lines.add(String.valueOf(o));
+            }
+        }
+        for (int s : GnCmdLayout.slots(popup, id)) {
+            h.inv.setItem(s, pane(name, lines));
+            h.typed.put(s, action);
+        }
+    }
+
     /** Apre l'inventario sostituendo quello attuale senza far scattare R-ESC. */
     void show(Player p, H h) {
         UUID id = p.getUniqueId();
@@ -272,6 +290,11 @@ public final class CmdPopups implements Listener {
             t = t.substring(0, t.length() - 1).trim();
         }
         return GnUi.tinyAdvance(t) <= max ? t : t + ".";
+    }
+
+    /** Come title, ma con la larghezza massima (px) a scelta: i popup del profilo hanno titoli lunghi ("AGGIUNGI VIP", "RANK SPECIALI"); la barra e' larga 90 px. */
+    void title(GuiTitle g, String popup, String text, int max) {
+        tinyC2(g, text, 189, GnCmdLayout.row(popup, "title"), max, WHITE, SH_TITLE);
     }
 
     void leave(H h, Runnable r) {
@@ -912,6 +935,20 @@ public final class CmdPopups implements Listener {
         sp.bg.draw.accept(g);
         GnUi.glyph(g, "cp.conferma");
         title(g, pop, cmdName(s.sel));
+        confirmText(g, pop, text);
+        H h = holder(g, sp.bg);
+        h.session = s;
+        Runnable back = () -> s.again.run();
+        bind(h, pop, "x", "&cindietro", "&eclicca per tornare ai comandi", back);
+        bind(h, pop, "back", "&cindietro", "&eclicca per tornare ai comandi", back);
+        bind(h, pop, "info", "&einformazioni", "&7" + GnUi.safe(text).toLowerCase(Locale.ROOT), null);
+        bind(h, pop, "ok", "&aconferma", "&eclicca per confermare", () -> leave(h, onYes));
+        show(p, h);
+        return true;
+    }
+
+    /** Testo del popup conferma: maiuscolo, centrato, su al massimo 2 righe (l1 / l2). */
+    private void confirmText(GuiTitle g, String pop, String text) {
         List<String> lines = new ArrayList<>();
         StringBuilder cur = new StringBuilder();
         for (String w : GnUi.safe(text).toUpperCase(Locale.ROOT).split(" ")) {
@@ -931,15 +968,55 @@ public final class CmdPopups implements Listener {
         if (lines.size() > 1) {
             tinyC2(g, lines.get(1), 189, GnCmdLayout.row(pop, "l2"), 124, DARK, null);
         }
-        H h = holder(g, sp.bg);
-        h.session = s;
-        Runnable back = () -> s.again.run();
-        bind(h, pop, "x", "&cindietro", "&eclicca per tornare ai comandi", back);
-        bind(h, pop, "back", "&cindietro", "&eclicca per tornare ai comandi", back);
+    }
+
+    // ------------------------------------------------------------------ popup del profilo (1.99.5): conferma, numero, N/M, usati da ProfilePopups
+
+    /** Conferma standalone (stesso popup "conferma"): title nella barra, text nelle 2 righe; SI = onYes, INDIETRO / X = onNo. */
+    void confirm(Player p, Bg bg, String title, String text, Runnable onYes, Runnable onNo) {
+        String pop = "conferma";
+        GuiTitle g = new GuiTitle(plugin);
+        bg.draw.accept(g);
+        GnUi.glyph(g, "cp.conferma");
+        title(g, pop, title, 84);
+        confirmText(g, pop, text);
+        H h = holder(g, bg);
+        bind(h, pop, "x", "&cindietro", "&eclicca per annullare", () -> leave(h, onNo));
+        bind(h, pop, "back", "&cindietro", "&eclicca per annullare", () -> leave(h, onNo));
         bind(h, pop, "info", "&einformazioni", "&7" + GnUi.safe(text).toLowerCase(Locale.ROOT), null);
         bind(h, pop, "ok", "&aconferma", "&eclicca per confermare", () -> leave(h, onYes));
         show(p, h);
-        return true;
+    }
+
+    /** Numero standalone (stesso popup "numero": -10 -1 [numero] +1 +10, il numero si scrive); onOk riceve il valore, onBack torna senza cambiare. */
+    void number(Player p, Bg bg, String title, String cap1, long min, long max, long value, LongConsumer onOk, Runnable onBack) {
+        String pop = "numero";
+        long v = Math.max(min, Math.min(max, value));
+        GuiTitle g = new GuiTitle(plugin);
+        bg.draw.accept(g);
+        GnUi.glyph(g, "cp.numero");
+        title(g, pop, title, 84);
+        tinyC2(g, cap1, 189, GnCmdLayout.row(pop, "cap1"), 124, DARK, null);
+        tinyC2(g, rangeText(min, max), 189, GnCmdLayout.row(pop, "cap2"), 124, DARK, null);
+        numberInField(g, pop, v);
+        H h = holder(g, bg);
+        Consumer<Long> redraw = nv -> number(p, bg, title, cap1, min, max, nv, onOk, onBack);
+        bind(h, pop, "x", "&cindietro", "&eclicca per tornare indietro", () -> leave(h, onBack));
+        bind(h, pop, "back", "&cindietro", "&eclicca per tornare indietro", () -> leave(h, onBack));
+        bind(h, pop, "info", "&einformazioni", List.of("&7valori: &f" + rangeText(min, max).toLowerCase(Locale.ROOT), "&7clicca il numero per scriverlo"), null);
+        bind(h, pop, "m10", "&c-10", null, () -> redraw.accept(Math.max(min, v - 10)));
+        bind(h, pop, "m1", "&c-1", null, () -> redraw.accept(Math.max(min, v - 1)));
+        bind(h, pop, "p1", "&a+1", null, () -> redraw.accept(Math.min(max, addSat(v, 1))));
+        bind(h, pop, "p10", "&a+10", null, () -> redraw.accept(Math.min(max, addSat(v, 10))));
+        bind(h, pop, "num", "&f" + v, List.of("&7" + rangeText(min, max).toLowerCase(Locale.ROOT), "", "&eclicca per scrivere il numero"),
+                () -> drawWrite(p, bg, min, max, String.valueOf(v), nv -> redraw.accept(nv), () -> redraw.accept(v)));
+        bind(h, pop, "ok", "&aconferma", "&eclicca per confermare", () -> leave(h, () -> onOk.accept(v)));
+        show(p, h);
+    }
+
+    /** "N/M" col font normale (cifre ascii), centrato nella riga indicata del popup (centro 94,5 come le altre scritte). */
+    void pageNumber(GuiTitle g, String popup, String key, String plain) {
+        digitsC2(g, plain, 189, GnCmdLayout.row(popup, key));
     }
 
     // ------------------------------------------------------------------ eventi
@@ -954,10 +1031,11 @@ public final class CmdPopups implements Listener {
             return;
         }
         ClickType ct = event.getClick();
+        Consumer<ClickType> typed = h.typed.get(event.getRawSlot());
         if (!ct.isLeftClick() && !ct.isRightClick()) {
             return;
         }
-        Runnable action = h.actions.get(event.getRawSlot());
+        Runnable action = typed != null ? () -> typed.accept(ct) : h.actions.get(event.getRawSlot());
         if (action == null || h.fired) {
             return;
         }
@@ -1141,7 +1219,11 @@ public final class CmdPopups implements Listener {
                 commands(p, sp);
             }
             case "qty", "qtyvar" -> plugin.getItemsGui().testQty(p, name.equals("qtyvar"));
-            default -> GuiMsg.send(plugin, p, "&7popup di prova: ban mute warn ban0 mute0 warn0 warn4 regole comandi ridotto cmd5 cmdstam cmdset qty qtyvar");
+            default -> {
+                if (!plugin.getProfilePopups().test(p, name)) {
+                    GuiMsg.send(plugin, p, "&7popup di prova: ban mute warn ban0 mute0 warn0 warn4 regole comandi ridotto cmd5 cmdstam cmdset qty qtyvar " + String.join(" ", ProfilePopups.TESTS));
+                }
+            }
         }
     }
 }
