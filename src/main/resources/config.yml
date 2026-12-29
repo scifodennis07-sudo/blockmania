@@ -499,8 +499,8 @@ cheques:
     slow-steps: 3              # gli ultimi scatti prima dello stop rallentano (ogni scatto dura 1 tick in piu')
     first-stop-ticks: 30       # a che tick si ferma la prima cifra (20 tick = 1 secondo)
     stop-gap-ticks: 16         # tick tra una cifra che si ferma e la successiva
-    # Cifre GRANDI dipinte del pack (font minecraft:slot_cifre, anteprima in maniablock5/docs/proposte/slot_cifre). SPENTE finche' non le approvi.
-    custom-font: false
+    # Cifre GRANDI dipinte del pack (font minecraft:slot_cifre, anteprima in maniablock5/docs/proposte/slot_cifre). ATTIVE (serve il pack nuovo); false = cifre normali in grassetto.
+    custom-font: true
     font: "minecraft:slot_cifre"
   standardball:
     cmd: 3

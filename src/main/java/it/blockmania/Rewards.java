@@ -2215,7 +2215,7 @@ public final class Rewards implements Listener {
      * SLOT MACHINE DEI NUMERI come TITLE al centro dello schermo (solo assegni coin / blockcoin): le cifre scorrono DAVVERO come i rulli di una slot
      * (0 1 2 ... 9 0 1 ..., niente caratteri a caso ne' &k), piu' lente di prima, e si fermano UNA ALLA VOLTA da sinistra rallentando
      * (cheques.slot.*: step-ticks, first-stop-ticks, stop-gap-ticks, slow-steps). Il premio e' gia' stato dato: l'animazione e' solo scena
-     * (anche se il player esce). Cifre grandi dipinte del pack (font cheques.slot.font) SOLO se cheques.slot.custom-font e' true (default false).
+     * (anche se il player esce). Cifre grandi dipinte del pack (font cheques.slot.font) se cheques.slot.custom-font e' true (default true).
      */
     private void roll(Player player, String kind, int value) {
         UUID id = player.getUniqueId();
@@ -2228,7 +2228,7 @@ public final class Rewards implements Listener {
         int slow = Math.max(0, c.getInt("cheques.slot.slow-steps", 3));
         int first = Math.max(step * 4, c.getInt("cheques.slot.first-stop-ticks", 30));
         int gap = Math.max(step * 2, c.getInt("cheques.slot.stop-gap-ticks", 16));
-        boolean custom = c.getBoolean("cheques.slot.custom-font", false);
+        boolean custom = c.getBoolean("cheques.slot.custom-font", true);
         Key font = null;
         if (custom) {
             try {
