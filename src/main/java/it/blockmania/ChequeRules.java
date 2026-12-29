@@ -63,6 +63,9 @@ final class ChequeRules {
      * se customFont e' vero (font del pack con le cifre disegnate) niente grassetto: le ferme col colore pieno, quelle che girano in grigio.
      */
     static String frame(String digits, int tick, String color, int first, int gap, int step, int slow, boolean customFont) {
+        if (customFont) {
+            color = "&f";   // le cifre dipinte hanno i loro colori: il testo deve essere bianco (il colore le tingerebbe)
+        }
         StringBuilder sb = new StringBuilder(color).append("+");
         for (int i = 0; i < digits.length(); i++) {
             boolean stopped = tick >= stopTick(i, first, gap);

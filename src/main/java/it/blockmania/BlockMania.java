@@ -1192,7 +1192,7 @@ public final class BlockMania extends JavaPlugin {
         if (texts.isEmpty()) {
             return null;
         }
-        int gap = background.gap();
+        int gap = Math.max(background.gap(), 8);   // tra un gruppo e l'altro (x15 [blocco] = 10 [coin]   x220 ...) un po' d'aria
         int row = 0;   // larghezza del testo in fila (spazio finale di ogni pezzo incluso)
         for (String t : texts) {
             row += background.measure(t);
