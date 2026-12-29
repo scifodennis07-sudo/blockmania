@@ -4,7 +4,6 @@ import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
-import java.util.Random;
 import java.util.TreeSet;
 
 /**
@@ -70,10 +69,23 @@ public final class NumeriAssegniCheck {
         for (String k : ChequeRules.KINDS) {
             ok("slot machine solo coin / blockcoin: " + k, ChequeRules.slotMachine(k) == (k.equals("coin") || k.equals("blockcoin")));
         }
-        Random rnd = new Random(1);
-        ok("frame: nessuna cifra ferma", ChequeRules.frame("45", 0, "&e", rnd).matches("&e\\+&e&k\\d&e&k\\d"));
-        ok("frame: prima cifra ferma", ChequeRules.frame("45", 1, "&e", rnd).matches("&e\\+&e&l4&e&k\\d"));
-        ok("frame: tutte ferme", ChequeRules.frame("45", 2, "&e", rnd).equals("&e+&e&l4&e&l5"));
+        // slot machine: rulli veri (niente &k), una cifra alla volta, lenti
+        int first = 30, gap = 16, step = 3, slow = 3;
+        String f0 = ChequeRules.frame("45", 0, "&e", first, gap, step, slow, false);
+        ok("frame: niente &k", !f0.contains("&k") && f0.matches("&e\\+&e\\d&e\\d"));
+        ok("frame: prima cifra ferma", ChequeRules.frame("45", first, "&e", first, gap, step, slow, false).matches("&e\\+&e&l4&e\\d"));
+        ok("frame: tutte ferme", ChequeRules.frame("45", first + gap, "&e", first, gap, step, slow, false).equals("&e+&e&l4&e&l5"));
+        ok("frame: font custom senza grassetto", !ChequeRules.frame("45", first + gap, "&e", first, gap, step, slow, true).contains("&l"));
+        boolean scorre = true;
+        for (int t = 0; t < first - 1; t++) {   // la cifra che gira va avanti di 1 (mod 10) a ogni scatto e non salta
+            int a = ChequeRules.digitAt('4', first, t, step, slow) - '0';
+            int b = ChequeRules.digitAt('4', first, t + 1, step, slow) - '0';
+            int d = Math.floorMod(b - a, 10);
+            scorre &= d == 0 || d == 1;
+        }
+        ok("rullo: scorre di una cifra alla volta", scorre);
+        ok("rullo: si ferma sulla cifra giusta", ChequeRules.digitAt('7', 20, 20, step, slow) == '7' && ChequeRules.digitAt('7', 20, 99, step, slow) == '7');
+        ok("rullo: una cifra alla volta", ChequeRules.stopTick(0, first, gap) < ChequeRules.stopTick(1, first, gap));
 
         // 4) sorgenti
         String chiavi = read("src/main/java/it/blockmania/ChiaviPopups.java");
@@ -95,7 +107,7 @@ public final class NumeriAssegniCheck {
         ok("config: cheques senza blockshell", !che.contains("blockshell:"));
         String items = read("src/main/java/it/blockmania/ItemsGui.java");
         ok("ItemsGui: assegno reale", items.contains("chequeKindForCmd(cmd)") && items.contains("typeForModel(material, cmd)"));
-        ok("ItemsGui: niente piu' bastone/piuma generica con solo il CMD", !items.contains("\"CMD\", String.valueOf(cmd)"));
+        ok("ItemsGui: tutti i CMD col numero", items.contains("\"CMD \" + cmd") && items.contains("plain(material, cmd)"));
 
         System.out.println(checks + " controlli");
         if (fails > 0) {

@@ -191,34 +191,29 @@ public final class ItemsGui implements Listener {
         if (material == null || !material.isItem()) {
             return out;
         }
-        java.util.Set<String> seenShops = new java.util.HashSet<>();
         for (int cmd : numbers(category.get("cmds"))) {
             if (material == Material.GLASS_PANE && cmd >= 101 && cmd <= 332) {
                 continue;   // i cubetti delle miniere ora sono disegnati dal font: questi modelli non esistono piu' nel pack
             }
-            LauncherItem launcher = null;
+            // 2.1.0: compaiono TUTTI i CMD della categoria, ognuno col suo numero ("CMD n"). Se quel modello e' un oggetto vero del plugin
+            // (lanciapalle, assegno, piuma/macchinetta del negozio) si riceve l'oggetto FUNZIONANTE; altrimenti l'oggetto "nudo" con quel
+            // modello (pannelli, icone, modelli senza funzione): serve a vederlo nel pack, non fa niente.
+            ItemStack give = null;
+            String l1 = null;
             for (LauncherItem li : plugin.getItems().values()) {
-                if (li.material() == material && li.customModelData() != null && li.customModelData() == cmd) {
-                    launcher = li;
+                boolean normal = li.material() == material && li.customModelData() != null && li.customModelData() == cmd;
+                boolean aim = li.material() == material && li.aimModelData() != null && li.aimModelData() == cmd;
+                if (normal || aim) {
+                    give = plugin.createItem(li, player);
+                    l1 = aim ? "MIRA" : "LANCIA";
                     break;
                 }
             }
-            if (launcher != null) {
-                ItemStack give = plugin.createItem(launcher, player);
-                out.add(new Entry(give, withHint(give, hint), "LANCIA", "PALLE", cmd));
-                continue;
-            }
-            // 2.0.4: si da' l'OGGETTO REALE che ha quel modello (assegno vero, piuma/macchinetta del negozio, ...), mai un bastone / una piuma "vuota".
-            // I modelli senza nessuna funzione (pannelli e icone delle GUI, modelli di palle e di armi non collegati a niente) non sono oggetti: non compaiono.
-            ItemStack give = null;
-            String l1 = "";
-            String l2 = "";
-            if (material == Material.STICK) {
+            if (give == null && material == Material.STICK) {
                 String kind = plugin.getRewards().chequeKindForCmd(cmd);
                 if (kind != null) {
                     give = plugin.getRewards().cheque(kind, 1);
-                    l1 = "ASSEGNO";
-                    l2 = switch (kind) {
+                    l1 = switch (kind) {
                         case "standardball" -> "STANDARD";
                         case "doubleball" -> "DOUBLE";
                         case "ghostball" -> "GHOST";
@@ -228,26 +223,54 @@ public final class ItemsGui implements Listener {
                         default -> kind.toUpperCase(Locale.ROOT);
                     };
                 }
-            } else if (material == Material.FEATHER && plugin.getShops() != null) {
+            }
+            if (give == null && material == Material.FEATHER && plugin.getShops() != null) {
                 String shop = plugin.getShops().typeForModel(material, cmd);
-                if (shop != null && seenShops.add(shop)) {
+                if (shop != null) {
                     give = plugin.getShops().createShopItem(shop);
-                    l1 = "PIUMA";
-                    l2 = shop.equals("sell") ? "VENDITA" : shop.equals("explosionball") ? "EXPLOS" : shop.toUpperCase(Locale.ROOT);
+                    l1 = shop.equals("sell") ? "VENDITA" : shop.equals("explosionball") ? "EXPLOS" : shop.toUpperCase(Locale.ROOT);
                 }
             }
+            boolean real = give != null;
             if (give == null) {
-                continue;
+                give = plain(material, cmd);
+                l1 = switch (material) {
+                    case STICK -> "STICK";
+                    case FEATHER -> "PIUMA";
+                    case SNOWBALL -> "PALLA";
+                    case GLASS_PANE -> "PANNELLO";
+                    default -> material.name();
+                };
             }
-            out.add(new Entry(give, withHint(give, hint), l1, l2, cmd));
+            out.add(new Entry(give, withHint(give, hint, cmd, real), l1, "CMD " + cmd, cmd));
         }
         return out;
     }
 
+    /** Oggetto "nudo" con solo il modello (CMD): nessuna funzione, nome col numero. */
+    private ItemStack plain(Material material, int cmd) {
+        ItemStack stack = new ItemStack(material);
+        ItemMeta meta = stack.getItemMeta();
+        meta.setCustomModelData(cmd);
+        meta.displayName(plugin.text(plugin.getConfig().getString(P + "item-name", "&f%material% &8cmd &f%cmd%")
+                .replace("%material%", plugin.tiny(material.name().toLowerCase(Locale.ROOT).replace('_', ' ')))
+                .replace("%cmd%", String.valueOf(cmd))));
+        stack.setItemMeta(meta);
+        return stack;
+    }
+
     private ItemStack withHint(ItemStack give, List<String> hint) {
+        return withHint(give, hint, -1, true);
+    }
+
+    /** cmd >= 0: aggiunge alla lore il numero CMD e se e' un oggetto vero del plugin o solo il modello. */
+    private ItemStack withHint(ItemStack give, List<String> hint, int cmd, boolean real) {
         ItemStack show = give.clone();
         ItemMeta meta = show.getItemMeta();
         List<Component> lore = meta.lore() == null ? new ArrayList<>() : new ArrayList<>(meta.lore());
+        if (cmd >= 0) {
+            lore.add(plugin.text("&8cmd &f" + cmd + (real ? "" : " &8(solo modello)")));
+        }
         for (String line : hint) {
             lore.add(plugin.text(line));
         }

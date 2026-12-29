@@ -352,9 +352,28 @@ public final class ShopManager implements Listener {
         float yaw = Math.round((player.getLocation().getYaw() + 180f) / 45f) * 45f;
         at.setYaw(yaw);
         spawn(at, type);
+        playPlaceSound(at, type);
         if (player.getGameMode() != GameMode.CREATIVE) {
             item.setAmount(item.getAmount() - 1);
         }
+    }
+
+    /**
+     * Suono di "blocco piazzato" per OGNI macchinario (negozi palle e vendita). Config (facoltativo):
+     * shop-place-sound.sound / .volume / .pitch (nome vuoto = silenzio). Senza la chiave suona block.stone.place.
+     * NON sta dentro "shops:" perche' ogni sottosezione di shops e' un tipo di negozio.
+     */
+    private void playPlaceSound(Location at, String type) {
+        if (at.getWorld() == null) {
+            return;
+        }
+        String name = cfg().getString("shop-place-sound.sound", "block.stone.place");
+        if (name == null || name.isBlank()) {
+            return;
+        }
+        float volume = (float) cfg().getDouble("shop-place-sound.volume", 1.0);
+        float pitch = (float) cfg().getDouble("shop-place-sound.pitch", 0.9);
+        at.getWorld().playSound(at, name, org.bukkit.SoundCategory.BLOCKS, volume, pitch);
     }
 
     @EventHandler
@@ -568,27 +587,46 @@ public final class ShopManager implements Listener {
     }
 
     private Component saleText(Sale sale) {
+        return saleText(sale.groups, sale.total, sale.done);
+    }
+
+    /** Anteprima staff (/bm bgtest vendita ...): la stessa bossbar della vendita con livelli e quantita' dati, senza vendere niente. */
+    public Component previewSale(Map<Integer, Integer> groups, int done) {
+        int total = 0;
+        for (int n : groups.values()) {
+            total += n;
+        }
+        return saleText(groups, total, done);
+    }
+
+    private Component saleText(Map<Integer, Integer> groups, int total, int done) {
         AmmoManager ammo = plugin.getAmmo();
+        // "x220 [blocco] = 100 [coin]": l'icona e' la texture del blocco di quel livello (livelli 1..21); oltre, resta il testo "lv"
         String format = cfg().getString("shops.sell.bossbar.group-format",
                 "&fx%count% &7lv%level% &e%coins% coin");
+        String iconFormat = cfg().getString("shops.sell.bossbar.group-format-blocco",
+                "&fx%count% %block_icon% &7= &e%coins% {icon:coin}");
         List<String> segments = new ArrayList<>();
         String title = cfg().getString("shops.sell.bossbar.title", "");
         if (title != null && !title.isBlank()) {
             segments.add(title
-                    .replace("%done%", String.valueOf(sale.done))
-                    .replace("%shells%", String.valueOf(sale.total)));
+                    .replace("%done%", String.valueOf(done))
+                    .replace("%shells%", String.valueOf(total)));
         }
         // un riquadro per ogni livello. %coins% = quanto vale UNA shell di quel livello
-        for (Map.Entry<Integer, Integer> e : sale.groups.entrySet()) {
+        for (Map.Entry<Integer, Integer> e : groups.entrySet()) {
             int each = ammo.shellValue(e.getKey());
-            segments.add(format
+            int lv = e.getKey();
+            boolean hasIcon = lv >= 1 && lv <= Background.BLOCK_ICONS
+                    && cfg().getBoolean("shops.sell.bossbar.block-icon", true);
+            segments.add((hasIcon ? iconFormat.replace("%block_icon%", "{icon:blocco_" + lv + "}") : format)
                     .replace("%count%", String.valueOf(e.getValue()))
-                    .replace("%level%", String.valueOf(e.getKey()))
+                    .replace("%level%", String.valueOf(lv))
                     .replace("%coins%", String.valueOf(each))
                     .replace("%group_total%", String.valueOf(each * e.getValue())));
         }
-        double progress = cfg().getBoolean("shops.sell.bossbar.progress-bar", true) && sale.total > 0
-                ? (double) sale.done / sale.total : -1;
+        double progress = cfg().getBoolean("shops.sell.bossbar.progress-bar", true) && total > 0
+                ? (double) done / total : -1;
         return plugin.bossSegmentsBar(segments, progress, null, null,
                 cfg().getInt("shops.sell.bossbar.bar-width", 182));
     }
@@ -770,6 +808,14 @@ public final class ShopManager implements Listener {
         }
     }
 
+    /**
+     * I negozi si usano col click DESTRO (PlayerInteractAtEntityEvent): "clicca per ..." diventerebbe l'icona del
+     * sinistro. Qui "clicca/click/clic per" diventa "click destro per" (vale anche per i config gia' salvati).
+     */
+    static String rightClick(String line) {
+        return line == null ? null : line.replaceAll("(?i)(?<![\\p{L}])(clicca|click|clic)(\\s+)(per\\b)", "$1 destro $3");
+    }
+
     private Component hologramText(Player player, String type) {
         AmmoManager ammo = plugin.getAmmo();
         List<String> lines = cfg().getStringList("shops." + type + ".hologram");
@@ -784,7 +830,7 @@ public final class ShopManager implements Listener {
         List<Component> parts = new ArrayList<>();
         for (String line : lines) {
             // righe di istruzione ("clicca per acquistare...") -> icone dei tasti (LORE: righe normali del testo)
-            parts.add(plugin.text(KeyIcons.iconize(line),
+            parts.add(plugin.text(KeyIcons.iconize(rightClick(line)),
                     "%price%", String.valueOf(priceFor(player, type, ammoType, missing == 0
                             ? ammo.getAmmoMax(player, ammoType) : missing)),
                     "%ball%", plugin.tiny(ammoType),
