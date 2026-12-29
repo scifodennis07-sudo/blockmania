@@ -1,0 +1,406 @@
+{
+ "player": "Tester",
+ "steps": [
+  {
+   "name": "setup",
+   "wait": 2,
+   "noshot": true,
+   "actions": [
+    {
+     "do": "con",
+     "text": "gamerule doDaylightCycle false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule doWeatherCycle false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "time set 6000",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "weather clear",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule sendCommandFeedback false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule logAdminCommands false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule announceAdvancements false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamemode creative Tester",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "clear Tester",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 6
+    }
+   ]
+  },
+  {
+   "name": "b1_vendita",
+   "pre": [],
+   "actions": [
+    {
+     "do": "cmd",
+     "text": "/adminmania system bgtest vendita 40 21:220",
+     "wait": 1.0
+    },
+    {
+     "do": "sleep",
+     "s": 2
+    },
+    {
+     "do": "shot",
+     "name": "b1_vendita_21"
+    }
+   ],
+   "post": [],
+   "wait": 1
+  },
+  {
+   "name": "b2_vendita_due",
+   "pre": [],
+   "actions": [
+    {
+     "do": "cmd",
+     "text": "/adminmania system bgtest vendita 75 3:15 21:220",
+     "wait": 1.0
+    },
+    {
+     "do": "sleep",
+     "s": 2
+    },
+    {
+     "do": "shot",
+     "name": "b2_vendita_3_21"
+    }
+   ],
+   "post": [],
+   "wait": 1
+  },
+  {
+   "name": "b3_livello1",
+   "pre": [],
+   "actions": [
+    {
+     "do": "cmd",
+     "text": "/adminmania system bgtest vendita 100 1:7",
+     "wait": 1.0
+    },
+    {
+     "do": "sleep",
+     "s": 2
+    },
+    {
+     "do": "shot",
+     "name": "b3_vendita_1"
+    }
+   ],
+   "post": [],
+   "wait": 1
+  },
+  {
+   "name": "b4_generica",
+   "pre": [],
+   "actions": [
+    {
+     "do": "cmd",
+     "text": "/adminmania system bgtest bar 50 &fciao &7mondo",
+     "wait": 1.0
+    },
+    {
+     "do": "sleep",
+     "s": 2
+    },
+    {
+     "do": "shot",
+     "name": "b4_barra_testo"
+    }
+   ],
+   "post": [],
+   "wait": 1
+  },
+  {
+   "name": "m1_macchinetta",
+   "pre": [],
+   "actions": [
+    {
+     "do": "con",
+     "text": "bm shop ammo Tester",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "bm shop sell Tester",
+     "wait": 0.3
+    },
+    {
+     "do": "key",
+     "key": "1",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 0.5 0 45",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 1
+    },
+    {
+     "do": "click",
+     "n": 1,
+     "button": 3,
+     "gap": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 1
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 0.5 0 5",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 2.5
+    },
+    {
+     "do": "shot",
+     "name": "m1_macchinetta_scritta"
+    }
+   ],
+   "post": [],
+   "wait": 1
+  },
+  {
+   "name": "i1_lista",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 0.5 180 12",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 1
+    }
+   ],
+   "actions": [
+    {
+     "do": "cmd",
+     "text": "/adminmania items",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 3
+    },
+    {
+     "do": "shot",
+     "name": "i1_lista_aperta"
+    }
+   ],
+   "post": [],
+   "wait": 1
+  },
+  {
+   "name": "i2_stick",
+   "pre": [],
+   "actions": [
+    {
+     "do": "slot",
+     "n": 47,
+     "after": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "i2_stick"
+    }
+   ],
+   "post": [],
+   "wait": 1
+  },
+  {
+   "name": "i3_piuma",
+   "pre": [],
+   "actions": [
+    {
+     "do": "slot",
+     "n": 49,
+     "after": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "i3_piuma"
+    }
+   ],
+   "post": [],
+   "wait": 1
+  },
+  {
+   "name": "i4_click",
+   "pre": [],
+   "actions": [
+    {
+     "do": "slot",
+     "n": 9,
+     "after": 1.2
+    },
+    {
+     "do": "sleep",
+     "s": 0.5
+    },
+    {
+     "do": "shot",
+     "name": "i4_dopo_click"
+    }
+   ],
+   "post": [],
+   "wait": 1
+  },
+  {
+   "name": "s1_slot",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 0.5 0 5",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 1
+    }
+   ],
+   "actions": [
+    {
+     "do": "con",
+     "text": "adminmania items cheque coin 1 Tester 473",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 1
+    },
+    {
+     "do": "key",
+     "key": "3",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 0.5
+    },
+    {
+     "do": "click",
+     "n": 1,
+     "button": 3,
+     "gap": 0.1
+    },
+    {
+     "do": "sleep",
+     "s": 0.4
+    },
+    {
+     "do": "shot",
+     "name": "s1_t04"
+    },
+    {
+     "do": "sleep",
+     "s": 0.8
+    },
+    {
+     "do": "shot",
+     "name": "s1_t12"
+    },
+    {
+     "do": "sleep",
+     "s": 0.8
+    },
+    {
+     "do": "shot",
+     "name": "s1_t20"
+    },
+    {
+     "do": "sleep",
+     "s": 0.8
+    },
+    {
+     "do": "shot",
+     "name": "s1_t28"
+    },
+    {
+     "do": "sleep",
+     "s": 0.6
+    },
+    {
+     "do": "shot",
+     "name": "s1_t34"
+    },
+    {
+     "do": "sleep",
+     "s": 0.8
+    },
+    {
+     "do": "shot",
+     "name": "s1_t42"
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "shot",
+     "name": "s1_t52"
+    },
+    {
+     "do": "sleep",
+     "s": 1.4
+    },
+    {
+     "do": "shot",
+     "name": "s1_t66"
+    },
+    {
+     "do": "sleep",
+     "s": 1.0
+    },
+    {
+     "do": "shot",
+     "name": "s1_fine"
+    }
+   ],
+   "post": [],
+   "wait": 1
+  }
+ ]
+}
