@@ -1612,9 +1612,11 @@ public final class BlockMania extends JavaPlugin {
         String channel = "actionbar";
         List<String> lines;
         if (m != null) {
-            type = m.getString("type", "info");
-            channel = m.getString("channel", "chat");
-            lines = m.isList("text") ? m.getStringList("text") : List.of(m.getString("text", key));
+            // i valori si leggono dal config (non dalla sezione): le chiavi registrate con ensureMessage esistono solo nei default
+            String mp = "messages." + key + ".";
+            type = getConfig().getString(mp + "type", "info");
+            channel = getConfig().getString(mp + "channel", "chat");
+            lines = getConfig().isList(mp + "text") ? getConfig().getStringList(mp + "text") : List.of(getConfig().getString(mp + "text", key));
         } else {
             lines = List.of(getConfig().getString("messages." + key, key));
         }
@@ -1637,7 +1639,7 @@ public final class BlockMania extends JavaPlugin {
         // icona davanti al messaggio (solo actionbar/bossbar): quella del messaggio, oppure quella dello stile
         String icon = "";
         if (actionBar) {
-            icon = m != null && m.contains("icon") ? m.getString("icon", "") : getConfig().getString(base + ".icon", "");
+            icon = m != null && getConfig().contains("messages." + key + ".icon") ? getConfig().getString("messages." + key + ".icon", "") : getConfig().getString(base + ".icon", "");
             if (icon == null || icon.equalsIgnoreCase("none")) {
                 icon = "";
             } else if (!icon.isBlank()) {
@@ -1649,7 +1651,7 @@ public final class BlockMania extends JavaPlugin {
         boolean guiOpen = to instanceof Player gp && hasOpenGui(gp);
         String bossIcon = "";
         if (guiOpen && !actionBar) {
-            bossIcon = m != null && m.contains("icon") ? m.getString("icon", "") : getConfig().getString(base + ".icon", "");
+            bossIcon = m != null && getConfig().contains("messages." + key + ".icon") ? getConfig().getString("messages." + key + ".icon", "") : getConfig().getString(base + ".icon", "");
             if (bossIcon == null || bossIcon.equalsIgnoreCase("none")) {
                 bossIcon = "";
             } else if (!bossIcon.isBlank()) {
@@ -1678,7 +1680,7 @@ public final class BlockMania extends JavaPlugin {
                 for (int i = 0; i + 1 < replacements.length; i += 2) {
                     rawLine = rawLine.replace(replacements[i], replacements[i + 1]);
                 }
-                String toastIcon = m != null && m.contains("icon") ? m.getString("icon", "") : getConfig().getString(base + ".icon", "");
+                String toastIcon = m != null && getConfig().contains("messages." + key + ".icon") ? getConfig().getString("messages." + key + ".icon", "") : getConfig().getString(base + ".icon", "");
                 if (!guiToast.show((Player) to, type, toastIcon, rawLine)) {
                     String tb = actionBar ? legacy : null;
                     if (tb == null) {
