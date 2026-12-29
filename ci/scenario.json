@@ -1,0 +1,51 @@
+{
+ "player": "Tester",
+ "steps": [
+  {
+   "name": "spawn",
+   "wait": 3
+  },
+  {
+   "name": "dai_coin",
+   "cmd": "/bm coin get 100",
+   "wait": 2
+  },
+  {
+   "name": "dai_blockcoin",
+   "cmd": "/bm blockcoin get 50",
+   "wait": 2
+  },
+  {
+   "name": "dai_miniera",
+   "cmd": "/bm mine get 2",
+   "wait": 2
+  },
+  {
+   "name": "palle",
+   "cmd": "/adminmania profile ball get all 20",
+   "wait": 2
+  },
+  {
+   "name": "apri_ricompense",
+   "cmd": "/bm ricompense",
+   "wait": 4,
+   "gui": true
+  },
+  {
+   "name": "chiudi",
+   "key": "Escape",
+   "wait": 1
+  },
+  {
+   "name": "riapri_ricompense",
+   "cmd": "/bm ricompense",
+   "wait": 4,
+   "gui": true
+  },
+  {
+   "name": "chiudi2",
+   "key": "Escape",
+   "wait": 1
+  }
+ ]
+}
