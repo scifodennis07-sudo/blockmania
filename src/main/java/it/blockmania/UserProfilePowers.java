@@ -549,7 +549,10 @@ public final class UserProfilePowers implements Listener {
         confirmOver(p, finalText.apply(r), bg, () -> onDone.accept(r, msg), onCancel);
     }
 
-    /** Anvil numerico: accetta solo numeri tra min e max, altrimenti avvisa e riapre. */
+    /** Interruttore di sicurezza (solo codice, mai true): true = vecchia incudine numerica al posto del popup numero. */
+    private static final boolean anvilNumbers = false;
+
+    /** Scelta di un numero tra min e max: dentro un popup comandi estende il popup, altrimenti popup numero (2.0.4; prima incudine). */
     public void askNumber(Player staff, String title, long min, long max, LongConsumer onOk, Runnable onCancel) {
         askNumber(staff, title, title, min, max, onOk, onCancel);
     }
@@ -557,6 +560,17 @@ public final class UserProfilePowers implements Listener {
     /** Come sopra, ma barText e' il testo scritto nella barra grigia in alto (es. "SETTA STANDARD 1/20"). */
     public void askNumber(Player staff, String title, String barText, long min, long max, LongConsumer onOk, Runnable onCancel) {
         if (plugin.getCmdPopups().numberFromSession(staff, barText, min, max, onOk)) {
+            return;
+        }
+        if (!anvilNumbers) {
+            // 2.0.4: anche fuori da un popup comandi il numero si sceglie col popup numero (-10 -1 [numero scrivibile] +1 +10), non piu' con l'incudine
+            nextSheetTitle = null;
+            nextSheetLore = null;
+            nextSendInfo = null;
+            String t = GnUi.safe(title == null ? "numero" : title).toUpperCase(java.util.Locale.ROOT);
+            String bar = GnUi.safe(barText == null ? t : barText).toUpperCase(java.util.Locale.ROOT);
+            plugin.getCmdPopups().number(staff, plugin.getCmdPopups().bgOf(null), bar, t, min, max, Math.max(min, Math.min(max, 1L)), onOk,
+                    onCancel == null ? () -> { } : onCancel);
             return;
         }
         AnvilSession s = new AnvilSession();

@@ -190,6 +190,7 @@ public final class ItemsGui implements Listener {
         if (material == null || !material.isItem()) {
             return out;
         }
+        java.util.Set<String> seenShops = new java.util.HashSet<>();
         for (int cmd : numbers(category.get("cmds"))) {
             if (material == Material.GLASS_PANE && cmd >= 101 && cmd <= 332) {
                 continue;   // i cubetti delle miniere ora sono disegnati dal font: questi modelli non esistono piu' nel pack
@@ -206,26 +207,38 @@ public final class ItemsGui implements Listener {
                 out.add(new Entry(give, withHint(give, hint), "LANCIA", "PALLE", cmd));
                 continue;
             }
-            ItemStack give = new ItemStack(material);
-            ItemMeta meta = give.getItemMeta();
-            meta.setCustomModelData(cmd);
-            give.setItemMeta(meta);
-
-            String[] r = {"%material%", material.name().toLowerCase(Locale.ROOT).replace('_', ' '),
-                    "%cmd%", String.valueOf(cmd)};
-            ItemStack show = give.clone();
-            ItemMeta showMeta = show.getItemMeta();
-            showMeta.displayName(plugin.text(c.getString(P + "item-name", "&f%material% &8cmd &f%cmd%"), r));
-            List<Component> lore = new ArrayList<>();
-            for (String line : hint) {
-                lore.add(plugin.text(line, r));
+            // 2.0.4: si da' l'OGGETTO REALE che ha quel modello (assegno vero, piuma/macchinetta del negozio, ...), mai un bastone / una piuma "vuota".
+            // I modelli senza nessuna funzione (pannelli e icone delle GUI, modelli di palle e di armi non collegati a niente) non sono oggetti: non compaiono.
+            ItemStack give = null;
+            String l1 = "";
+            String l2 = "";
+            if (material == Material.STICK) {
+                String kind = plugin.getRewards().chequeKindForCmd(cmd);
+                if (kind != null) {
+                    give = plugin.getRewards().cheque(kind, 1);
+                    l1 = "ASSEGNO";
+                    l2 = switch (kind) {
+                        case "standardball" -> "STANDARD";
+                        case "doubleball" -> "DOUBLE";
+                        case "ghostball" -> "GHOST";
+                        case "explosionball" -> "EXPLOS";
+                        case "blockcoin" -> "BCOIN";
+                        case "power" -> "COLPO";
+                        default -> kind.toUpperCase(Locale.ROOT);
+                    };
+                }
+            } else if (material == Material.FEATHER && plugin.getShops() != null) {
+                String type = plugin.getShops().typeForModel(material, cmd);
+                if (type != null && seenShops.add(type)) {
+                    give = plugin.getShops().createShopItem(type);
+                    l1 = "PIUMA";
+                    l2 = type.equals("sell") ? "VENDITA" : type.equals("explosionball") ? "EXPLOS" : type.toUpperCase(Locale.ROOT);
+                }
             }
-            if (!lore.isEmpty()) {
-                showMeta.lore(lore);
+            if (give == null) {
+                continue;
             }
-            LoreWrap.fix(showMeta);   // lore a capo, nome non troppo lungo
-            show.setItemMeta(showMeta);
-            out.add(new Entry(give, show, "CMD", String.valueOf(cmd), cmd));
+            out.add(new Entry(give, withHint(give, hint), l1, l2, cmd));
         }
         return out;
     }
@@ -379,10 +392,10 @@ public final class ItemsGui implements Listener {
                 l1 = e.l1();
                 l2 = e.l2();
             } else {
-                if (last == null) {
-                    continue;
+                if (last == null || !last.l1().equals("NOTE")) {
+                    continue;   // i segnaposto continuano solo la numerazione dei note block
                 }
-                l1 = last.l1().equals("LANCIA") ? "CMD" : last.l1();
+                l1 = last.l1();
                 l2 = String.valueOf(last.num() + (idx - holder.entries.size() + 1));
             }
             String col = ph ? "&#7F7F7F" : "&f";
@@ -764,7 +777,7 @@ public final class ItemsGui implements Listener {
         } else {
             name = plugin.tiny(template.getType().name().toLowerCase(Locale.ROOT).replace('_', ' '));
         }
-        plugin.send(player, "given", "%item%", name);
+        plugin.send(player, "given", "%item%", name + " x" + Math.max(1, amount));   // dice COSA si e' ricevuto: "assegno standardball x1"
         plugin.playConfiguredSound(player.getLocation(), "items-gui.sounds.give");
     }
 

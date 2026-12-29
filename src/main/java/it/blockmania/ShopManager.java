@@ -206,6 +206,17 @@ public final class ShopManager implements Listener {
         stand.getEquipment().setHelmet(helmet);
     }
 
+    /** Il tipo di negozio (ammo, doubleball, ..., sell) che usa questo materiale + custom-model-data (modello vecchio o macchinetta); null se nessuno. */
+    public String typeForModel(Material material, int cmd) {
+        for (String type : types()) {
+            Material m = Material.matchMaterial(cfg().getString("shops." + type + ".material", "FEATHER"));
+            if (m == material && (cmd == machineModel(type) || cmd == legacyModel(type))) {
+                return type;
+            }
+        }
+        return null;
+    }
+
     /** La piuma che il giocatore piazza per creare il negozio. */
     public ItemStack createShopItem(String type) {
         ItemStack item = helmetFor(type);
