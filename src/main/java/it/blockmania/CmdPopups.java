@@ -747,7 +747,7 @@ public final class CmdPopups implements Listener {
         }
         long cur = -1;
         String[] w = GnUi.safe(barText).split(" ");
-        if (w.length > 0 && w[w.length - 1].matches("\\d{1,15}(/\\d+)?")) {
+        if (w.length > 0 && w[w.length - 1].matches("\\d{1,18}(/\\d+)?")) {
             try {
                 cur = Long.parseLong(w[w.length - 1].split("/")[0]);
             } catch (NumberFormatException ignored) {

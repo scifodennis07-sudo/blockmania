@@ -2147,14 +2147,14 @@ public final class Rewards implements Listener {
         return plugin.getConfig().getString("cheques." + kind + ".label", kind);
     }
 
-    /** Quanto puo' ancora ricevere (coin / blockcoin: tanto; palle, shell: fino al massimo; attacchi: tanto). */
+    /** Quanto puo' ancora ricevere (nessuna capienza: tutto). */
     private int room(Player player, String kind) {
         AmmoManager a = plugin.getAmmo();
         return switch (kind) {
             case "coin", "blockcoin" -> Integer.MAX_VALUE;
             case "power" -> plugin.getPower() == null ? 0 : Integer.MAX_VALUE;
-            case "blockshell" -> Math.max(0, a.getShellMax(player) - a.getShell(player));
-            default -> a.exists(kind) ? Math.max(0, a.getAmmoMax(player, kind) - a.getAmmo(player, kind)) : 0;
+            case "blockshell" -> Integer.MAX_VALUE;   // niente capienza: l'assegno arriva sempre tutto
+            default -> a.exists(kind) ? Integer.MAX_VALUE : 0;
         };
     }
 
@@ -2169,8 +2169,8 @@ public final class Rewards implements Listener {
                     plugin.getPower().giveCharge(player);
                 }
             }
-            case "blockshell" -> a.addShell(player, 1, value);
-            default -> a.setAmmo(player, kind, a.getAmmo(player, kind) + value);
+            case "blockshell" -> a.giveShellStaff(player, 1, value);
+            default -> a.giveAmmoStaff(player, kind, value);
         }
         a.refreshMain(player);
         return value;

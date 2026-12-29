@@ -1952,13 +1952,13 @@ public final class UserProfileGui implements Listener {
             PlayerCounters.Item ui2 = PlayerCounters.Item.POWER_USES;
             String bar = "SETTA COLPI POT " + pc.value(target, ui2);
             ui.askNumber(p, "set " + labelOf(ui2), bar, 1, Integer.MAX_VALUE,
-                    v -> applyItem(p, target, ui2, "set", (int) Math.min(Integer.MAX_VALUE, v)), cancel);
+                    v -> applyItem(p, target, ui2, "set", v), cancel);
             return;
         }
         switch (cmd) {
             case "give", "remove", "set" -> {
                 int max = pc.max(target, it);
-                long hi = max == Integer.MAX_VALUE ? Integer.MAX_VALUE : max;
+                long hi = Long.MAX_VALUE;   // DAI / RIMUOVI / IMPOSTA: nessun tetto (nemmeno la capienza); resta solo il tetto per ruolo, se configurato
                 AdminCommand a = plugin.getAdminCommand();
                 if (a != null && !cmd.equals("set")) {
                     long cap = a.capFor(p, "profile", verb);
@@ -1971,7 +1971,7 @@ public final class UserProfileGui implements Listener {
                 String bar = actionWord(cmd) + " " + shortName + " " + pc.value(target, it)
                         + (max == Integer.MAX_VALUE ? "" : "/" + max);
                 ui.askNumber(p, cmd + " " + labelOf(it), bar, lo, Math.max(lo, hi),
-                        v -> applyItem(p, target, it, cmd, (int) Math.min(Integer.MAX_VALUE, v)), cancel);
+                        v -> applyItem(p, target, it, cmd, v), cancel);
             }
             case "full", "reset" -> ui.confirm(p, (cmd.equals("full") ? "Portare al massimo " : "Azzerare ") + labelOf(it).toLowerCase(java.util.Locale.ROOT)
                     + " di " + nameOf(target) + "?", popupBg(target, page), () -> applyItem(p, target, it, cmd, 0), cancel);
@@ -1979,7 +1979,7 @@ public final class UserProfileGui implements Listener {
         }
     }
 
-    private void applyItem(Player p, UUID target, PlayerCounters.Item it, String cmd, int n) {
+    private void applyItem(Player p, UUID target, PlayerCounters.Item it, String cmd, long n) {
         if (!p.isOnline()) {
             return;
         }

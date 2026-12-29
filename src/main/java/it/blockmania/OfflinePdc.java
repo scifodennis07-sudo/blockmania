@@ -268,9 +268,9 @@ public final class OfflinePdc implements Listener {
                 }
                 long n = num(op.get("amount"));
                 cur = switch (str(op.get("verb"))) {
-                    case "give" -> Math.min((long) max, cur + n);
+                    case "give" -> AmmoManager.addSat(cur, n);
                     case "remove" -> Math.max(0, cur - n);
-                    case "set" -> Math.min(n, max);
+                    case "set" -> n;
                     default -> 0;
                 };
             } else if ("undo".equals(t)) {

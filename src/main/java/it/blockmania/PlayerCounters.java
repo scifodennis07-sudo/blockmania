@@ -171,6 +171,14 @@ public final class PlayerCounters implements Listener {
 
     /** null = ok, altrimenti il messaggio d'errore. */
     public String apply(UUID p, Item it, String cmd, int n, CommandSender by) {
+        return apply(p, it, cmd, (long) n, by);
+    }
+
+    /**
+     * Comandi staff. DAI (give) aggiunge SEMPRE tutta la quantita' (long), senza capienza ne' controlli sul saldo;
+     * IMPOSTA (set) scrive esattamente il numero. Solo "full" porta alla capienza (e' il suo significato).
+     */
+    public String apply(UUID p, Item it, String cmd, long n, CommandSender by) {
         if (it == null || cmd == null) {
             return "Comando non valido.";
         }
@@ -193,8 +201,14 @@ public final class PlayerCounters implements Listener {
         }
         AmmoManager ammo = plugin.getAmmo();
         Power power = plugin.getPower();
-        int cur = liveValue(pl, it);
         int max = liveMax(pl, it);
+        long cur = switch (it) {
+            case DOUBLEBALL, GHOSTBALL, STANDARDBALL, EXPLOSIONBALL -> ammo.getAmmoL(pl, ballType(it));
+            case BLOCKSHELL -> ammo.getShellL(pl);
+            case BLOCKCOIN -> ammo.getBlockCoinL(pl);
+            case COIN -> ammo.getCoinL(pl);
+            default -> liveValue(pl, it);
+        };
 
         switch (it) {
             case DOUBLEBALL, GHOSTBALL, STANDARDBALL, EXPLOSIONBALL -> {
@@ -202,21 +216,13 @@ public final class PlayerCounters implements Listener {
                 if (!ammo.exists(type)) {
                     return "Il tipo di palla '" + type + "' non esiste nel config.";
                 }
-                Integer next = target(cmd, cur, n, max);
-                if (next == null) {
-                    return "Il massimo per questo giocatore e' " + max + ".";
-                }
-                ammo.setAmmo(pl, type, next);
+                ammo.setAmmoStaff(pl, type, targetL(cmd, cur, n, max));
             }
             case BLOCKSHELL -> {
-                Integer next = target(cmd, cur, n, max);
-                if (next == null) {
-                    return "Il massimo per questo giocatore e' " + max + ".";
-                }
-                ammo.setShell(pl, next);
+                ammo.setShellStaff(pl, targetL(cmd, cur, n, max));
             }
-            case BLOCKCOIN -> ammo.setBlockCoinQuiet(pl, target(cmd, cur, n, Integer.MAX_VALUE));
-            case COIN -> ammo.setCoinQuiet(pl, target(cmd, cur, n, Integer.MAX_VALUE));
+            case BLOCKCOIN -> ammo.setBlockCoinStaff(pl, targetL(cmd, cur, n, Long.MAX_VALUE));
+            case COIN -> ammo.setCoinStaff(pl, targetL(cmd, cur, n, Long.MAX_VALUE));
             case POWER_CHARGES -> {
                 if (power == null) {
                     return "Attacco potenziato non disponibile.";
@@ -224,11 +230,9 @@ public final class PlayerCounters implements Listener {
                 if (cmd.equals("reset")) {
                     power.resetAll(pl);
                 } else {
-                    Integer next = target(cmd, cur, n, max);
-                    if (next == null) {
-                        return "Il massimo per questo giocatore e' " + max + ".";
-                    }
-                    power.setChargesTo(pl, next);
+                    // i colpi potenziati sono salvati come int: l'unico tetto e' quello tecnico (2.147.483.647)
+                    long nextP = targetL(cmd, cur, n, max);
+                    power.setChargesTo(pl, (int) Math.min(Integer.MAX_VALUE, nextP));
                 }
             }
             case POWER_USES -> {
@@ -238,7 +242,7 @@ public final class PlayerCounters implements Listener {
                 if (cmd.equals("reset")) {
                     pl.getPersistentDataContainer().remove(key("power_uses"));
                 } else {
-                    power.setUses(pl, n);
+                    power.setUses(pl, (int) Math.min(Integer.MAX_VALUE, n));
                 }
             }
         }
@@ -261,6 +265,11 @@ public final class PlayerCounters implements Listener {
      * Nuovo valore dopo il comando. give e' limitato al massimo; set oltre il massimo ritorna null (errore).
      * Per i tipi senza limite il risultato non supera Integer.MAX_VALUE.
      */
+    /** Nuovo valore (long): give somma tutto (si ferma solo a Long.MAX_VALUE), set scrive il numero, full = capienza. */
+    static long targetL(String cmd, long cur, long n, long max) {
+        return GiveMath.target(cmd, cur, n, max);
+    }
+
     private Integer target(String cmd, int cur, int n, int max) {
         return switch (cmd) {
             case "give" -> clamp(Math.min((long) max, (long) cur + n));

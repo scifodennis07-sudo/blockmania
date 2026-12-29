@@ -512,7 +512,7 @@ public final class ShopManager implements Listener {
             return;
         }
         AmmoManager ammo = plugin.getAmmo();
-        Map<Integer, Integer> shells = ammo.getShells(player);
+        Map<Integer, Integer> shells = ammo.getShellsInt(player);
         Sale sale = new Sale();
         for (Map.Entry<Integer, Integer> e : shells.entrySet()) {
             if (e.getValue() <= 0) {
@@ -625,7 +625,7 @@ public final class ShopManager implements Listener {
         int left = sale.total;
         int coins = 0;
         int taken = 0;
-        for (Map.Entry<Integer, Integer> e : ammo.getShells(player).entrySet()) {
+        for (Map.Entry<Integer, Integer> e : ammo.getShellsInt(player).entrySet()) {
             if (left <= 0) {
                 break;
             }
@@ -767,7 +767,7 @@ public final class ShopManager implements Listener {
         int missing = Math.max(0, ammo.getAmmoMax(player, ammoType) - ammo.getAmmo(player, ammoType));
 
         int expected = 0;
-        for (Map.Entry<Integer, Integer> e : ammo.getShells(player).entrySet()) {
+        for (Map.Entry<Integer, Integer> e : ammo.getShellsInt(player).entrySet()) {
             expected += e.getValue() * ammo.shellValue(e.getKey());
         }
         List<Component> parts = new ArrayList<>();

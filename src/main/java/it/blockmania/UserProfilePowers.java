@@ -1496,7 +1496,7 @@ public final class UserProfilePowers implements Listener {
             return null;
         }
         String t = raw.trim();
-        if (!t.matches(min < 0 ? "-?\\d{1,15}" : "\\d{1,15}")) {
+        if (!t.matches(min < 0 ? "-?\\d{1,18}" : "\\d{1,18}")) {
             return null;
         }
         try {
