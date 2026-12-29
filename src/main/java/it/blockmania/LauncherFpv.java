@@ -586,7 +586,7 @@ public final class LauncherFpv implements Listener {
             return;
         }
         if (!(sender instanceof Player p)) {
-            sender.sendMessage("solo i giocatori possono provare le pose");
+            sender.sendMessage("Questo comando si usa solo in gioco: da console non puoi provare le pose.");
             return;
         }
         if (args.length < 2) {
@@ -608,11 +608,11 @@ public final class LauncherFpv implements Listener {
             try {
                 n = Integer.parseInt(a);
             } catch (NumberFormatException ex) {
-                sender.sendMessage(plugin.text("&cnumero non valido: &f" + args[1]));
+                sender.sendMessage(plugin.text("&cIl numero non è valido: &f" + args[1]));
                 return;
             }
             if (n < 1 || n > N_POSES) {
-                sender.sendMessage(plugin.text("&cla posa va da 1 a " + N_POSES));
+                sender.sendMessage(plugin.text("&cLa posa deve essere un numero da 1 a " + N_POSES));
                 return;
             }
             p.getPersistentDataContainer().set(poseKey, PersistentDataType.INTEGER, n);
@@ -631,9 +631,9 @@ public final class LauncherFpv implements Listener {
         } else if (holdsLauncher(p)) {
             start(p, p.getInventory().getHeldItemSlot(), C_EQUIP, 8, ticksPerFrame("equip"), true);
         } else {
-            sender.sendMessage(plugin.text("&7prendi il lanciapalle in mano per vederla"));
+            sender.sendMessage(plugin.text("&7Prendi il lanciapalle in mano per vedere la posa."));
         }
-        sender.sendMessage(plugin.text("&7posa &e" + pose + " &7(" + POSE_NAMES[pose - 1] + "). &8Spara, shift, Q per provare tutto."));
+        sender.sendMessage(plugin.text("&7posa &e" + pose + " &7(" + POSE_NAMES[pose - 1] + "). &8Per provare le animazioni spara, premi shift o cambia palla."));
     }
 
     /**
@@ -642,7 +642,7 @@ public final class LauncherFpv implements Listener {
      */
     private void skinCommand(CommandSender sender, String[] args) {
         if (!(sender instanceof Player p)) {
-            sender.sendMessage("solo i giocatori");
+            sender.sendMessage("Questo comando si usa solo in gioco.");
             return;
         }
         String sub = args[0].toLowerCase(java.util.Locale.ROOT);
@@ -681,7 +681,7 @@ public final class LauncherFpv implements Listener {
     /** /bm lanciapalle colori [<manica hex> <mano hex> | auto]: colori di prova delle braccia (poi torna a auto = skin). */
     private void colori(CommandSender sender, String[] args) {
         if (!(sender instanceof Player p)) {
-            sender.sendMessage("solo i giocatori");
+            sender.sendMessage("Questo comando si usa solo in gioco.");
             return;
         }
         if (args.length >= 2 && args[1].equalsIgnoreCase("auto")) {
@@ -694,7 +694,7 @@ public final class LauncherFpv implements Listener {
                 int b = Integer.parseInt(args[2].replace("#", ""), 16) & 0xFFFFFF;
                 skin.setOverride(p, a, b);
             } catch (NumberFormatException ex) {
-                sender.sendMessage(plugin.text("&cesadecimali non validi, esempio: &f/bm lanciapalle colori 556B2F E0B898"));
+                sender.sendMessage(plugin.text("&cI colori non sono validi: scrivili come codici di 6 caratteri, per esempio &f/bm lanciapalle colori 556B2F E0B898"));
                 return;
             }
         } else {

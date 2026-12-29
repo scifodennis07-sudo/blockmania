@@ -619,7 +619,7 @@ public final class SanctionManager implements Listener {
             return;
         }
         event.setCancelled(true);
-        GuiMsg.send(plugin, pl, "&cSei mutato. &7Durata: &f" + durText(st.totalMs()) + " &7Mancano: &f" + fmt(st.endMs() - System.currentTimeMillis()));
+        GuiMsg.send(plugin, pl, "&cNon puoi scrivere in chat: sei stato mutato. &7Durata: &f" + durText(st.totalMs()) + " &7Mancano: &f" + fmt(st.endMs() - System.currentTimeMillis()));
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
@@ -645,7 +645,7 @@ public final class SanctionManager implements Listener {
             return;
         }
         event.setCancelled(true);
-        GuiMsg.send(plugin, pl, "&cSei mutato. &7Durata: &f" + durText(st.totalMs()) + " &7Mancano: &f" + fmt(st.endMs() - System.currentTimeMillis()));
+        GuiMsg.send(plugin, pl, "&cNon puoi scrivere in chat: sei stato mutato. &7Durata: &f" + durText(st.totalMs()) + " &7Mancano: &f" + fmt(st.endMs() - System.currentTimeMillis()));
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -756,7 +756,7 @@ public final class SanctionManager implements Listener {
             Player pl = Bukkit.getPlayer(p);
             Status st = mute(p);
             if (pl != null && st.active()) {
-                GuiMsg.send(plugin, pl, "&cSei stato mutato. &7Durata: &f"
+                GuiMsg.send(plugin, pl, "&cNon puoi scrivere in chat: sei stato mutato. &7Durata: &f"
                         + durText(st.totalMs()) + " &7Mancano: &f" + fmt(st.endMs() - System.currentTimeMillis()));
             }
         });

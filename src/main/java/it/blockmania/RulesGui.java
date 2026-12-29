@@ -494,11 +494,13 @@ public final class RulesGui implements Listener {
     }
 
     private ItemStack pane(String name, List<String> lore) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         return pane(name, lore, false);
     }
 
     /** prewrapped = lore gia' spezzata a pixel (Rules.wrapLore): LoreWrap (limite a caratteri) non deve rispezzarla. */
     private ItemStack pane(String name, List<String> lore, boolean prewrapped) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         ItemStack stack = new ItemStack(Material.GLASS_PANE);
         ItemMeta meta = stack.getItemMeta();
         meta.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));
@@ -669,7 +671,7 @@ public final class RulesGui implements Listener {
         ui.askText(p, "codice regola (es. 1.2)", "CODICE REGOLA", "", code -> {
             String c = code == null ? "" : code.trim();
             if (!Rules.validCode(c)) {
-                GuiMsg.send(plugin, p, "&ccodice non valido: usa numero.numero, per esempio 1.2");
+                GuiMsg.send(plugin, p, "&cIl codice non è valido: scrivilo come numero.numero, per esempio 1.2.");
                 reopen(p, currentFilter, page);
                 return;
             }
@@ -682,7 +684,7 @@ public final class RulesGui implements Listener {
         ui.askText(p, "titolo della regola", "TITOLO", "", tit -> {
             String title = tit == null ? "" : tit.trim();
             if (title.isEmpty()) {
-                GuiMsg.send(plugin, p, "&cil titolo della regola non puo' essere vuoto");
+                GuiMsg.send(plugin, p, "&cNon ho creato la regola: il titolo non può restare vuoto.");
                 reopen(p, currentFilter, page);
                 return;
             }
@@ -695,7 +697,7 @@ public final class RulesGui implements Listener {
         ui.askText(p, "contenuto della regola", "CONTENUTO", "", txt -> {
             String text = txt == null ? "" : txt.trim();
             if (text.isEmpty()) {
-                GuiMsg.send(plugin, p, "&cil contenuto della regola non puo' essere vuoto");
+                GuiMsg.send(plugin, p, "&cNon ho creato la regola: il testo non può restare vuoto.");
                 reopen(p, currentFilter, page);
                 return;
             }
@@ -814,10 +816,10 @@ public final class RulesGui implements Listener {
                 a.record(p, logPrefix() + " add " + code + (rules.isStaff() ? "" : " " + rules.label(t) + " " + Rules.timeLabel(r))
                         + (mode == 1 ? " (sostituita)" : mode == 2 ? " (inserita, le altre scalano)" : ""));
             }
-            GuiMsg.send(plugin, p, "&aregola " + (rules.isStaff() ? "staff " : "") + code + " creata"
+            GuiMsg.send(plugin, p, "&aRegola " + (rules.isStaff() ? "staff " : "") + code + " creata."
                     + (rules.isStaff() ? "" : " (" + rules.label(t) + ")"));
         } else {
-            GuiMsg.send(plugin, p, "&cesiste gia' una regola con il codice " + code);
+            GuiMsg.send(plugin, p, "&cNon ho creato la regola: esiste già una regola con il codice " + code);
         }
         // riapre sul filtro del tipo creato (regolamento non e' un filtro: si vede in "tutte")
         reopen(p, t == Rules.Type.REGOLAMENTO ? null : t);

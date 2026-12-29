@@ -175,7 +175,7 @@ public final class PauseGui implements Listener {
         String t = text == null ? "" : text.trim();
         int min = Math.max(1, plugin.getConfig().getInt("turni.pausa.motivo-minimo", 3));
         if (t.length() < min) {
-            GuiMsg.send(plugin, p, "&cpausa non avviata: serve un motivo di almeno " + min + " caratteri. Scrivilo in chat.");
+            GuiMsg.send(plugin, p, "&cNon ho avviato la pausa: serve un motivo di almeno " + min + " caratteri. Scrivilo in chat e riprova.");
             plugin.playConfiguredSound(p.getLocation(), "message-sounds.error");
             asking.put(id, System.currentTimeMillis() + ASK_MS);
             finish(p);
@@ -188,7 +188,7 @@ public final class PauseGui implements Listener {
             p.closeInventory();
         }
         if (done != null) {
-            GuiMsg.send(plugin, p, "&apausa finita: " + clock(done.end() - done.start()));
+            GuiMsg.send(plugin, p, "&aPausa finita. Durata: " + clock(done.end() - done.start()));
         }
     }
 
@@ -197,6 +197,7 @@ public final class PauseGui implements Listener {
     // ==================================================================
 
     private ItemStack pane(String name, List<String> lore) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         ItemStack stack = new ItemStack(Material.GLASS_PANE);
         ItemMeta meta = stack.getItemMeta();
         meta.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));

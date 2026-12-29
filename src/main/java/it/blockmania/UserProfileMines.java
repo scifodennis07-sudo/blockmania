@@ -140,6 +140,7 @@ public final class UserProfileMines implements Listener {
     }
 
     private ItemStack pane(String path, int cmd, String name, List<String> lore, String[] r) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         ItemStack stack = new ItemStack(material(path));
         ItemMeta meta = stack.getItemMeta();
         meta.setCustomModelData(cmd);
@@ -157,6 +158,7 @@ public final class UserProfileMines implements Listener {
     }
 
     private ItemStack invisible(String name, List<String> lore, String[] r) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         return pane(GUI + "invisible", plugin.getConfig().getInt(GUI + "invisible.cmd", 999), name, lore, r);
     }
 
@@ -558,18 +560,18 @@ public final class UserProfileMines implements Listener {
                 return;
             }
             if (mine != owned) {
-                msg(staff, "&cDevi eliminare prima la miniera " + owned + " (si toglie dall'ultima).");
+                msg(staff, "&cNon puoi eliminarla ora: devi eliminare prima la miniera " + owned + " (si toglie dall'ultima).");
                 plugin.playConfiguredSound(staff.getLocation(), "mines-gui.sounds.error");
                 return;
             }
             if (mine <= 1) {
-                msg(staff, "&cLa miniera 1 non si elimina: usa il tasto reset.");
+                msg(staff, "&cLa miniera 1 non si può eliminare: per azzerare le miniere usa il tasto RESET.");
                 plugin.playConfiguredSound(staff.getLocation(), "mines-gui.sounds.error");
                 return;
             }
             ask(staff, target, holder, "Eliminare la miniera " + mine + " a " + nameOf(target) + "?", () -> {
                 if (owned(target) != mine) {
-                    msg(staff, "&cLe miniere sono cambiate: riprova.");
+                    msg(staff, "&cLe miniere del player sono cambiate nel frattempo: riapri la schermata e riprova.");
                     render(staff, target, holder.page, holder.onBack, false);
                     return;
                 }
@@ -599,7 +601,7 @@ public final class UserProfileMines implements Listener {
             }
             case "give" -> {
                 if (mine != owned + 1) {
-                    msg(staff, "&cDagli prima la miniera " + (owned + 1) + ".");
+                    msg(staff, "&cNon puoi darla ora: prima devi dare la miniera " + (owned + 1) + ".");
                     plugin.playConfiguredSound(staff.getLocation(), "mines-gui.sounds.error");
                     return;
                 }
@@ -621,7 +623,7 @@ public final class UserProfileMines implements Listener {
                 render(staff, target, holder.page, holder.onBack, false);
             }
             case "far" -> {
-                msg(staff, "&cDagli prima la miniera " + (owned + 1) + ".");
+                msg(staff, "&cNon puoi darla ora: prima devi dare la miniera " + (owned + 1) + ".");
                 plugin.playConfiguredSound(staff.getLocation(), "mines-gui.sounds.error");
             }
             default -> {

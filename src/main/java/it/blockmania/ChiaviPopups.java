@@ -68,7 +68,7 @@ public final class ChiaviPopups {
             types = types.subList(0, cells);   // gli altri tipi restano dallo staff (/adminmania items dai)
         }
         if (types.isEmpty()) {
-            GuiMsg.sendTiny(plugin, viewer, "&cnessun tipo configurato per " + pop);
+            GuiMsg.sendTiny(plugin, viewer, "&cNon posso aprire questa schermata: manca la configurazione dei tipi per " + pop);
             st.back.run();
             return;
         }
@@ -146,7 +146,7 @@ public final class ChiaviPopups {
         ChiaviBuoni.Out out = cb.give(st.target, st.cat, type, st.qty);
         String lab = cb.label(st.cat, type).toLowerCase(Locale.ROOT);
         if (out.done() == 0 && out.conto() == 0) {
-            GuiMsg.sendTiny(plugin, viewer, "&cnessuna consegna: tipo non valido");
+            GuiMsg.sendTiny(plugin, viewer, "&cNon ho consegnato niente: il tipo scelto non esiste più.");
         } else {
             boolean online = Bukkit.getPlayer(st.target) != null;
             GuiMsg.sendTiny(plugin, viewer, "&7dati &f" + st.qty + " " + ChiaviBuoni.catName(st.cat) + " " + lab + " &7a &f" + who

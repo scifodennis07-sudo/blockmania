@@ -521,7 +521,7 @@ public final class StaffDiscipline implements Listener {
         }
         reapply(target);
         movement(target, "Sospensione staff tolta da " + (by == null ? "console" : by.getName()));
-        notify(target, "&aLa tua sospensione staff e' stata tolta. &7Hai di nuovo i permessi del tuo ruolo.");
+        notify(target, "&aLa tua sospensione staff è stata tolta. &7Hai di nuovo i permessi del tuo ruolo.");
         log("sospensione di " + playerName(target) + " tolta" + (by == null ? "" : " (da " + by.getName() + ")"));
         return true;
     }
@@ -559,7 +559,7 @@ public final class StaffDiscipline implements Listener {
         if (removed.kind() == Kind.SUSPEND && removed.active()) {
             reapply(target);
             if (removed.until() > System.currentTimeMillis()) {
-                notify(target, "&aLa tua sospensione staff e' stata cancellata. &7Hai di nuovo i permessi del tuo ruolo.");
+                notify(target, "&aLa tua sospensione staff è stata cancellata. &7Hai di nuovo i permessi del tuo ruolo.");
             }
         }
         movement(target, "Voce staff cancellata: " + kindLabel(removed.kind()) + " (regola " + removed.ruleCode() + ")");
@@ -602,7 +602,7 @@ public final class StaffDiscipline implements Listener {
         }
         if (hadActive) {
             reapply(target);
-            notify(target, "&aLa tua sospensione staff e' stata cancellata. &7Hai di nuovo i permessi del tuo ruolo.");
+            notify(target, "&aLa tua sospensione staff è stata cancellata. &7Hai di nuovo i permessi del tuo ruolo.");
         }
         movement(target, "Reset " + (kindOrNull == null ? "della disciplina staff" : "dei " + kindLabel(kindOrNull) + " staff")
                 + " (" + n + " voci)");
@@ -628,17 +628,17 @@ public final class StaffDiscipline implements Listener {
         String who = by == null ? "console" : by.getName();
         String tn = playerName(target);
         if (old != null && !old.equals(tutorOrNull)) {
-            notify(old, "&7Non sei piu' il tutor di &f" + tn + "&7.");
+            notify(old, "&7Non sei più il tutor di &f" + tn + "&7.");
         }
         if (tutorOrNull == null) {
             if (old != null) {
-                notify(target, "&7Non hai piu' un tutor.");
+                notify(target, "&7Non hai più un tutor.");
                 movement(target, "Tutor tolto da " + who);
             }
         } else if (!tutorOrNull.equals(old)) {
             String nn = playerName(tutorOrNull);
-            notify(target, "&aIl tuo tutor ora e' &f" + nn + "&a.");
-            notify(tutorOrNull, "&aOra sei il tutor di &f" + tn + "&a.");
+            notify(target, "&aIl tuo tutor adesso è &f" + nn + "&a.");
+            notify(tutorOrNull, "&aAdesso sei il tutor di &f" + tn + "&a.");
             movement(target, "Tutor assegnato: " + nn + " (da " + who + ")");
         }
         log("tutor di " + tn + ": " + (old == null ? "nessuno" : playerName(old)) + " -> "
@@ -685,7 +685,7 @@ public final class StaffDiscipline implements Listener {
         for (UUID id : ended) {
             reapply(id);
             movement(id, "Sospensione staff finita");
-            notify(id, "&aLa tua sospensione staff e' finita. &7Hai di nuovo i permessi del tuo ruolo.");
+            notify(id, "&aLa tua sospensione staff è finita. &7Hai di nuovo i permessi del tuo ruolo.");
         }
     }
 

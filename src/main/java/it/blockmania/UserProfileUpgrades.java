@@ -90,7 +90,7 @@ public final class UserProfileUpgrades implements Listener {
         UpgradeManager um = plugin.getUpgrades();
         LauncherItem li = anyLauncher();
         if (um == null || li == null) {
-            GuiMsg.send(plugin, staff, "&cPotenziamenti non disponibili.");
+            GuiMsg.send(plugin, staff, "&cNon posso aprire i potenziamenti adesso: il servizio non è attivo. Avvisa un admin.");
             return;
         }
         int pages = um.guiPages();
@@ -422,7 +422,7 @@ public final class UserProfileUpgrades implements Listener {
         switch (cmd) {
             case "give" -> {
                 if (cur >= max) {
-                    fail(staff, "&c" + labelOf(id) + " e' gia' al livello massimo (" + max + ").");
+                    fail(staff, "&c" + labelOf(id) + " è già al livello massimo (" + max + ").");
                     back.run();
                 } else {
                     ui.askNumber(staff, "aggiungi " + labelOf(id).toLowerCase(Locale.ROOT),
@@ -435,7 +435,7 @@ public final class UserProfileUpgrades implements Listener {
             }
             case "remove" -> {
                 if (cur <= 0) {
-                    fail(staff, "&c" + labelOf(id) + " e' gia' a livello 0.");
+                    fail(staff, "&c" + labelOf(id) + " è già a livello 0: non c'è niente da togliere.");
                     back.run();
                 } else {
                     ui.askNumber(staff, "rimuovi " + labelOf(id).toLowerCase(Locale.ROOT),

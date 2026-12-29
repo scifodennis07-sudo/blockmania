@@ -343,6 +343,7 @@ public final class UpgradeManager implements Listener {
 
     /** Pannello di vetro con il modello (custom-model-data), il nome e la lore presi dal config. */
     ItemStack pane(String path, int fallbackCmd, String name, List<String> lore, String[] r, boolean hideTooltip) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         ItemStack stack = new ItemStack(material(path, Material.GLASS_PANE));
         ItemMeta meta = stack.getItemMeta();
         meta.setCustomModelData(plugin.getConfig().getInt(path + ".cmd", fallbackCmd));
@@ -386,6 +387,7 @@ public final class UpgradeManager implements Listener {
 
     /** Pannello invisibile (modello 999). Con name/lore mostra il testo quando ci passi sopra. */
     ItemStack invisible(String name, List<String> lore, String[] r, boolean hideTooltip) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         return pane(GUI + "invisible", 999, name, lore, r, hideTooltip);
     }
 
@@ -940,13 +942,13 @@ public final class UpgradeManager implements Listener {
         int level = getLevel(player, id);
 
         if (level >= maxLevel(id)) {
-            plugin.sendDefault(player, "upgrade-deny-max", "%upgrade% e' al livello massimo (%level%/%max%): non c'e' altro da potenziare",
+            plugin.sendDefault(player, "upgrade-deny-max", "%upgrade% è già al livello massimo (%level%/%max%): non c'è altro da potenziare.",
                     "%upgrade%", label, "%level%", String.valueOf(level), "%max%", String.valueOf(maxLevel(id)));
             plugin.playConfiguredSound(player.getLocation(), "upgrades.gui.sounds.error");
             return;
         }
         if (level >= levelCap(player)) {
-            plugin.sendDefault(player, "upgrade-deny-locked", "%upgrade% e' bloccato al livello %level%: per salire devi prima sbloccare la miniera successiva (limite attuale %cap%)",
+            plugin.sendDefault(player, "upgrade-deny-locked", "Non puoi potenziare %upgrade%: è bloccato al livello %level%. Per salire devi prima sbloccare la miniera successiva (limite attuale %cap%).",
                     "%upgrade%", label, "%level%", String.valueOf(level), "%cap%", String.valueOf(levelCap(player)));
             plugin.playConfiguredSound(player.getLocation(), "upgrades.gui.sounds.error");
             return;
@@ -956,7 +958,7 @@ public final class UpgradeManager implements Listener {
         AmmoManager ammo = plugin.getAmmo();
         int balance = ammo.getBalance(player, currency());
         if (balance < price) {
-            plugin.sendDefault(player, "upgrade-deny-funds", "Non puoi potenziare %upgrade%: ti mancano %missing% %currency% (costa %cost%, ne hai %balance%)",
+            plugin.sendDefault(player, "upgrade-deny-funds", "Non puoi potenziare %upgrade%: ti mancano %missing% %currency% (costa %cost%, ne hai %balance%).",
                     "%upgrade%", label, "%missing%", String.valueOf(price - balance),
                     "%cost%", String.valueOf(price), "%balance%", String.valueOf(balance),
                     "%currency%", plugin.tiny(currency()));

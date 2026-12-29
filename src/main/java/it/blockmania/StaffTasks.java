@@ -995,7 +995,7 @@ public final class StaffTasks implements Listener {
         }
         movement(p.getUniqueId(), "Ha preso in carico l'ordine " + o.id() + " della task staff #" + t.id() + ": " + describe(b));
         log("task #" + t.id() + " ordine " + o.id() + " preso da " + p.getName() + " (ramo " + branch + ")");
-        GuiMsg.send(plugin, p, "&aincarico preso");
+        GuiMsg.send(plugin, p, "&aHai preso in carico l'incarico: ora è tuo.");
         showBar(p);
         return null;
     }
@@ -1053,7 +1053,7 @@ public final class StaffTasks implements Listener {
         hideBar(staff);
         Player p = Bukkit.getPlayer(staff);
         if (p != null) {
-            GuiMsg.send(plugin, p, "&cincarico annullato: &7" + why);
+            GuiMsg.send(plugin, p, "&cIncarico annullato: &7" + why);
         }
         movement(staff, "Incarico della task staff #" + c.taskId() + " annullato: " + why);
         log("incarico di " + playerName(staff) + " (task #" + c.taskId() + " ordine " + c.orderId() + ") annullato: " + why);
@@ -1087,7 +1087,7 @@ public final class StaffTasks implements Listener {
         if (staff.isOp() || isAdmin(staff)) {
             return true;
         }
-        GuiMsg.send(plugin, staff, "&cnon puoi usarla: questa azione non e' in carico a te (l'ha presa un altro staff o e' gia' chiusa)");
+        GuiMsg.send(plugin, staff, "&cNon puoi usare questa azione: non è in carico a te (l'ha presa un altro staffer oppure è già chiusa).");
         plugin.playConfiguredSound(staff.getLocation(), "message-sounds.error");
         return false;
     }
@@ -1196,7 +1196,7 @@ public final class StaffTasks implements Listener {
             save();
         }
         hideBar(by.getUniqueId());
-        GuiMsg.send(plugin, by, "&aordine completato");
+        GuiMsg.send(plugin, by, "&aOrdine completato: è stato segnato come fatto.");
         plugin.playConfiguredSound(by.getLocation(), "message-sounds.success");
         AdminCommand ac = plugin.getAdminCommand();
         if (ac != null) {

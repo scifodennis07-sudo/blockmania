@@ -146,7 +146,7 @@ public final class SpecialRanks {
                 String old = vipGrades.remove(e.getKey());
                 gradeCommands(e.getKey(), old == null ? VIP : old, "on-remove");
                 touched.add(e.getKey());
-                tell(e.getKey(), "&7il tuo grado &e" + (old == null ? VIP : old).toUpperCase(Locale.ROOT) + " &7e' scaduto");
+                tell(e.getKey(), "&7Il tuo grado &e" + (old == null ? VIP : old).toUpperCase(Locale.ROOT) + " &7è scaduto: non hai più i suoi vantaggi.");
             }
         }
         for (var it = ranks.entrySet().iterator(); it.hasNext(); ) {
@@ -154,7 +154,7 @@ public final class SpecialRanks {
             boolean ch = e.getValue().entrySet().removeIf(r -> {
                 boolean d = dead(r.getValue(), now);
                 if (d) {
-                    tell(e.getKey(), "&7il tuo rank &f" + r.getKey().toUpperCase(Locale.ROOT) + " &7e' scaduto");
+                    tell(e.getKey(), "&7Il tuo rank &f" + r.getKey().toUpperCase(Locale.ROOT) + " &7è scaduto: non hai più i suoi vantaggi.");
                 }
                 return d;
             });

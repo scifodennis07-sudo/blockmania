@@ -241,14 +241,14 @@ public final class StaffProfileGui implements Listener {
         AdminCommand a = plugin.getAdminCommand();
         // sospeso = niente permessi staff, anche se OP (AdminCommand.level e' gia' 0)
         if (StaffDiscipline.suspendedStaff(plugin, staff) || (a == null ? !staff.isOp() : (a.level(staff) <= 0 && !staff.isOp()))) {
-            GuiMsg.send(plugin, staff, "&cSolo lo staff puo' aprire lo staffprofile.");
+            GuiMsg.send(plugin, staff, "&cNon puoi aprire questo profilo: è riservato allo staff.");
             return;
         }
         if (!authorize(staff, target)) {
             return;
         }
         if (!everStaff(target)) {
-            GuiMsg.send(plugin, staff, "&c" + nameOf(target) + " non e' mai stato staffer.");
+            GuiMsg.send(plugin, staff, "&c" + nameOf(target) + " non è mai stato staffer: non ha un profilo staff da aprire.");
             return;
         }
         if (page >= PG_INFO) {
@@ -751,6 +751,7 @@ public final class StaffProfileGui implements Listener {
     // ------------------------------------------------------------------
 
     private ItemStack pane(String name, List<String> lore) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         ItemStack stack = new ItemStack(Material.GLASS_PANE);
         ItemMeta meta = stack.getItemMeta();
         meta.setCustomModelData(plugin.getConfig().getInt("rewards-gui.invisible.cmd", 999));
@@ -1282,7 +1283,7 @@ public final class StaffProfileGui implements Listener {
             if (click == ClickType.LEFT || click == ClickType.RIGHT || click == ClickType.SHIFT_LEFT || click == ClickType.SHIFT_RIGHT) {
                 Tickets t = plugin.getTickets();
                 if (t == null || !t.staffAccess(p)) {
-                    deny(p, "non hai accesso ai ticket.");
+                    deny(p, "Non puoi aprire i ticket: il tuo account non ha accesso.");
                     return;
                 }
                 t.openChatFrom(p, Integer.parseInt(key), () -> openReviews(p, target, days, fromPage, pg));
@@ -1589,12 +1590,12 @@ public final class StaffProfileGui implements Listener {
             return true;
         }
         if (p.getUniqueId().equals(target)) {
-            deny(p, "non puoi farlo su te stesso.");
+            deny(p, "Non puoi farlo su te stesso: chiedi a un altro staffer.");
             return false;
         }
         AdminCommand a = plugin.getAdminCommand();
         if (a == null || a.level(p) <= targetLevel(target)) {
-            deny(p, "puoi agire solo su staffer con un grado piu' basso del tuo.");
+            deny(p, "Non puoi farlo: puoi agire solo su staffer con un grado più basso del tuo.");
             return false;
         }
         return true;
@@ -1697,10 +1698,10 @@ public final class StaffProfileGui implements Listener {
                 }
                 if (disc.unsuspend(target, p)) {
                     audit(p, "staff.unsuspend " + nameOf(target));
-                    GuiMsg.send(plugin, p, "&asospensione di " + nameOf(target) + " tolta");
+                    GuiMsg.send(plugin, p, "&aSospensione di " + nameOf(target) + " tolta.");
                     plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
                 } else {
-                    GuiMsg.send(plugin, p, "&c" + nameOf(target) + " non e' sospeso");
+                    GuiMsg.send(plugin, p, "&c" + nameOf(target) + " non è sospeso: non c'è niente da togliere.");
                 }
                 back2(p, target);
             }, () -> {
@@ -1709,7 +1710,7 @@ public final class StaffProfileGui implements Listener {
             return;
         }
         if (kind == StaffDiscipline.Kind.DEPEX && (plugin.getStaffRoles() == null || plugin.getStaffRoles().roleOf(target) == null)) {
-            deny(p, nameOf(target) + " non ha un grado staff da togliere.");
+            deny(p, nameOf(target) + " non ha un grado staff: non c'è niente da togliere.");
             return;
         }
         askStaffRule(p, target, kind);
@@ -1758,7 +1759,7 @@ public final class StaffProfileGui implements Listener {
             GuiMsg.send(plugin, p, "&a" + kindLabel(kind) + " eseguito su " + nameOf(target) + " (regola " + rule.code() + ")");
             plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
         } else {
-            GuiMsg.send(plugin, p, "&cnessuna azione eseguita (regola non applicabile)");
+            GuiMsg.send(plugin, p, "&cNon ho fatto niente: questa regola non si può applicare a questo staffer.");
         }
         back2(p, target);
     }
@@ -1879,7 +1880,7 @@ public final class StaffProfileGui implements Listener {
             if (disc != null && authorize(p, target, "sanctions", "undo") && canAct(p, target)) {
                 if (disc.removeEntry(target, entryId)) {
                     audit(p, "staff.delete " + kindLabel(kind) + " " + nameOf(target));
-                    GuiMsg.send(plugin, p, "&avoce eliminata");
+                    GuiMsg.send(plugin, p, "&aVoce eliminata dalla lista.");
                     plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
                 }
             }

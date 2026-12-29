@@ -154,6 +154,7 @@ public final class UserProfileRewards implements Listener {
     }
 
     private ItemStack pane(String name, List<String> lore) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         Material m = Material.matchMaterial(plugin.getConfig().getString("rewards-gui.invisible.material", "GLASS_PANE"));
         ItemStack stack = new ItemStack(m == null || !m.isItem() ? Material.GLASS_PANE : m);
         ItemMeta meta = stack.getItemMeta();
@@ -520,7 +521,7 @@ public final class UserProfileRewards implements Listener {
             return;
         }
         String why = rewards().unlockDaily(t);
-        GuiMsg.send(plugin, staff, why == null ? "&a" + nameOf(t) + ": giornaliera sbloccata, puo' ritirare subito." + when(t)
+        GuiMsg.send(plugin, staff, why == null ? "&a" + nameOf(t) + ": giornaliera sbloccata, può ritirare subito." + when(t)
                 : "&c" + nameOf(t) + ": non sbloccata, " + why + ".");
         show(staff, s);
     }

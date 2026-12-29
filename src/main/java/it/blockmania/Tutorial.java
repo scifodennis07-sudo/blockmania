@@ -225,7 +225,7 @@ public final class Tutorial implements Listener, CommandExecutor, TabCompleter {
         }
         boolean admin = sender.hasPermission("blockmania.tutorial.admin");
         if (!sub.isEmpty() && !sub.equals("skip") && !admin) {
-            sender.sendMessage("§cnon hai il permesso");
+            sender.sendMessage("§cNon puoi usare questo comando: ti manca il permesso. Chiedi a un admin.");
             return;
         }
         switch (sub) {
@@ -233,7 +233,7 @@ public final class Tutorial implements Listener, CommandExecutor, TabCompleter {
                 if (sender instanceof Player p) {
                     startScene(p);
                 } else {
-                    sender.sendMessage("solo i giocatori vedono il tutorial");
+                    sender.sendMessage("Il tutorial si vede solo in gioco: da console non puoi avviarlo.");
                 }
             }
             case "skip" -> {
@@ -243,7 +243,7 @@ public final class Tutorial implements Listener, CommandExecutor, TabCompleter {
             }
             case "setpoint", "setspot" -> {
                 if (!(sender instanceof Player p)) {
-                    sender.sendMessage("§csolo i giocatori possono salvare un punto");
+                    sender.sendMessage("§cQuesto comando si usa solo in gioco: da console non puoi salvare un punto.");
                     return;
                 }
                 String w = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : (sub.equals("setspot") ? "giocatore" : "");
@@ -258,12 +258,12 @@ public final class Tutorial implements Listener, CommandExecutor, TabCompleter {
                     data.set("spot.yaw", Math.round(l.getYaw() * 10) / 10.0);
                     data.set("spot.pitch", Math.round(l.getPitch() * 10) / 10.0);
                     saveData();
-                    sender.sendMessage("§aposto del giocatore salvato (nella scena starà qui e guarderà dove guardi tu adesso)");
+                    sender.sendMessage("§aPosto del giocatore salvato: nella scena starà qui e guarderà dove guardi tu adesso.");
                 } else if (KEYS.contains(w)) {
                     savePoint(p, w);
                     sender.sendMessage("§apunto di " + w + " salvato, guarderà dove guardi tu adesso. Non compare ora: compare solo quando parte il tutorial (/tutorial per provarlo)");
                 } else {
-                    sender.sendMessage("§cpunto sconosciuto: scrivi denny, andrew oppure giocatore");
+                    sender.sendMessage("§cIl punto non esiste: scrivi denny, andrew oppure giocatore.");
                 }
             }
             case "resetpoint", "resetspot", "npcremove", "remove" -> {
@@ -271,7 +271,7 @@ public final class Tutorial implements Listener, CommandExecutor, TabCompleter {
                 if (w.equals("giocatore") || w.equals("player")) {
                     data.set("spot", null);
                     saveData();
-                    sender.sendMessage("§aposto del giocatore tolto");
+                    sender.sendMessage("§aPosto del giocatore tolto: nella scena si userà quello di prima.");
                 } else if (KEYS.contains(w) || w.equals("all")) {
                     for (String k : KEYS) {
                         if (w.equals("all") || w.equals(k)) {
@@ -283,7 +283,7 @@ public final class Tutorial implements Listener, CommandExecutor, TabCompleter {
                         }
                     }
                     saveData();
-                    sender.sendMessage("§apunto tolto");
+                    sender.sendMessage("§aPunto tolto.");
                 } else {
                     sender.sendMessage("§cscrivi quale punto togliere: denny, andrew, giocatore oppure all");
                 }

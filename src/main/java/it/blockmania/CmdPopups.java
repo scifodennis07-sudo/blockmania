@@ -209,6 +209,7 @@ public final class CmdPopups implements Listener {
                 lines.add(String.valueOf(o));
             }
         }
+        lines = ButtonTexts.completeId(id, name, lines);   // descrizione del pulsante (testi centrali in ButtonTexts)
         for (int s : GnCmdLayout.slots(popup, id)) {
             h.inv.setItem(s, pane(name, lines));
             if (action != null) {
@@ -227,6 +228,8 @@ public final class CmdPopups implements Listener {
                 lines.add(String.valueOf(o));
             }
         }
+        lines = ButtonTexts.completeId(id, name, lines);   // descrizione del pulsante (testi centrali in ButtonTexts)
+        lines = ButtonTexts.completeId(id, name, lines);
         for (int s : GnCmdLayout.slots(popup, id)) {
             h.inv.setItem(s, pane(name, lines));
             h.typed.put(s, action);
@@ -491,16 +494,16 @@ public final class CmdPopups implements Listener {
                         } : null);
             }
         }
-        bind(h, pop, "ok", "&aconferma", st.sel == null ? "&7scegli prima un comando" : "&eclicca per confermare", () -> {
+        bind(h, pop, "ok", "&aconferma", st.sel == null ? "&7Prima scegli un comando, poi premi conferma." : "&eclicca per confermare", () -> {
             if (st.sel == null) {
-                GuiMsg.send(plugin, p, "&7scegli prima un comando");
+                GuiMsg.send(plugin, p, "&7Prima scegli un comando, poi premi conferma.");
                 h.fired = false;
                 return;
             }
             switch (st.sel) {
                 case "add" -> {
                     if (warn && warns >= v.maxWarns) {
-                        GuiMsg.send(plugin, p, "&cquesto giocatore ha gia' " + v.maxWarns + " warn");
+                        GuiMsg.send(plugin, p, "&cNon posso aggiungere altri warn: questo giocatore ne ha già " + v.maxWarns + " warn");
                         h.fired = false;
                     } else {
                         leave(h, v.add);
@@ -509,7 +512,7 @@ public final class CmdPopups implements Listener {
                 case "remove" -> {
                     boolean none = warn ? warns <= 0 : remaining <= 0;
                     if (none) {
-                        GuiMsg.send(plugin, p, "&cnessun " + kindLow + " da rimuovere");
+                        GuiMsg.send(plugin, p, "&cNon c'è nessun " + kindLow + " da togliere a questo giocatore.");
                         h.fired = false;
                     } else {
                         leave(h, v.remove);
@@ -518,7 +521,7 @@ public final class CmdPopups implements Listener {
                 default -> {
                     long cut = st.amount * unitMs(st.unit);
                     if (remaining <= 0) {
-                        GuiMsg.send(plugin, p, "&cnessun " + kindLow + " attivo");
+                        GuiMsg.send(plugin, p, "&cNon c'è nessun " + kindLow + " attivo da ridurre.");
                         h.fired = false;
                     } else {
                         leave(h, () -> v.reduce.accept(cut));
@@ -721,9 +724,9 @@ public final class CmdPopups implements Listener {
                 }
             });
         }
-        bind(h, pop, "ok", "&aconferma", s.sel == null ? "&7scegli prima un comando" : "&eclicca per confermare", () -> {
+        bind(h, pop, "ok", "&aconferma", s.sel == null ? "&7Prima scegli un comando, poi premi conferma." : "&eclicca per confermare", () -> {
             if (s.sel == null) {
-                GuiMsg.send(plugin, p, "&7scegli prima un comando");
+                GuiMsg.send(plugin, p, "&7Prima scegli un comando, poi premi conferma.");
                 h.fired = false;
                 return;
             }
@@ -897,7 +900,7 @@ public final class CmdPopups implements Listener {
         bind(h, pop, "clr", "&6azzera", "&eclicca per svuotare il campo", () -> drawWrite(p, bg, min, max, "", onDone, onBack));
         bind(h, pop, "ok", "&aconferma", "&eclicca per confermare", () -> {
             if (t.isEmpty()) {
-                GuiMsg.send(plugin, p, "&7scrivi un numero");
+                GuiMsg.send(plugin, p, "&7Scrivi un numero con i tasti, poi premi conferma.");
                 h.fired = false;
                 return;
             }
@@ -909,7 +912,7 @@ public final class CmdPopups implements Listener {
             }
             final long value = Math.max(min, Math.min(max, v));
             if (value != v) {
-                GuiMsg.send(plugin, p, "&7numero portato a " + value + " (da " + min + " a " + max + ")");
+                GuiMsg.send(plugin, p, "&7Il numero è stato portato a " + value + " (da " + min + " a " + max + ")");
             }
             leave(h, () -> onDone.accept(value));
         });
@@ -959,8 +962,10 @@ public final class CmdPopups implements Listener {
             }
         }
         lines.add(cur.toString());
-        tinyC2(g, lines.get(0), 189, GnCmdLayout.row(pop, "l1"), 124, DARK, null);
-        if (lines.size() > 1) {
+        if (lines.size() == 1) {
+            tinyC2(g, lines.get(0), 189, GnCmdLayout.row(pop, "l2"), 124, DARK, null);   // una riga sola: al centro dell'area
+        } else {
+            tinyC2(g, lines.get(0), 189, GnCmdLayout.row(pop, "l1"), 124, DARK, null);   // due righe: vicine, passo 7
             tinyC2(g, lines.get(1), 189, GnCmdLayout.row(pop, "l2"), 124, DARK, null);
         }
     }

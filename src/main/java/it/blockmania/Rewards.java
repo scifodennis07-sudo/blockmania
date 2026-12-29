@@ -528,7 +528,7 @@ public final class Rewards implements Listener {
 
     private String reasonLine(RewardDenials.Denial d) {
         String raw = plugin.messageText(d.key(), RewardDenials.DEFAULTS.get(d.key()));
-        return "&cPerche' non puoi ritirare: &f" + RewardDenials.render(d, raw);
+        return "&cNon puoi ritirare perché: &f" + RewardDenials.render(d, raw);
     }
 
     private void claimDaily(Player player, Holder holder) {
@@ -646,6 +646,7 @@ public final class Rewards implements Listener {
     }
 
     private ItemStack pane(int cmd, String name, List<String> lore, String[] r, boolean hide) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         Material m = Material.matchMaterial(plugin.getConfig().getString(GUI + "invisible.material", "GLASS_PANE"));
         ItemStack stack = new ItemStack(m == null || !m.isItem() ? Material.GLASS_PANE : m);
         ItemMeta meta = stack.getItemMeta();

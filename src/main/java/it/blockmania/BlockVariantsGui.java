@@ -54,6 +54,7 @@ public final class BlockVariantsGui implements Listener {
     }
 
     private ItemStack invisible(String name, List<String> lore, String[] r) {
+        lore = ButtonTexts.complete(name, lore);   // descrizione del pulsante (testi centrali in ButtonTexts)
         var c = plugin.getConfig();
         Material m = Material.matchMaterial(c.getString(P + "invisible.material", "GLASS_PANE"));
         ItemStack stack = new ItemStack(m == null || !m.isItem() ? Material.GLASS_PANE : m);

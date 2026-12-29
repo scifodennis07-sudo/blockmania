@@ -139,7 +139,7 @@ public final class BlockManiaCommand implements TabExecutor {
         }
         var bot = plugin.getDiscordBot();
         if (bot == null) {
-            sender.sendMessage(plugin.color("&7Il bot Discord non e' attivo."));
+            sender.sendMessage(plugin.color("&7Il bot Discord non è attivo: controlla discord.yml e riavvia il server."));
             return;
         }
         bot.command(sender, java.util.Arrays.copyOfRange(args, 1, args.length));
@@ -171,7 +171,7 @@ public final class BlockManiaCommand implements TabExecutor {
                 } else if (sender instanceof Player p && p.hasPermission("blockmania.use")) {
                     plugin.getRewards().open(p);
                 } else if (!(sender instanceof Player)) {
-                    sender.sendMessage("solo i giocatori possono aprire le ricompense");
+                    sender.sendMessage("Questo comando si usa solo in gioco: da console non puoi aprire le ricompense.");
                 }
             }
             case "tutorial" -> plugin.getTutorial().handle(sender, java.util.Arrays.copyOfRange(args, 1, args.length));
@@ -179,7 +179,7 @@ public final class BlockManiaCommand implements TabExecutor {
                 if (sender instanceof Player p && p.hasPermission("blockmania.use")) {
                     plugin.getRewards().toggleAfk(p);
                 } else if (!(sender instanceof Player)) {
-                    sender.sendMessage("solo i giocatori possono andare AFK");
+                    sender.sendMessage("Questo comando si usa solo in gioco: da console non puoi andare AFK.");
                 }
             }
             case "block" -> block(sender, args);
@@ -534,7 +534,7 @@ public final class BlockManiaCommand implements TabExecutor {
             try {
                 value = Math.max(0, Integer.parseInt(args[4]));
             } catch (NumberFormatException ex) {
-                plugin.sendCommand(sender, "unknown-item", "%value%", args[4], "%items%", "valore: numero");
+                plugin.sendCommand(sender, "unknown-item", "%value%", args[4], "%items%", "un numero");
                 return;
             }
         }
