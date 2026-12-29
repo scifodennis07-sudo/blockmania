@@ -435,6 +435,8 @@ final class GnCmdLayout {
         r("conferma", "back", 32, 104, 54, 18, 37, 38, 39);
         r("conferma", "ok", 104, 104, 54, 18, 41, 42, 43);
         y("conferma", "title", 55);
+        // testo del popup conferma: 2 righe vicine (passo 7 come il testo normale; prima 74 e 92 = spazio enorme in mezzo).
+        // l2 da sola (messaggio di una riga) sta in mezzo all'area tra la barra e i pulsanti
         y("conferma", "l1", 78);
         y("conferma", "l2", 85);
         r("lista", "x", 32, 37, 23, 16, 1);
@@ -461,7 +463,7 @@ final class GnCmdLayout {
         r("lista", "c3_4", 134, 103, 22, 12, 43);
         r("lista", "prev", 50, 118, 21, 16, 47);
         r("lista", "next", 119, 118, 21, 16, 51);
-        y("lista", "title", 42);
+        y("lista", "title", 42);   // testata originale (1.97.2): barra a y38
         y("lista", "c0", 61);
         y("lista", "c1", 76);
         y("lista", "c2", 91);
