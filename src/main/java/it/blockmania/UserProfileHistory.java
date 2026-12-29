@@ -337,8 +337,8 @@ public final class UserProfileHistory implements Listener {
         inv.setItem(SLOT_X2, pane(s.onBack != null ? "&cindietro" : "&cchiudi", List.of()));
         // azzerare: click normale, poi la conferma
         List<String> resetLore = List.of("&7azzera: &f" + kindName(s.kind), "", "&eclicca per azzerare (poi conferma)");
-        inv.setItem(SLOT_RESET, pane("&breset " + kindName(s.kind), resetLore));
-        inv.setItem(SLOT_RESET2, pane("&breset " + kindName(s.kind), resetLore));
+        inv.setItem(SLOT_RESET, pane("&6reset " + kindName(s.kind), resetLore));
+        inv.setItem(SLOT_RESET2, pane("&6reset " + kindName(s.kind), resetLore));
         inv.setItem(SLOT_PREV, pane("&7pagina precedente", List.of()));
         inv.setItem(SLOT_NEXT, pane("&7pagina successiva", List.of()));
         if (all.isEmpty()) {

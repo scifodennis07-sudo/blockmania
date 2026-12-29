@@ -37,13 +37,13 @@ import java.util.regex.Pattern;
 public final class GuiToast {
 
     /** Uguali a tools/genera_font_toast.py del pack. */
-    static final int TOP = 7;
+    static final int TOP = -9;   // il riquadro a una riga sta tutto SOPRA la targhetta del titolo della GUI (quelli a piu' righe scendono un po')
     static final int PASSO = 7;
     static final int ROWS = 3;
     static final int LEVELS = 4;
 
     /** x immagine (256x256) del centro del pannello (pannello da 6 a 184). */
-    private static final int CX = 95;
+    private static final int CX = 88;   // 95 meno 7: i titoli delle GUI dichiarano 7 px meno dell'avanzamento reale (misurato in CI sul profilo: il riquadro era 7 px a destra)
     /** larghezza massima del riquadro (entra anche a 1280x720 con scala GUI 3, e a scala 4 su 1080p). */
     private static final int MAX_W = 300;
     private static final int ICON_GAP = 3;
@@ -55,6 +55,8 @@ public final class GuiToast {
 
     private final BlockMania plugin;
     private final Map<UUID, State> states = new HashMap<>();
+    /** Titolo che il client vede adesso per un inventario il cui titolo e' stato cambiato a posteriori (retitle): quello di Bukkit resta il primo. */
+    private final Map<Inventory, Component> retitled = new java.util.WeakHashMap<>();
     private boolean broken;
 
     private static final class State {
@@ -140,7 +142,7 @@ public final class GuiToast {
             states.put(id, s);
         }
         s.inv = view.getTopInventory();
-        s.base = view.title();
+        s.base = titleOf(p);
         s.end = GuiTitle.endOf(s.base);
         s.type = t;
         s.lines = lines;
@@ -156,6 +158,38 @@ public final class GuiToast {
         final State fs = s;
         s.task = Bukkit.getScheduler().runTaskTimer(plugin, () -> tick(p, fs), 0L, 1L);
         return true;
+    }
+
+    /**
+     * Cambia SOLO il titolo della GUI aperta (le GUI che si aggiornano da sole: stamina, numeri, barre...): reinvia il titolo con lo stesso
+     * container id, senza chiudere ne' riaprire (nessun InventoryCloseEvent, il mouse non si muove, il toast in corso resta). L'inventario deve
+     * essere quello aperto adesso. False = non riuscito: il chiamante riapre l'inventario come faceva prima.
+     */
+    public boolean retitle(Player p, Inventory inv, Component title) {
+        if (p == null || inv == null || title == null || !p.isOnline() || p.getOpenInventory().getTopInventory() != inv) {
+            return false;
+        }
+        State s = states.get(p.getUniqueId());
+        if (s != null && s.inv == inv) {
+            // c'e' un toast sopra: si ridisegna lui, sul titolo nuovo, al prossimo tick
+            retitled.put(inv, title);
+            s.base = title;
+            s.end = GuiTitle.endOf(title);
+            s.shown = -1;
+            return true;
+        }
+        if (!send(p, title)) {
+            return false;
+        }
+        retitled.put(inv, title);
+        return true;
+    }
+
+    /** Titolo che il giocatore vede adesso nella GUI aperta (tiene conto dei retitle). */
+    public Component titleOf(Player p) {
+        InventoryView view = p.getOpenInventory();
+        Component t = retitled.get(view.getTopInventory());
+        return t != null ? t : view.title();
     }
 
     /** Toglie subito il toast (es. alla chiusura della GUI): niente da reinviare. */
@@ -179,7 +213,7 @@ public final class GuiToast {
         if (view.getTopInventory() != s.inv) {
             // la GUI e' stata sostituita (popup, pagina nuova): il toast resta, sul titolo nuovo
             s.inv = view.getTopInventory();
-            s.base = view.title();
+            s.base = titleOf(p);
             s.end = GuiTitle.endOf(s.base);
             s.shown = -1;
         }
@@ -247,8 +281,15 @@ public final class GuiToast {
             g.at(x + 6 + GnUi.IMG, "&f" + ic, "minecraft:gm_i" + rows, s.iconWidth);
         }
         String shadow = GuiTitle.shadowCode(plugin);
+        // sfumatura CONTINUA su tutto il messaggio (tutte le righe): ogni lettera prende il suo punto della sfumatura del colore
+        int[] grad = s.color.length() == 2 && s.color.charAt(0) == '&' ? plugin.paletteGradient(s.color.charAt(1)) : null;
+        int total = 0;
         for (int r = 0; r < rows && r < s.lines.size(); r++) {
-            text(g, s.lines.get(r), x + 6 + indent, "minecraft:gm_t" + r, s.color, shadow, level);
+            total += s.lines.get(r).replace(" ", "").length();
+        }
+        int[] seen = {0};
+        for (int r = 0; r < rows && r < s.lines.size(); r++) {
+            text(g, s.lines.get(r), x + 6 + indent, "minecraft:gm_t" + r, s.color, shadow, level, grad, seen, total);
         }
         if (s.end == null) {
             g.atComponent(0, Component.empty(), 0);   // disegno di riserva (davanti al titolo): il cursore torna all'inizio
@@ -264,7 +305,7 @@ public final class GuiToast {
         return sb.toString();
     }
 
-    private static void text(GuiTitle g, String line, int x, String font, String color, String shadow, int level) {
+    private static void text(GuiTitle g, String line, int x, String font, String color, String shadow, int level, int[] grad, int[] seen, int total) {
         int main = 0xf500 + 0x200 * level;
         int shade = 0xf600 + 0x200 * level;
         int off = 0;
@@ -274,7 +315,19 @@ public final class GuiToast {
             }
             int wa = GnUi.tinyAdvance(w);
             g.at(x + off + 1 + GnUi.IMG, shadow + letters(w, shade), font, wa);
-            g.at(x + off + GnUi.IMG, color + letters(w, main), font, wa);
+            String L = letters(w, main);
+            if (grad == null) {
+                g.at(x + off + GnUi.IMG, color + L, font, wa);
+            } else {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < L.length(); i++) {
+                    double t = total > 1 ? (double) seen[0] / (total - 1) : 0;
+                    seen[0]++;
+                    sb.append(String.format("&#%02x%02x%02x", Math.round(grad[0] + (grad[3] - grad[0]) * t), Math.round(grad[1] + (grad[4] - grad[1]) * t),
+                            Math.round(grad[2] + (grad[5] - grad[2]) * t))).append(L.charAt(i));
+                }
+                g.at(x + off + GnUi.IMG, sb.toString(), font, wa);
+            }
             off += wa + 4;
         }
     }

@@ -10,6 +10,19 @@ public final class SanctionMath {
 
     public static final String STAFF_SEP = " | staff: ";
 
+    /** Da questa durata in su (circa 10 anni) la sanzione e' PERMANENTE: permaban / permamute salvano un valore enorme (Long.MAX_VALUE / 2). */
+    public static final long PERMANENT_MIN_MS = 10L * 365 * 86_400_000L;
+
+    /** true se la durata (o il tempo rimasto) e' quella di una sanzione permanente: vale anche per le sanzioni gia' salvate con i miliardi di giorni. */
+    public static boolean isPermanent(long ms) {
+        return ms >= PERMANENT_MIN_MS;
+    }
+
+    /** "PERMANENTE" per le durate enormi, altrimenti null (il chiamante formatta come al solito). */
+    public static String permanentLabel(long ms) {
+        return isPermanent(ms) ? "PERMANENTE" : null;
+    }
+
     /** Migrazione: durata iniziale mancante = max(scadenza - creazione, rimanente); 0 se non c'e' sanzione. */
     public static long migrateInitial(long saved, long start, long end, long now) {
         if (saved > 0) {
@@ -34,6 +47,9 @@ public final class SanctionMath {
 
     /** Barra: pieno = durata iniziale, riempimento = rimanente (0..1). */
     public static double fraction(long end, long now, long initial) {
+        if (isPermanent(initial) || isPermanent(end - now)) {
+            return 1.0;   // permanente: barra piena fissa (non scende mai)
+        }
         return initial <= 0 ? 0 : Math.max(0, Math.min(1.0, (end - now) / (double) initial));
     }
 

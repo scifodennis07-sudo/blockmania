@@ -21,9 +21,37 @@ public final class GuiTitle {
     private final BlockMania plugin;
     private Component result = Component.empty();
     private int cursor;
+    /** Di quanto la posizione REALE del cursore supera quella contata (es. dopo atComponent(cursor, vuoto, -7): il conto torna indietro, lo schermo no). */
+    private int drift;
+
+    /** Popup sopra popup: livello 0 = normale, 1 e 2 = disegnati con i font "_b" / "_c" (strati sopra il popup di sotto). */
+    public int layer;
+    /** Titolo (e punto dove finisce) del popup di sotto, se questo e' sovrapposto: serve a ridisegnare questo popup da solo. */
+    public Component parentTitle;
+    public int parentEnd;
 
     public GuiTitle(BlockMania plugin) {
         this.plugin = plugin;
+    }
+
+    /** Titolo che continua un altro gia' costruito (popup sopra popup): il disegno di sotto resta, il nuovo si aggiunge dopo. */
+    public GuiTitle(BlockMania plugin, Component base, int end, int layer) {
+        this.plugin = plugin;
+        this.result = base;
+        this.cursor = end;
+        this.layer = layer;
+        this.parentTitle = base;
+        this.parentEnd = end;
+    }
+
+    /** Suffisso dei font dei popup per il livello di sovrapposizione. */
+    public String sfx() {
+        return layer == 0 ? "" : layer == 1 ? "_b" : "_c";
+    }
+
+    /** Posizione reale del cursore (conto + correzioni dei pezzi vuoti): da qui si continua il titolo (popup sopra popup, toast). */
+    public int realCursor() {
+        return cursor + drift;
     }
 
     /** Dove si trova il cursore adesso (in pixel dall'inizio del titolo). */
@@ -96,6 +124,9 @@ public final class GuiTitle {
         }
         result = result.append(component);
         cursor = x + advance;
+        if (Component.empty().equals(component)) {
+            drift -= advance;   // un pezzo vuoto sposta solo il conto, non lo schermo
+        }
         return this;
     }
 
@@ -130,7 +161,7 @@ public final class GuiTitle {
     }
 
     public Component build() {
-        rememberEnd(result, cursor);
+        rememberEnd(result, cursor + drift);
         return result;
     }
 

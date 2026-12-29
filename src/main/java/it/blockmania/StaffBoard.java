@@ -552,7 +552,17 @@ public final class StaffBoard implements Listener {
         List<Line> lines = pageLines(p, h.page);
         int[] other = otherNotify(p, h.page, owner);
         if (!sig(p, lines, other).equals(h.sig) && System.currentTimeMillis() - h.openedAt >= REDRAW_MS) {
-            openPage(p, h.page);   // numeri importanti cambiati: titolo nuovo (al massimo ogni 30 secondi)
+            // numeri importanti cambiati: titolo nuovo (al massimo ogni 30 secondi), reinviato con lo stesso container id
+            GuiTitle g = new GuiTitle(plugin);
+            drawBoard(g, p, h.page, owner, lines, other, 0);
+            GuiToast gt = plugin.getGuiToast();
+            if (gt != null && gt.retitle(p, h.inventory, g.build())) {
+                h.sig = sig(p, lines, other);
+                h.openedAt = System.currentTimeMillis();
+                fill(p, h, h.page, owner, lines);
+            } else {
+                openPage(p, h.page);
+            }
             return;
         }
         fill(p, h, h.page, owner, lines);   // solo lore (es. player online): al volo

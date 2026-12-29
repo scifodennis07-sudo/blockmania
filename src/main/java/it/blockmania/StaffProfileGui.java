@@ -683,7 +683,15 @@ public final class StaffProfileGui implements Listener {
         Data d = data(h.target);
         String sg = sig(h.target, d, h.page);
         if (!sg.equals(h.sig)) {
-            p.openInventory(build(p, h.target, h.page, h.board).inventory);   // il titolo (barre, numeri, testa) cambia: inventario nuovo
+            // il titolo (barre, numeri, testa) cambia: si reinvia SOLO il titolo (stesso container id), senza chiudere ne' riaprire
+            GuiToast gt = plugin.getGuiToast();
+            if (gt != null && gt.retitle(p, h.inventory, title(h.target, d, h.page))) {
+                h.sig = sg;
+                h.admin = isAdminPlus(p);
+                fill(h, h.target, d);
+            } else {
+                p.openInventory(build(p, h.target, h.page, h.board).inventory);
+            }
         } else {
             h.admin = isAdminPlus(p);
             fill(h, h.target, d);   // solo lore: si aggiorna al volo senza richiudere

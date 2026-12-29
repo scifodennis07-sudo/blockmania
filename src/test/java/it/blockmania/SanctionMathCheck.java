@@ -37,6 +37,14 @@ public final class SanctionMathCheck {
         eq("migra: start mancante usa rimanente", SanctionMath.migrateInitial(0, 0, now + 7 * D, now) / D, 7L);
         eq("migra: salvato non toccato", SanctionMath.migrateInitial(30 * D, start, now + 1 * D, now) / D, 30L);
         eq("migra: nessuna sanzione", SanctionMath.migrateInitial(0, 0, 0, now), 0L);
+        // permaban / permamute (Long.MAX_VALUE / 2): PERMANENTE, barra piena fissa, anche per sanzioni gia' salvate
+        long forever = Long.MAX_VALUE / 2;
+        eq("permanente riconosciuto", SanctionMath.isPermanent(forever), true);
+        eq("30 giorni non e' permanente", SanctionMath.isPermanent(30 * D), false);
+        eq("etichetta PERMANENTE", SanctionMath.permanentLabel(forever), "PERMANENTE");
+        eq("barra permanente piena", SanctionMath.fraction(now + forever, now, forever), 1.0);
+        eq("barra permanente piena anche dopo 100 giorni", SanctionMath.fraction(now + forever, now + 100 * D, forever), 1.0);
+        eq("salvato vecchio (migrazione, miliardi di giorni) resta permanente", SanctionMath.isPermanent(SanctionMath.migrateInitial(0, now, now + forever, now)), true);
         // cronologia: motivo / nota
         String r = "[1.5] vietati razzismo, omofobia | staff: ripetuto &cdue volte";
         eq("motivo senza staff", SanctionMath.reasonText(r), "[1.5] vietati razzismo, omofobia");

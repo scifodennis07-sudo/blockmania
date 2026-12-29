@@ -363,8 +363,8 @@ public final class UserProfileGui implements Listener {
         if (st == null || !st.active()) {
             return 0;
         }
-        if (st.endMs() <= 0 || st.totalMs() <= 0) {
-            return n;   // permanente / senza scadenza
+        if (st.endMs() <= 0 || st.totalMs() <= 0 || st.permanent()) {
+            return n;   // permanente / senza scadenza: barra piena fissa
         }
         long left = st.endMs() - System.currentTimeMillis();
         if (left <= 0) {
@@ -646,7 +646,14 @@ public final class UserProfileGui implements Listener {
         Snap s = snap(h.target);
         String sg = sig(h.target, s);
         if (!sg.equals(h.sig)) {
-            openHolder(p, build(p, h.target, h.page));
+            // cambia solo il titolo (barre, stamina, grado...): reinvio del titolo con lo stesso container id, senza chiudere ne' riaprire
+            GuiToast gt = plugin.getGuiToast();
+            if (gt != null && gt.retitle(p, h.inventory, title(h.target, s, h.page))) {
+                h.sig = sg;
+                fill(h, h.target, s);
+            } else {
+                openHolder(p, build(p, h.target, h.page));
+            }
         } else {
             fill(h, h.target, s);   // solo lore: si aggiorna al volo senza richiudere
         }
@@ -993,8 +1000,8 @@ public final class UserProfileGui implements Listener {
         String color = fromWarns && st.active() ? "&5" : st.active() ? "&c" : "&7";
         if (st.active()) {
             lore.add("&7stato: " + color + "attivo");
-            if (st.endMs() <= 0 || st.totalMs() <= 0) {
-                lore.add("&7mancano: &fpermanente");
+            if (st.endMs() <= 0 || st.totalMs() <= 0 || st.permanent()) {
+                lore.add("&7durata: &fPERMANENTE");
             } else {
                 lore.add("&7mancano: &f" + dur(Math.max(0, st.endMs() - now)));
                 lore.add("&7durata: &f" + dur(st.totalMs()) + " &8(iniziale)");
@@ -1095,6 +1102,9 @@ public final class UserProfileGui implements Listener {
     // ------------------------------------------------------------------
 
     private static String dur(long ms) {
+        if (SanctionMath.isPermanent(ms)) {
+            return "PERMANENTE";
+        }
         long s = Math.max(0, ms / 1000);
         long d = s / 86400;
         long h = (s % 86400) / 3600;
@@ -1685,6 +1695,25 @@ public final class UserProfileGui implements Listener {
         v.warns = () -> plugin.getSanctions().warns(target);
         v.add = () -> sanctionPick(p, target, kind, "add", page);
         v.remove = () -> sanctionPick(p, target, kind, "remove", page);
+        if (kind == SanctionManager.Kind.WARN) {
+            // ogni warn (1..4) mostra chi l'ha dato, quando, motivo e nota staff; RIMUOVI toglie proprio quello scelto
+            v.warnInfo = i -> {
+                List<SanctionManager.Entry> l = plugin.getSanctions().activeWarns(target);
+                return i >= 0 && i < l.size() ? SanctionManager.warnLore(l.get(i)) : null;
+            };
+            v.removeWarn = i -> {
+                List<SanctionManager.Entry> l = plugin.getSanctions().activeWarns(target);
+                long id = i >= 0 && i < l.size() ? l.get(i).id() : 0L;
+                if (!p.isOnline()) {
+                    return;
+                }
+                if (!authorize(p, target, "sanctions", "undo", 0)) {
+                    back(p, target);
+                    return;
+                }
+                doSanction(p, target, kind, "remove", 0, id);
+            };
+        }
         v.reduce = cut -> reduceBy(p, target, kind, page, cut);
         v.history = () -> Bukkit.getScheduler().runTask(plugin, () -> openHistory(p, target, kind));
         v.back = () -> back(p, target);
@@ -1732,7 +1761,7 @@ public final class UserProfileGui implements Listener {
     }
 
     private static String left(long ms) {
-        return ms > 10L * 365 * 86_400_000L ? "permanente" : SanctionManager.fmt(ms).trim();
+        return SanctionMath.isPermanent(ms) ? "PERMANENTE" : SanctionManager.fmt(ms).trim();
     }
 
     /** RIDUCI dal popup: toglie cutMs alla sanzione attiva (deve restarne almeno un po'). */
@@ -1789,6 +1818,11 @@ public final class UserProfileGui implements Listener {
     }
 
     private void doSanction(Player p, UUID target, SanctionManager.Kind kind, String cmd, long minutes) {
+        doSanction(p, target, kind, cmd, minutes, 0L);
+    }
+
+    /** warnEntryId = id della voce ADD del warn da togliere (solo RIMUOVI warn; 0 = l'ultimo). */
+    private void doSanction(Player p, UUID target, SanctionManager.Kind kind, String cmd, long minutes, long warnEntryId) {
         String k = kind.name().toLowerCase(java.util.Locale.ROOT);
         String verb = cmd.equals("add") ? k : "undo";
         if (!authorize(p, target, "sanctions", verb, 0)) {
@@ -1818,7 +1852,7 @@ public final class UserProfileGui implements Listener {
             default -> {
                 switch (cmd) {
                     case "add" -> sm.addWarn(target, by, "profilo staff");
-                    case "remove" -> sm.removeWarn(target, by);
+                    case "remove" -> sm.removeWarn(target, by, warnEntryId);
                     default -> sm.resetWarns(target, by);
                 }
             }
@@ -1912,7 +1946,7 @@ public final class UserProfileGui implements Listener {
             return;
         }
         switch (cmd) {
-            case "give", "remove", "set" -> {
+            case "give", "remove", "set", "slots" -> {
                 int max = pc.max(target, it);
                 long hi = Long.MAX_VALUE;   // DAI / RIMUOVI / IMPOSTA: nessun tetto (nemmeno la capienza); resta solo il tetto per ruolo, se configurato
                 AdminCommand a = plugin.getAdminCommand();
@@ -1923,13 +1957,16 @@ public final class UserProfileGui implements Listener {
                     }
                 }
                 long lo = cmd.equals("set") ? 0 : 1;
+                if (cmd.equals("slots")) {
+                    max = Integer.MAX_VALUE;   // i SLOT si scelgono da 1 in su, il numero attuale e' nel testo
+                }
                 String shortName = popupLabelOf(it).toUpperCase(java.util.Locale.ROOT);
-                String bar = actionWord(cmd) + " " + shortName + " " + pc.value(target, it)
-                        + (max == Integer.MAX_VALUE ? "" : "/" + max);
+                String bar = cmd.equals("slots") ? "SLOT " + shortName + " " + pc.max(target, it)
+                        : actionWord(cmd) + " " + shortName + " " + pc.value(target, it) + (max == Integer.MAX_VALUE ? "" : "/" + max);
                 ui.askNumber(p, cmd + " " + labelOf(it), bar, lo, Math.max(lo, hi),
                         v -> applyItem(p, target, it, cmd, v), cancel);
             }
-            case "full", "reset" -> ui.confirm(p, (cmd.equals("full") ? "Portare al massimo " : "Azzerare ") + labelOf(it).toLowerCase(java.util.Locale.ROOT)
+            case "full", "reset" -> ui.confirm(p, (cmd.equals("full") ? "Portare al massimo " : "Azzerare ") + popupLabelOf(it).toLowerCase(java.util.Locale.ROOT)
                     + " di " + nameOf(target) + "?", popupBg(target, page), () -> applyItem(p, target, it, cmd, 0), cancel);
             default -> back(p, target);
         }
@@ -2003,6 +2040,21 @@ public final class UserProfileGui implements Listener {
             back(p, target);
             return;
         }
+        if (cmd.equals("slots")) {
+            // SLOT massimi dei colpi potenziati: solo con il giocatore online (e' un limite, non un contatore in coda)
+            String e = Bukkit.getPlayer(target) == null ? "Il giocatore e' offline: gli slot si cambiano solo quando e' online." : plugin.getCounters().apply(target, it, cmd, n, p);
+            if (e != null) {
+                GuiMsg.send(plugin, p, "&c" + e);
+                plugin.playConfiguredSound(p.getLocation(), "message-sounds.error");
+            } else {
+                audit(p, "profile.set slots " + it.name().toLowerCase(java.util.Locale.ROOT) + " " + nameOf(target) + " " + n);
+                String nt = plugin.getCounters().takeNote();
+                GuiMsg.send(plugin, p, "&a" + (nt == null ? "Slot impostati a " + n + " per " + nameOf(target) : nt));
+                plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
+            }
+            back(p, target);
+            return;
+        }
         StaffTasks st = plugin.getStaffTasks();
         long tAmount = st == null ? n : st.itemAmountOf(target, it, cmd, n);
         if (st != null && !st.allowsItem(p, target, it, cmd, n)) {
@@ -2032,7 +2084,11 @@ public final class UserProfileGui implements Listener {
             audit(p, "profile." + verbOf(cmd) + " " + cmd + " " + it.name().toLowerCase(java.util.Locale.ROOT) + " " + nameOf(target) + (n > 0 ? " " + n : ""));
             long after = wasOnline ? plugin.getCounters().value(target, it) : before;
             int maxNow = plugin.getCounters().max(target, it);
+            String nt = plugin.getCounters().takeNote();
             GuiMsg.send(plugin, p, "&a" + itemDoneText(cmd, it, nameOf(target), n, wasOnline, before, after, maxNow));
+            if (nt != null) {
+                GuiMsg.send(plugin, p, "&e" + nt);
+            }
             plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
         }
         back(p, target);
