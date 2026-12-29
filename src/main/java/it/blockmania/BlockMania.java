@@ -1296,6 +1296,12 @@ public final class BlockMania extends JavaPlugin {
         }
     }
 
+    /** Sfumatura della palette per un codice colore ("&a" -> {r1,g1,b1,r2,g2,b2}); null se quel colore non ha sfumatura. */
+    public int[] paletteGradient(char code) {
+        int[] g = palette.get(Character.toLowerCase(code));
+        return g != null && (g[0] != g[3] || g[1] != g[4] || g[2] != g[5]) ? g : null;
+    }
+
     private static int vanillaIndex(char code) {
         return Character.digit(code, 16);
     }

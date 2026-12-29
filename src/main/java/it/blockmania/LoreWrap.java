@@ -425,14 +425,27 @@ public final class LoreWrap {
 
     /** Spezza tutte le righe di una lore gia' colorata. null -> null (cosi' meta.lore(null) resta uguale). */
     public static List<Component> wrapComponents(List<Component> lore) {
+        return wrapComponents(lore, LIMIT);
+    }
+
+    public static List<Component> wrapComponents(List<Component> lore, int limit) {
         if (lore == null) {
             return null;
         }
         List<Component> out = new ArrayList<>();
         for (Component c : lore) {
-            out.addAll(wrap(c));
+            out.addAll(wrap(c, limit));
         }
         return out;
+    }
+
+    /** Larghezza della lore in proporzione al nome: tooltip stretto per nomi corti (min 22 caratteri), mai oltre {@link #LIMIT}. */
+    static int limitFor(Component name) {
+        if (name == null) {
+            return LIMIT;
+        }
+        int n = PLAIN.serialize(name).length();
+        return Math.max(22, Math.min(LIMIT, n + 8));
     }
 
     public static boolean tooLong(Component name) {
@@ -478,7 +491,7 @@ public final class LoreWrap {
             meta.displayName(name);
         }
         if (lines != null) {
-            meta.lore(wrapComponents(lines));
+            meta.lore(wrapComponents(lines, limitFor(name != null ? name : meta.hasDisplayName() ? meta.displayName() : null)));
         }
     }
 
@@ -492,14 +505,14 @@ public final class LoreWrap {
         }
         Component name = meta.hasDisplayName() ? meta.displayName() : null;
         List<Component> lore = meta.hasLore() ? meta.lore() : null;
-        if (!tooLong(name) && !needsWrap(lore)) {
+        if (!tooLong(name) && !needsWrap(lore, limitFor(name))) {
             return meta;   // niente da fare: non tocca il meta
         }
         apply(meta, name, lore);
         return meta;
     }
 
-    private static boolean needsWrap(List<Component> lore) {
+    private static boolean needsWrap(List<Component> lore, int limit) {
         if (lore == null) {
             return false;
         }
@@ -508,7 +521,7 @@ public final class LoreWrap {
                 continue;
             }
             String legacy = LEGACY.serialize(c);
-            if (PLAIN.serialize(c).length() > LIMIT && !isInstruction(legacy)) {
+            if (PLAIN.serialize(c).length() > limit && !isInstruction(legacy)) {
                 return true;
             }
             if (!KeyIcons.iconize(legacy).equals(legacy)) {

@@ -281,8 +281,15 @@ public final class GuiToast {
             g.at(x + 6 + GnUi.IMG, "&f" + ic, "minecraft:gm_i" + rows, s.iconWidth);
         }
         String shadow = GuiTitle.shadowCode(plugin);
+        // sfumatura CONTINUA su tutto il messaggio (tutte le righe): ogni lettera prende il suo punto della sfumatura del colore
+        int[] grad = s.color.length() == 2 && s.color.charAt(0) == '&' ? plugin.paletteGradient(s.color.charAt(1)) : null;
+        int total = 0;
         for (int r = 0; r < rows && r < s.lines.size(); r++) {
-            text(g, s.lines.get(r), x + 6 + indent, "minecraft:gm_t" + r, s.color, shadow, level);
+            total += s.lines.get(r).replace(" ", "").length();
+        }
+        int[] seen = {0};
+        for (int r = 0; r < rows && r < s.lines.size(); r++) {
+            text(g, s.lines.get(r), x + 6 + indent, "minecraft:gm_t" + r, s.color, shadow, level, grad, seen, total);
         }
         if (s.end == null) {
             g.atComponent(0, Component.empty(), 0);   // disegno di riserva (davanti al titolo): il cursore torna all'inizio
@@ -298,7 +305,7 @@ public final class GuiToast {
         return sb.toString();
     }
 
-    private static void text(GuiTitle g, String line, int x, String font, String color, String shadow, int level) {
+    private static void text(GuiTitle g, String line, int x, String font, String color, String shadow, int level, int[] grad, int[] seen, int total) {
         int main = 0xf500 + 0x200 * level;
         int shade = 0xf600 + 0x200 * level;
         int off = 0;
@@ -308,7 +315,19 @@ public final class GuiToast {
             }
             int wa = GnUi.tinyAdvance(w);
             g.at(x + off + 1 + GnUi.IMG, shadow + letters(w, shade), font, wa);
-            g.at(x + off + GnUi.IMG, color + letters(w, main), font, wa);
+            String L = letters(w, main);
+            if (grad == null) {
+                g.at(x + off + GnUi.IMG, color + L, font, wa);
+            } else {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < L.length(); i++) {
+                    double t = total > 1 ? (double) seen[0] / (total - 1) : 0;
+                    seen[0]++;
+                    sb.append(String.format("&#%02x%02x%02x", Math.round(grad[0] + (grad[3] - grad[0]) * t), Math.round(grad[1] + (grad[4] - grad[1]) * t),
+                            Math.round(grad[2] + (grad[5] - grad[2]) * t))).append(L.charAt(i));
+                }
+                g.at(x + off + GnUi.IMG, sb.toString(), font, wa);
+            }
             off += wa + 4;
         }
     }

@@ -33,6 +33,7 @@ public final class Power implements Listener {
     private final NamespacedKey noLimitsKey;
     private final NamespacedKey modeKey;
     private final NamespacedKey usesKey;
+    private final NamespacedKey capKey;
     private BukkitTask task;
 
     public Power(BlockMania plugin) {
@@ -44,6 +45,7 @@ public final class Power implements Listener {
         this.noLimitsKey = new NamespacedKey(plugin, "limits_off");
         this.modeKey = new NamespacedKey(plugin, "stamina_mode");
         this.usesKey = new NamespacedKey(plugin, "power_uses");
+        this.capKey = new NamespacedKey(plugin, "power_slots");
     }
 
     public void start() {
@@ -176,7 +178,20 @@ public final class Power implements Listener {
 
     /** Quanti attacchi si possono tenere al massimo. */
     public int cap(Player player) {
+        Integer own = player.getPersistentDataContainer().get(capKey, PersistentDataType.INTEGER);
+        if (own != null && own > 0) {
+            return own;   // SLOT massimi scelti dallo staff per questo giocatore
+        }
         return Math.max(Math.max(1, plugin.getConfig().getInt("power-attack.max-charges", 1)), uses(player));
+    }
+
+    /** SLOT massimi di colpi potenziati per questo giocatore (almeno 1); i colpi in piu' dei nuovi slot vengono tolti. */
+    public void setCap(Player player, int slots) {
+        int n = Math.max(1, slots);
+        player.getPersistentDataContainer().set(capKey, PersistentDataType.INTEGER, n);
+        if (charges(player) > n) {
+            setCharges(player, n);
+        }
     }
 
     public void setChargesTo(Player player, int value) {

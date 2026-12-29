@@ -1991,7 +1991,7 @@ public final class UserProfileGui implements Listener {
             return;
         }
         switch (cmd) {
-            case "give", "remove", "set" -> {
+            case "give", "remove", "set", "slots" -> {
                 int max = pc.max(target, it);
                 long hi = Long.MAX_VALUE;   // DAI / RIMUOVI / IMPOSTA: nessun tetto (nemmeno la capienza); resta solo il tetto per ruolo, se configurato
                 AdminCommand a = plugin.getAdminCommand();
@@ -2002,9 +2002,12 @@ public final class UserProfileGui implements Listener {
                     }
                 }
                 long lo = cmd.equals("set") ? 0 : 1;
+                if (cmd.equals("slots")) {
+                    max = Integer.MAX_VALUE;   // i SLOT si scelgono da 1 in su, il numero attuale e' nel testo
+                }
                 String shortName = popupLabelOf(it).toUpperCase(java.util.Locale.ROOT);
-                String bar = actionWord(cmd) + " " + shortName + " " + pc.value(target, it)
-                        + (max == Integer.MAX_VALUE ? "" : "/" + max);
+                String bar = cmd.equals("slots") ? "SLOT " + shortName + " " + pc.max(target, it)
+                        : actionWord(cmd) + " " + shortName + " " + pc.value(target, it) + (max == Integer.MAX_VALUE ? "" : "/" + max);
                 ui.askNumber(p, cmd + " " + labelOf(it), bar, lo, Math.max(lo, hi),
                         v -> applyItem(p, target, it, cmd, v), cancel);
             }
@@ -2019,6 +2022,21 @@ public final class UserProfileGui implements Listener {
             return;
         }
         if (!authorize(p, target, "profile", verbOf(cmd), n)) {
+            back(p, target);
+            return;
+        }
+        if (cmd.equals("slots")) {
+            // SLOT massimi dei colpi potenziati: solo con il giocatore online (e' un limite, non un contatore in coda)
+            String e = Bukkit.getPlayer(target) == null ? "Il giocatore e' offline: gli slot si cambiano solo quando e' online." : plugin.getCounters().apply(target, it, cmd, n, p);
+            if (e != null) {
+                GuiMsg.send(plugin, p, "&c" + e);
+                plugin.playConfiguredSound(p.getLocation(), "message-sounds.error");
+            } else {
+                audit(p, "profile.set slots " + it.name().toLowerCase(java.util.Locale.ROOT) + " " + nameOf(target) + " " + n);
+                String nt = plugin.getCounters().takeNote();
+                GuiMsg.send(plugin, p, "&a" + (nt == null ? "Slot impostati a " + n + " per " + nameOf(target) : nt));
+                plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
+            }
             back(p, target);
             return;
         }
@@ -2047,7 +2065,11 @@ public final class UserProfileGui implements Listener {
             plugin.playConfiguredSound(p.getLocation(), "message-sounds.error");
         } else {
             audit(p, "profile." + verbOf(cmd) + " " + cmd + " " + it.name().toLowerCase(java.util.Locale.ROOT) + " " + nameOf(target) + (n > 0 ? " " + n : ""));
+            String nt = plugin.getCounters().takeNote();
             GuiMsg.send(plugin, p, "&a" + cmd + " " + labelOf(it) + " eseguito su " + nameOf(target));
+            if (nt != null) {
+                GuiMsg.send(plugin, p, "&e" + nt);
+            }
             plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
         }
         back(p, target);

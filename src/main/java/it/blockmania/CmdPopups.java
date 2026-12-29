@@ -209,7 +209,9 @@ public final class CmdPopups implements Listener {
                 lines.add(String.valueOf(o));
             }
         }
-        lines = ButtonTexts.completeId(id, name, lines);   // descrizione del pulsante (testi centrali in ButtonTexts)
+        if (!popup.equals("colpo") && !popup.equals("colpo_n") || id.equals("x") || id.equals("back") || id.equals("info") || id.equals("ok")) {
+            lines = ButtonTexts.completeId(id, name, lines);
+        }   // descrizione del pulsante (testi centrali in ButtonTexts)
         for (int s : GnCmdLayout.slots(popup, id)) {
             h.inv.setItem(s, pane(name, lines));
             if (action != null) {
@@ -597,8 +599,8 @@ public final class CmdPopups implements Listener {
             int grp = (groupOf(rules.get(first + i).code()) - 1) % 5;
             GnUi.glyph(g, "cpc.r" + row + "." + GRP[grp], 18 * col);
         }
-        // popup SCELTA REGOLA come prima di 1.99.1: titolo nella barra originale (larghezza 62, niente abbreviazioni vocali)
-        tinyC2(g, "REGOLA " + kindLabel, 189, GnCmdLayout.row("lista", "title"), 62, WHITE, SH_TITLE);
+        // popup SCELTA REGOLA come in 1.97.0 (grafica originale approvata): titolo INTERO nella barra (interno 66 px: "REGOLA BAN / WARN / MUTE" stanno tutti)
+        tinyC2(g, "REGOLA " + kindLabel, 189, GnCmdLayout.row("lista", "title"), 66, WHITE, SH_TITLE);
         for (int i = 0; i < shown; i++) {
             int row = i / 5;
             int[] r = GnCmdLayout.rect("lista", "c" + row + "_" + (i % 5));
@@ -626,7 +628,7 @@ public final class CmdPopups implements Listener {
 
     private static final List<String> KNOWN = List.of("give", "remove", "set", "full", "infinite", "reset");
     private static final List<String> SMALL = List.of("give", "remove", "set", "reset");
-    private static final List<String> NUMBERED = List.of("give", "remove", "set");
+    private static final List<String> NUMBERED = List.of("give", "remove", "set", "slots");
     private static final List<String> VERBS = List.of("AGGIUNGI", "RIMUOVI", "SETTA", "IMPOSTA");
 
     /** Cosa serve al popup comandi: bg gia' pronto (bgOf), barra, riga di stato ("ORA 12/20"), comandi disponibili e callback. */
@@ -658,6 +660,7 @@ public final class CmdPopups implements Listener {
         CMD_POPS.put("cmdstam", List.of("set", "full", "infinite", "reset"));
         CMD_POPS.put("cmdset", List.of("set", "reset"));
         CMD_POPS.put("liv", List.of("give", "remove", "set", "infinite", "reset"));   // livelli staff: DAI / TOGLI livello, numero scritto a mano
+        CMD_POPS.put("colpo", List.of("give", "remove", "set", "full", "reset", "slots"));   // colpo potenziato: + SLOT massimi
         CMD_POPS.put("passv", List.of("unlock", "set", "reset"));                      // pass staff
         CMD_POPS.put("dailyv", List.of("unlock", "reset"));                            // giornaliera staff
     }
@@ -689,6 +692,7 @@ public final class CmdPopups implements Listener {
             case "infinite" -> "INFINITO";
             case "unlock" -> "SBLOCCA";
             case "reset" -> "AZZERA";
+            case "slots" -> "SLOT";
             default -> "";
         };
     }
@@ -701,8 +705,48 @@ public final class CmdPopups implements Listener {
             case "full" -> "&e";
             case "infinite" -> "&d";
             case "unlock" -> "&e";
+            case "slots" -> "&b";
             default -> "&6";
         };
+    }
+
+    /** Descrizioni chiare dei tasti del colpo potenziato; status e' "ORA 0/4" (colpi / slot). */
+    private static List<String> colpoLore(String id, String status, boolean num) {
+        String[] w = GnUi.safe(status).replace("ORA", "").trim().split("/");
+        String cur = w.length > 0 && !w[0].isBlank() ? w[0].trim() : "?";
+        String max = w.length > 1 ? w[1].trim() : "?";
+        List<String> l = new ArrayList<>();
+        switch (id) {
+            case "give" -> {
+                l.add("&7Aggiunge colpi potenziati al giocatore.");
+                l.add("&7Ora ne ha &f" + cur + " &7su &f" + max + "&7.");
+                l.add("&7Se non c'e' posto ne assegna solo quanti entrano.");
+            }
+            case "remove" -> {
+                l.add("&7Toglie colpi potenziati al giocatore.");
+                l.add("&7Ora ne ha &f" + cur + " &7su &f" + max + "&7.");
+            }
+            case "set" -> {
+                l.add("&7Imposta quanti colpi potenziati ha il giocatore.");
+                l.add("&7Ora ne ha &f" + cur + " &7su &f" + max + "&7.");
+            }
+            case "full" -> {
+                l.add("&7Riempie tutti gli slot di colpi potenziati.");
+                l.add("&7Ora ne ha &f" + cur + " &7su &f" + max + "&7.");
+            }
+            case "slots" -> {
+                l.add("&7Cambia gli SLOT massimi, cioe' quanti colpi");
+                l.add("&7potenziati puo' tenere in tutto.");
+                l.add("&7Ora ha &f" + max + " &7slot (&f" + cur + " &7occupati).");
+            }
+            default -> {
+                l.add("&7Azzera i colpi potenziati del giocatore.");
+                l.add("&7Ora ne ha &f" + cur + " &7su &f" + max + "&7.");
+            }
+        }
+        l.add("");
+        l.add(num ? "&eclicca per scegliere il numero" : "&eclicca per scegliere");
+        return l;
     }
 
     private static Session sessionOf(Player p) {
@@ -738,7 +782,7 @@ public final class CmdPopups implements Listener {
                 : "&eclicca per vedere la cronologia", sp.history == null ? null : () -> leave(h, sp.history));
         for (String id : ids) {   // solo i comandi disponibili hanno un tasto (1.99.1: niente tasti grigi)
             boolean num = NUMBERED.contains(id);
-            bind(h, pop, id, cmdColor(id) + (pop.equals("liv") && (id.equals("give") || id.equals("remove")) ? (id.equals("give") ? "dai livello" : "togli livello") : cmdName(id).toLowerCase(Locale.ROOT)), num ? "&eclicca per scegliere il numero" : "&eclicca per scegliere", () -> {
+            bind(h, pop, id, cmdColor(id) + (pop.equals("liv") && (id.equals("give") || id.equals("remove")) ? (id.equals("give") ? "dai livello" : "togli livello") : cmdName(id).toLowerCase(Locale.ROOT)), pop.equals("colpo") ? colpoLore(id, sp.status, num) : num ? "&eclicca per scegliere il numero" : "&eclicca per scegliere", () -> {
                 s.sel = id;
                 drawCommands(p, s);
                 if (num) {
@@ -779,10 +823,10 @@ public final class CmdPopups implements Listener {
                 cur = -1;
             }
         }
-        long start = s.sel.equals("set") && cur >= 0 ? cur : 1;
+        long start = (s.sel.equals("set") || s.sel.equals("slots")) && cur >= 0 ? cur : 1;
         long v = Math.max(min, Math.min(max, start));
         // 2.0.4: il numero ha SEMPRE -10 -1 [numero scrivibile] +1 +10 (anche per i popup che prima chiedevano solo il tastierino: spec.typed e' ignorato)
-        if (NUMBERED.contains(s.sel) && s.spec.cmds.containsAll(NUMBERED)) {
+        if (NUMBERED.contains(s.sel) && cmdPopOf(s.spec.cmds) != null && GnCmdLayout.rect(cmdPopOf(s.spec.cmds) + "_n", "num") != null) {
             drawExt(p, s, barText, min, max, v, onOk);
         } else {
             drawNumber(p, s, barText, min, max, v, onOk);
@@ -818,15 +862,18 @@ public final class CmdPopups implements Listener {
      * poi INDIETRO (torna ai comandi) e CONFERMA. Gli altri comandi (MAXA, INFINITO, AZZERA) si scelgono tornando indietro.
      */
     private void drawExt(Player p, Session s, String barText, long min, long max, long value, LongConsumer onOk) {
-        String pop = "cmdnum";
         CmdSpec sp = s.spec;
+        String base = cmdPopOf(sp.cmds);
+        String pop = base + "_n";   // stesso popup dei comandi + riga -10 -1 numero +1 +10: i tasti NON si spostano
         GuiTitle g = new GuiTitle(plugin);
         sp.bg.draw.accept(g);
-        GnUi.glyph(g, "cp.cmdnum");
-        GnUi.glyph(g, "cpo.cmdnum." + s.sel);
+        GnUi.glyph(g, "cp." + pop);
+        GnUi.glyph(g, "cpo." + base + "." + s.sel);
         title(g, pop, sp.title);
-        tinyC2(g, rangeText(min, max), 244, GnCmdLayout.row(pop, "rng"), 68, DARK, null);
-        tinyC2(g, captionOf(barText, sp.title), 189, GnCmdLayout.row(pop, "cap"), 118, DARK, null);
+        int capY = rowOr(pop, "cap1", -1);
+        if (capY >= 0) {
+            tinyC2(g, captionOf(barText, sp.title), 189, capY, 118, DARK, null);
+        }
         numberInField(g, pop, value);
         H h = holder(g, sp.bg);
         h.session = s;
@@ -838,13 +885,19 @@ public final class CmdPopups implements Listener {
             drawCommands(p, s);
         });
         bind(h, pop, "info", "&einformazioni", List.of("&7valori: &f" + rangeText(min, max).toLowerCase(Locale.ROOT), "&7clicca il numero per scriverlo"), null);
-        for (String id : NUMBERED) {
+        for (String id : CMD_POPS.get(base)) {
+            String nm = cmdColor(id) + cmdName(id).toLowerCase(Locale.ROOT);
             if (id.equals(s.sel)) {
-                bind(h, pop, id, cmdColor(id) + cmdName(id).toLowerCase(Locale.ROOT), "&7scelto", null);
-            } else {
-                bind(h, pop, id, cmdColor(id) + cmdName(id).toLowerCase(Locale.ROOT), "&eclicca per cambiare comando", () -> {
+                bind(h, pop, id, nm, "&7scelto", null);
+            } else if (NUMBERED.contains(id)) {
+                bind(h, pop, id, nm, "&eclicca per cambiare comando", () -> {
                     s.sel = id;
                     sp.onPick.accept(id);   // il chiamante risponde con askNumber (altro minimo/massimo): il popup si ridisegna qui
+                });
+            } else {
+                bind(h, pop, id, nm, "&eclicca per scegliere", () -> {
+                    s.sel = id;
+                    drawCommands(p, s);
                 });
             }
         }
@@ -852,10 +905,18 @@ public final class CmdPopups implements Listener {
         bind(h, pop, "m1", "&c-1", null, () -> redraw.accept(Math.max(min, value - 1)));
         bind(h, pop, "p1", "&a+1", null, () -> redraw.accept(Math.min(max, addSat(value, 1))));
         bind(h, pop, "p10", "&a+10", null, () -> redraw.accept(Math.min(max, addSat(value, 10))));
-        bind(h, pop, "num", "&f" + value, List.of("&7" + rangeText(min, max).toLowerCase(Locale.ROOT), "", "&eclicca per scrivere il numero"),
+        bind(h, pop, "num", "&f" + value, List.of("&7" + rangeText(min, max).toLowerCase(Locale.ROOT), "&7" + captionOf(barText, sp.title).toLowerCase(Locale.ROOT), "", "&eclicca per scrivere il numero"),
                 () -> drawWrite(p, sp.bg, min, max, String.valueOf(value), v -> redraw.accept(v), () -> redraw.accept(value)));
         bind(h, pop, "ok", "&aconferma", "&eclicca per confermare", () -> leave(h, () -> onOk.accept(value)));
         show(p, h);
+    }
+
+    private static int rowOr(String pop, String what, int def) {
+        try {
+            return GnCmdLayout.row(pop, what);
+        } catch (IllegalArgumentException e) {
+            return def;
+        }
     }
 
     private void drawNumber(Player p, Session s, String barText, long min, long max, long value, LongConsumer onOk) {
@@ -895,17 +956,24 @@ public final class CmdPopups implements Listener {
         String pop = "scrivi";
         int maxLen = Math.min(18, String.valueOf(max).length());   // 18 cifre stanno sempre in un long
         String t = text.length() > maxLen ? text.substring(0, maxLen) : text;
-        GuiTitle g = new GuiTitle(plugin);
-        bg.draw.accept(g);
-        GnUi.glyph(g, "cp.scrivi");
-        int[] f = GnCmdLayout.rect(pop, "num");
-        int x0 = f[0] + (f[2] - (6 * t.length() + 3)) / 2;
-        GnUi.glyph(g, "cpm.cursore", x0 + 6 * t.length() + 2);
-        title(g, pop, "SCRIVI");
-        tinyC2(g, max >= Integer.MAX_VALUE ? "SENZA LIMITE" : "MASSIMO " + max, 189, GnCmdLayout.row(pop, "cap"), 124, DARK, null);
-        if (!t.isEmpty()) {
-            digitsAt(g, t, x0, GnCmdLayout.row(pop, "num"), WHITE, "&#1c202e");
-        }
+        final String tt = t;
+        java.util.function.Function<Boolean, GuiTitle> mk = cursorOn -> {
+            GuiTitle g = new GuiTitle(plugin);
+            bg.draw.accept(g);
+            GnUi.glyph(g, "cp.scrivi");
+            int[] f = GnCmdLayout.rect(pop, "num");
+            int x0 = f[0] + (f[2] - (6 * tt.length() + 3)) / 2;
+            if (cursorOn) {
+                GnUi.glyph(g, "cpm.cursore", x0 + 6 * tt.length() + 2);
+            }
+            title(g, pop, "SCRIVI");
+            tinyC2(g, max >= Integer.MAX_VALUE ? "SENZA LIMITE" : "MASSIMO " + max, 189, GnCmdLayout.row(pop, "cap"), 124, DARK, null);
+            if (!tt.isEmpty()) {
+                digitsAt(g, tt, x0, GnCmdLayout.row(pop, "num"), WHITE, "&#1c202e");
+            }
+            return g;
+        };
+        GuiTitle g = mk.apply(true);
         H h = holder(g, bg);
         Runnable back = () -> onBack.run();
         bind(h, pop, "x", "&cindietro", "&eclicca per tornare senza cambiare", () -> leave(h, back));
@@ -938,6 +1006,24 @@ public final class CmdPopups implements Listener {
             }
             leave(h, () -> onDone.accept(value));
         });
+        // il cursore (righetta arancione) LAMPEGGIA: ogni mezzo secondo si rimanda solo il titolo con / senza cursore
+        final boolean[] on = {true};
+        final org.bukkit.scheduler.BukkitTask[] task = new org.bukkit.scheduler.BukkitTask[1];
+        task[0] = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (!p.isOnline() || p.getOpenInventory().getTopInventory() != h.inv) {
+                task[0].cancel();
+                return;
+            }
+            on[0] = !on[0];
+            GuiTitle gg = mk.apply(on[0]);
+            if (bg.finish != null) {
+                bg.finish.accept(gg);
+            }
+            GuiToast gt = plugin.getGuiToast();
+            if (gt != null) {
+                gt.retitle(p, h.inv, gg.build());
+            }
+        }, 10L, 10L);
         show(p, h);
     }
 

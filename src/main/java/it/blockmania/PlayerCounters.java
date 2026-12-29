@@ -156,8 +156,11 @@ public final class PlayerCounters implements Listener {
     public Set<String> commands(Item it) {
         Set<String> s = new LinkedHashSet<>();
         switch (it) {
-            case DOUBLEBALL, GHOSTBALL, STANDARDBALL, EXPLOSIONBALL, BLOCKSHELL, POWER_CHARGES -> {
+            case DOUBLEBALL, GHOSTBALL, STANDARDBALL, EXPLOSIONBALL, BLOCKSHELL -> {
                 s.add("give"); s.add("remove"); s.add("set"); s.add("full"); s.add("reset");
+            }
+            case POWER_CHARGES -> {
+                s.add("give"); s.add("remove"); s.add("set"); s.add("full"); s.add("reset"); s.add("slots");
             }
             case BLOCKCOIN, COIN -> {
                 s.add("give"); s.add("remove"); s.add("set"); s.add("reset");
@@ -167,6 +170,15 @@ public final class PlayerCounters implements Listener {
             }
         }
         return s;
+    }
+
+    /** Nota dell'ultimo comando riuscito (es. "Ne ho assegnati 2 perche'..."), null se non c'e'; si legge subito dopo apply(). */
+    private String note;
+
+    public String takeNote() {
+        String n = note;
+        note = null;
+        return n;
     }
 
     /** null = ok, altrimenti il messaggio d'errore. */
@@ -190,9 +202,9 @@ public final class PlayerCounters implements Listener {
         if (pl == null) {
             return "Il giocatore e' offline: i contatori si possono solo leggere, modificali quando e' online.";
         }
-        boolean needsNumber = cmd.equals("give") || cmd.equals("remove") || cmd.equals("set");
+        boolean needsNumber = cmd.equals("give") || cmd.equals("remove") || cmd.equals("set") || cmd.equals("slots");
         if (needsNumber) {
-            if (n < 0 || (!cmd.equals("set") && n == 0)) {
+            if (n < 0 || (!cmd.equals("set") && n == 0)) {   // (slots: 0 non ha senso, come give/remove)
                 return "Inserisci un numero valido" + (cmd.equals("set") ? " (0 o piu')." : " (maggiore di 0).");
             }
             if (it == Item.POWER_USES && n < 1) {
@@ -210,6 +222,7 @@ public final class PlayerCounters implements Listener {
             default -> liveValue(pl, it);
         };
 
+        note = null;
         switch (it) {
             case DOUBLEBALL, GHOSTBALL, STANDARDBALL, EXPLOSIONBALL -> {
                 String type = ballType(it);
@@ -229,6 +242,18 @@ public final class PlayerCounters implements Listener {
                 }
                 if (cmd.equals("reset")) {
                     power.resetAll(pl);
+                } else if (cmd.equals("slots")) {
+                    power.setCap(pl, (int) Math.min(Integer.MAX_VALUE, n));
+                    note = "Ora il giocatore ha " + power.cap(pl) + " slot per i colpi potenziati.";
+                } else if (cmd.equals("give")) {
+                    // si assegnano solo i colpi che entrano negli slot liberi
+                    long free = Math.max(0L, (long) max - cur);
+                    long put = Math.min(n, free);
+                    if (put < n) {
+                        note = "Ne ho assegnati " + put + " perche' il giocatore ha solo " + free + " slot disponibili.";
+                    }
+                    power.setChargesTo(pl, (int) Math.min(Integer.MAX_VALUE, cur + put));
+                    n = put;
                 } else {
                     // i colpi potenziati sono salvati come int: l'unico tetto e' quello tecnico (2.147.483.647)
                     long nextP = targetL(cmd, cur, n, max);
@@ -254,6 +279,7 @@ public final class PlayerCounters implements Listener {
                 case "remove" -> "Gli sono stati tolti " + n + " " + what;
                 case "set" -> "Ha " + what + " impostato a " + n;
                 case "full" -> "Ha ricevuto " + what + " al massimo";
+                case "slots" -> "Slot di " + what + " impostati a " + n;
                 default -> "Ha azzerato " + what;
             };
             plugin.getMovements().record(p, MovementLog.Type.ITEMS, text);
