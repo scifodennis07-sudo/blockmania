@@ -1218,6 +1218,12 @@ public final class CmdPopups implements Listener {
                 });
                 commands(p, sp);
             }
+            case "ordine", "ordinepass" -> plugin.getRewards().testOrdine(p, name.equals("ordine") ? "broken" : "pass");
+            case "gradovip", "gradomvp", "gradodeluxe", "gradoelite", "graderoyal", "gradonessuno" -> {
+                String g = name.substring(5);
+                SpecialRanks.of(plugin).setVip(p.getUniqueId(), g.equals("nessuno") ? null : g, 0);
+                plugin.getUserProfile().open(p, p.getUniqueId(), UserProfileGui.PAGE_RANKS);
+            }
             case "qty", "qtyvar" -> plugin.getItemsGui().testQty(p, name.equals("qtyvar"));
             default -> {
                 if (!plugin.getProfilePopups().test(p, name)) {

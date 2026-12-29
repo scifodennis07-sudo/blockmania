@@ -1427,6 +1427,14 @@ public final class Rewards implements Listener {
         }
     }
 
+    /** Solo per /bm guitest ordine / ordinepass (CI): 10 livelli di "broken" (o del pass) raggiunti e nessuno ritirato, poi apre il percorso dalla prima pagina. */
+    void testOrdine(Player p, String type) {
+        String counter = type.equals("pass") ? "rw_exp" : "rw_broken";
+        plugin.getAmmo().setCounter(p, counter, (int) Math.min(Integer.MAX_VALUE, threshold(type, 10)));
+        saveClaims(p.getUniqueId(), type, new BitSet());
+        openLevels(p, type, 0, 0, false);
+    }
+
     /** Il percorso di una tipologia. page < 0 = la pagina dove si trova il livello raggiunto. */
     public void openLevels(Player player, String type, int mainPage, int page, boolean sound) {
         if (!known(type) || type.equals("daily")) {
