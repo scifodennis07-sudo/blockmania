@@ -7,17 +7,17 @@
   },
   {
    "name": "dai_coin",
-   "cmd": "/bm coin get 100",
+   "cmd": "/adminmania economy coin get 100",
    "wait": 2
   },
   {
    "name": "dai_blockcoin",
-   "cmd": "/bm blockcoin get 50",
+   "cmd": "/adminmania economy blockcoin get 50",
    "wait": 2
   },
   {
    "name": "dai_miniera",
-   "cmd": "/bm mine get 2",
+   "cmd": "/adminmania profile mine get 2",
    "wait": 2
   },
   {
