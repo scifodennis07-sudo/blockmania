@@ -1,0 +1,28 @@
+{
+ "_doc": "numeri-assegni 2.0.4: popup assegni con -10 -1 [n] +1 +10, lista /adminmania items con oggetti veri, assegno coin con slot machine in Title.",
+ "player": "Tester",
+ "steps": [
+  {"name": "spawn", "wait": 3},
+  {"name": "popup_assegni", "cmd": "/bm guitest assegni", "wait": 3, "gui": true},
+  {"name": "piu10", "wait": 0, "gui": true, "actions": [{"do": "slot", "n": 43, "hover": 0.3, "after": 0.6}]},
+  {"name": "piu1", "wait": 0, "gui": true, "actions": [{"do": "slot", "n": 42, "hover": 0.3, "after": 0.6}]},
+  {"name": "meno1", "wait": 0, "gui": true, "actions": [{"do": "slot", "n": 38, "hover": 0.3, "after": 0.6}]},
+  {"name": "tastierino", "wait": 0, "gui": true, "actions": [{"do": "slot", "n": 40, "hover": 0.3, "after": 0.8}]},
+  {"name": "chiudi1", "key": "Escape", "wait": 1},
+  {"name": "popup_chiavi", "cmd": "/bm guitest chiavi", "wait": 3, "gui": true},
+  {"name": "chiudi2", "key": "Escape", "wait": 1},
+  {"name": "popup_buoni", "cmd": "/bm guitest buoni", "wait": 3, "gui": true},
+  {"name": "chiudi3", "key": "Escape", "wait": 1},
+  {"name": "lista_oggetti", "cmd": "/adminmania items list", "wait": 3, "gui": true},
+  {"name": "cat_stick", "wait": 0, "gui": true, "actions": [{"do": "slot", "n": 47, "hover": 0.3, "after": 1.0}]},
+  {"name": "prendi_assegno", "wait": 0, "gui": true, "actions": [{"do": "slot", "n": 12, "hover": 0.3, "after": 0.8}]},
+  {"name": "cat_piuma", "wait": 0, "gui": true, "actions": [{"do": "slot", "n": 49, "hover": 0.3, "after": 1.0}]},
+  {"name": "prendi_piuma", "wait": 0, "gui": true, "actions": [{"do": "slot", "n": 9, "hover": 0.3, "after": 0.8}]},
+  {"name": "chiudi4", "key": "Escape", "wait": 1},
+  {"name": "dai_coin", "cmd": "/adminmania items cheque coin 1", "wait": 2},
+  {"name": "mano_coin", "key": "2", "wait": 1},
+  {"name": "usa_coin", "wait": 0, "actions": [{"do": "click", "n": 1, "gap": 0.5}, {"do": "sleep", "s": 0.4}]},
+  {"name": "title_giro", "wait": 0.3},
+  {"name": "title_fermo", "wait": 1.6}
+ ]
+}
