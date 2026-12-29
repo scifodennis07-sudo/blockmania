@@ -228,11 +228,11 @@ public final class ItemsGui implements Listener {
                     };
                 }
             } else if (material == Material.FEATHER && plugin.getShops() != null) {
-                String type = plugin.getShops().typeForModel(material, cmd);
-                if (type != null && seenShops.add(type)) {
-                    give = plugin.getShops().createShopItem(type);
+                String shop = plugin.getShops().typeForModel(material, cmd);
+                if (shop != null && seenShops.add(shop)) {
+                    give = plugin.getShops().createShopItem(shop);
                     l1 = "PIUMA";
-                    l2 = type.equals("sell") ? "VENDITA" : type.equals("explosionball") ? "EXPLOS" : type.toUpperCase(Locale.ROOT);
+                    l2 = shop.equals("sell") ? "VENDITA" : shop.equals("explosionball") ? "EXPLOS" : shop.toUpperCase(Locale.ROOT);
                 }
             }
             if (give == null) {
