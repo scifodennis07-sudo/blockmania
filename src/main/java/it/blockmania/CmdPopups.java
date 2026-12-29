@@ -17,6 +17,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -236,7 +237,41 @@ public final class CmdPopups implements Listener {
 
     /** Intestazione comune: titolo nella barra (bianco con ombra) a cx2 = 189. */
     void title(GuiTitle g, String popup, String text) {
-        tinyC2(g, text, 189, GnCmdLayout.row(popup, "title"), 62, WHITE, SH_TITLE);
+        tinyC2(g, fitTitle(text, TITLE_MAX), 189, GnCmdLayout.row(popup, "title"), TITLE_MAX, WHITE, SH_TITLE);
+    }
+
+    /** Larghezza utile del titolo: interno della barra della testata (x61..128) con 1 px d'aria per lato. */
+    static final int TITLE_MAX = 66;
+
+    /**
+     * Titolo che sta sempre intero nella barra: se e' piu' largo di max si tolgono le vocali interne di ogni parola
+     * (STANDARDBALL -> STNDRDBLL), se non basta si accorcia con un punto finale. Il testo resta centrato.
+     */
+    static String fitTitle(String raw, int max) {
+        String t = GnUi.safe(raw).toUpperCase(Locale.ROOT).trim();
+        if (GnUi.tinyAdvance(t) <= max) {
+            return t;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (String w : t.split(" ")) {
+            if (w.isEmpty()) {
+                continue;
+            }
+            if (sb.length() > 0) {
+                sb.append(' ');
+            }
+            sb.append(w.charAt(0));
+            for (int i = 1; i < w.length(); i++) {
+                if ("AEIOU".indexOf(w.charAt(i)) < 0) {
+                    sb.append(w.charAt(i));
+                }
+            }
+        }
+        t = sb.toString();
+        while (GnUi.tinyAdvance(t + ".") > max && t.length() > 1 && GnUi.tinyAdvance(t) > max) {
+            t = t.substring(0, t.length() - 1).trim();
+        }
+        return GnUi.tinyAdvance(t) <= max ? t : t + ".";
     }
 
     void leave(H h, Runnable r) {
@@ -310,25 +345,32 @@ public final class CmdPopups implements Listener {
 
     private void drawSanctions(Player p, SanctView v, SanctState st) {
         boolean warn = v.kind.equals("WARN");
-        boolean rid = !warn && "riduci".equals(st.sel);
-        String pop = warn ? "warn" : rid ? "riduci" : "sanzioni";
         long remaining = warn ? 0 : v.remainingMs.getAsLong();
         int warns = warn ? Math.min(v.maxWarns, v.warns.getAsInt()) : 0;
+        // 1.99.1: solo i tasti utilizzabili. BAN/MUTE senza sanzione attiva: solo AGGIUNGI (RIMUOVI e RIDUCI non servono); WARN: senza warn solo AGGIUNGI, al massimo solo RIMUOVI
+        boolean canAdd = !warn || warns < v.maxWarns;
+        boolean canRemove = warn ? warns > 0 : remaining > 0;
+        boolean canReduce = !warn && remaining > 0;
+        if (("remove".equals(st.sel) && !canRemove) || ("riduci".equals(st.sel) && !canReduce) || ("add".equals(st.sel) && !canAdd)) {
+            st.sel = null;
+        }
+        boolean rid = !warn && "riduci".equals(st.sel);
+        String pop = warn ? (!canRemove ? "warn_a" : !canAdd ? "warn_r" : "warn") : rid ? "riduci" : canRemove ? "sanzioni" : "sanzioni_a";
         if (rid) {
             st.amount = Math.max(1, Math.min(st.amount, maxUnits(remaining, st.unit)));
         }
         GuiTitle g = new GuiTitle(plugin);
         v.bg.draw.accept(g);
-        GnUi.glyph(g, "cp." + (warn ? "warn" : rid ? "riduci" : "sanzioni"));
+        GnUi.glyph(g, "cp." + pop);
         // overlay: tasto selezionato (blu premuto), unita' di riduzione, tacca scelta
         if (st.sel != null) {
-            GnUi.glyph(g, "cpo." + (warn ? "warn" : rid ? "riduci" : "sanzioni") + "." + st.sel);
+            GnUi.glyph(g, "cpo." + pop + "." + st.sel);
         }
         if (rid) {
             GnUi.glyph(g, "cpo.riduci." + unitKey(st.unit));
         }
         if (warn && "remove".equals(st.sel) && st.pick >= 0) {
-            GnUi.glyph(g, "cpo.warn.t" + st.pick);
+            GnUi.glyph(g, "cpo." + pop + ".t" + st.pick);
         }
         if (warn) {
             for (int i = 0; i < 4; i++) {
@@ -364,16 +406,20 @@ public final class CmdPopups implements Listener {
             bind(h, pop, "back", "&cindietro", "&eclicca per tornare al profilo", () -> leave(h, v.back));
         }
         bind(h, pop, "info", "&bcronologia", "&eclicca per vedere la cronologia " + kindLow, v.history == null ? null : () -> leave(h, v.history));
-        bind(h, pop, "add", "&aaggiungi " + kindLow, "&eclicca per scegliere", () -> {
-            st.sel = "add";
-            redraw.run();
-        });
-        bind(h, pop, "remove", "&crimuovi " + kindLow, "&eclicca per scegliere", () -> {
-            st.sel = "remove";
-            st.pick = -1;
-            redraw.run();
-        });
-        if (!warn) {
+        if (canAdd) {
+            bind(h, pop, "add", "&aaggiungi " + kindLow, "&eclicca per scegliere", () -> {
+                st.sel = "add";
+                redraw.run();
+            });
+        }
+        if (canRemove) {
+            bind(h, pop, "remove", "&crimuovi " + kindLow, "&eclicca per scegliere", () -> {
+                st.sel = "remove";
+                st.pick = -1;
+                redraw.run();
+            });
+        }
+        if (canReduce) {
             bind(h, pop, "riduci", "&6riduci " + kindLow, "&eclicca per scegliere", () -> {
                 st.sel = "riduci";
                 redraw.run();
@@ -547,6 +593,7 @@ public final class CmdPopups implements Listener {
         Consumer<String> onPick;      // dopo CONFERMA: il chiamante chiede il numero (askNumber) o la conferma (confirm): li mostrano i popup qui sotto
         Runnable onBack;              // X / INDIETRO
         Runnable history;             // la "i" (null = solo informazione)
+        boolean typed;                // numero scritto a mano (tastierino) invece del popup con +1/+10/-1/-10
     }
 
     /** Sessione del popup comandi: ricorda la selezione e come tornare al popup da numero / conferma. */
@@ -556,9 +603,36 @@ public final class CmdPopups implements Listener {
         Runnable again;
     }
 
-    /** True se tutti i comandi stanno in uno dei due popup (AGGIUNGI RIMUOVI IMPOSTA MAXA INFINITO AZZERA); altrimenti resta il popup vecchio. */
+    /** Varianti del popup comandi (1.99.1): ognuna mostra SOLO i comandi utilizzabili (niente tasti grigi); nome popup (GnCmdLayout) -> comandi nell'ordine di disegno. */
+    private static final Map<String, List<String>> CMD_POPS = new LinkedHashMap<>();
+
+    static {
+        CMD_POPS.put("completo", KNOWN);
+        CMD_POPS.put("cmd5", List.of("give", "remove", "set", "full", "reset"));
+        CMD_POPS.put("ridotto", SMALL);
+        CMD_POPS.put("cmdstam", List.of("set", "full", "infinite", "reset"));
+        CMD_POPS.put("cmdset", List.of("set", "reset"));
+        CMD_POPS.put("liv", List.of("give", "remove", "set", "infinite", "reset"));   // livelli staff: DAI / TOGLI livello, numero scritto a mano
+        CMD_POPS.put("passv", List.of("unlock", "set", "reset"));                      // pass staff
+        CMD_POPS.put("dailyv", List.of("unlock", "reset"));                            // giornaliera staff
+    }
+
+    /** Nome della variante che ha ESATTAMENTE questi comandi (qualsiasi ordine), null se non esiste. */
+    static String cmdPopOf(List<String> cmds) {
+        if (cmds == null) {
+            return null;
+        }
+        for (Map.Entry<String, List<String>> e : CMD_POPS.entrySet()) {
+            if (e.getValue().size() == cmds.size() && e.getValue().containsAll(cmds)) {
+                return e.getKey();
+            }
+        }
+        return null;
+    }
+
+    /** True se esiste una variante del popup con esattamente questi comandi; altrimenti resta il popup vecchio. */
     static boolean supports(List<String> cmds) {
-        return cmds != null && !cmds.isEmpty() && KNOWN.containsAll(cmds);
+        return cmds != null && !cmds.isEmpty() && cmdPopOf(cmds) != null;
     }
 
     private static String cmdName(String c) {
@@ -568,6 +642,7 @@ public final class CmdPopups implements Listener {
             case "set" -> "IMPOSTA";
             case "full" -> "MAXA";
             case "infinite" -> "INFINITO";
+            case "unlock" -> "SBLOCCA";
             case "reset" -> "AZZERA";
             default -> "";
         };
@@ -580,6 +655,7 @@ public final class CmdPopups implements Listener {
             case "set" -> "&9";
             case "full" -> "&e";
             case "infinite" -> "&d";
+            case "unlock" -> "&e";
             default -> "&6";
         };
     }
@@ -596,17 +672,11 @@ public final class CmdPopups implements Listener {
 
     private void drawCommands(Player p, Session s) {
         CmdSpec sp = s.spec;
-        boolean small = SMALL.containsAll(sp.cmds);
-        String pop = small ? "ridotto" : "completo";
-        List<String> ids = small ? SMALL : KNOWN;
+        String pop = cmdPopOf(sp.cmds);
+        List<String> ids = CMD_POPS.get(pop);
         GuiTitle g = new GuiTitle(plugin);
         sp.bg.draw.accept(g);
         GnUi.glyph(g, "cp." + pop);
-        for (String id : ids) {
-            if (!sp.cmds.contains(id)) {
-                GnUi.glyph(g, "cpf." + pop + "." + id);   // tasto non disponibile qui: velato
-            }
-        }
         if (s.sel != null) {
             GnUi.glyph(g, "cpo." + pop + "." + s.sel);
         }
@@ -621,22 +691,15 @@ public final class CmdPopups implements Listener {
         bind(h, pop, "back", "&cindietro", "&eclicca per tornare indietro", () -> leave(h, sp.onBack));
         bind(h, pop, "info", sp.history == null ? "&einformazioni" : "&bcronologia", sp.history == null ? "&7scegli un comando e premi conferma"
                 : "&eclicca per vedere la cronologia", sp.history == null ? null : () -> leave(h, sp.history));
-        for (String id : ids) {
-            if (sp.cmds.contains(id)) {
-                boolean num = NUMBERED.contains(id);
-                bind(h, pop, id, cmdColor(id) + cmdName(id).toLowerCase(Locale.ROOT), num ? "&eclicca per scegliere il numero" : "&eclicca per scegliere", () -> {
-                    s.sel = id;
-                    drawCommands(p, s);
-                    if (num) {
-                        sp.onPick.accept(id);   // il chiamante risponde con askNumber: il popup si estende qui sul posto (numberFromSession)
-                    }
-                });
-            } else {
-                bind(h, pop, id, "&8" + cmdName(id).toLowerCase(Locale.ROOT), "&7non disponibile qui", () -> {
-                    GuiMsg.send(plugin, p, "&7" + cmdName(id).toLowerCase(Locale.ROOT) + " non e' disponibile qui");
-                    h.fired = false;
-                });
-            }
+        for (String id : ids) {   // solo i comandi disponibili hanno un tasto (1.99.1: niente tasti grigi)
+            boolean num = NUMBERED.contains(id);
+            bind(h, pop, id, cmdColor(id) + (pop.equals("liv") && (id.equals("give") || id.equals("remove")) ? (id.equals("give") ? "dai livello" : "togli livello") : cmdName(id).toLowerCase(Locale.ROOT)), num ? "&eclicca per scegliere il numero" : "&eclicca per scegliere", () -> {
+                s.sel = id;
+                drawCommands(p, s);
+                if (num) {
+                    sp.onPick.accept(id);   // il chiamante risponde con askNumber: il popup si estende qui sul posto (numberFromSession)
+                }
+            });
         }
         bind(h, pop, "ok", "&aconferma", s.sel == null ? "&7scegli prima un comando" : "&eclicca per confermare", () -> {
             if (s.sel == null) {
@@ -673,7 +736,13 @@ public final class CmdPopups implements Listener {
         }
         long start = s.sel.equals("set") && cur >= 0 ? cur : 1;
         long v = Math.max(min, Math.min(max, start));
-        if (NUMBERED.contains(s.sel)) {
+        if (NUMBERED.contains(s.sel) && s.spec.typed) {
+            final Session ss = s;
+            drawWrite(p, s.spec.bg, min, max, "", onOk, () -> {
+                ss.sel = null;
+                drawCommands(p, ss);
+            });
+        } else if (NUMBERED.contains(s.sel) && s.spec.cmds.containsAll(NUMBERED)) {
             drawExt(p, s, barText, min, max, v, onOk);
         } else {
             drawNumber(p, s, barText, min, max, v, onOk);
@@ -714,11 +783,6 @@ public final class CmdPopups implements Listener {
         GuiTitle g = new GuiTitle(plugin);
         sp.bg.draw.accept(g);
         GnUi.glyph(g, "cp.cmdnum");
-        for (String id : NUMBERED) {
-            if (!sp.cmds.contains(id)) {
-                GnUi.glyph(g, "cpf.cmdnum." + id);
-            }
-        }
         GnUi.glyph(g, "cpo.cmdnum." + s.sel);
         title(g, pop, sp.title);
         tinyC2(g, rangeText(min, max), 244, GnCmdLayout.row(pop, "rng"), 68, DARK, null);
@@ -735,9 +799,7 @@ public final class CmdPopups implements Listener {
         });
         bind(h, pop, "info", "&einformazioni", List.of("&7valori: &f" + rangeText(min, max).toLowerCase(Locale.ROOT), "&7clicca il numero per scriverlo"), null);
         for (String id : NUMBERED) {
-            if (!sp.cmds.contains(id)) {
-                bind(h, pop, id, "&8" + cmdName(id).toLowerCase(Locale.ROOT), "&7non disponibile qui", null);
-            } else if (id.equals(s.sel)) {
+            if (id.equals(s.sel)) {
                 bind(h, pop, id, cmdColor(id) + cmdName(id).toLowerCase(Locale.ROOT), "&7scelto", null);
             } else {
                 bind(h, pop, id, cmdColor(id) + cmdName(id).toLowerCase(Locale.ROOT), "&eclicca per cambiare comando", () -> {
@@ -1038,13 +1100,15 @@ public final class CmdPopups implements Listener {
         UserProfileGui up = plugin.getUserProfile();
         Consumer<GuiTitle> bg = new UserProfileGui.ProfileBg(up, p.getUniqueId(), UserProfileGui.PAGE_MAIN);
         switch (name) {
-            case "ban", "mute", "warn" -> {
+            case "ban", "mute", "warn", "ban0", "mute0", "warn0", "warn4" -> {   // 0 = nessuna sanzione / nessun warn, warn4 = warn al massimo
                 SanctView v = new SanctView();
-                v.kind = name.toUpperCase(Locale.ROOT);
+                String base = name.replaceAll("[0-9]", "");
+                boolean none = name.endsWith("0");
+                v.kind = base.toUpperCase(Locale.ROOT);
                 v.bg = bgOf(bg);
-                v.status = () -> name.equals("warn") ? "" : "ATTIVO 12 GIORNI";
-                v.remainingMs = () -> 12 * DAY_MS;
-                v.warns = () -> 3;
+                v.status = () -> base.equals("warn") ? "" : none ? "NESSUN " + v.kind + " ATTIVO" : "ATTIVO 12 GIORNI";
+                v.remainingMs = () -> none ? 0L : 12 * DAY_MS;
+                v.warns = () -> name.equals("warn0") ? 0 : name.equals("warn4") ? 4 : 3;
                 v.add = () -> GuiMsg.send(plugin, p, "&7test: aggiungi " + name);
                 v.remove = () -> GuiMsg.send(plugin, p, "&7test: rimuovi " + name);
                 v.reduce = ms -> GuiMsg.send(plugin, p, "&7test: riduci " + name + " di " + ms + " ms");
@@ -1060,12 +1124,12 @@ public final class CmdPopups implements Listener {
                 }
                 ruleList(p, bg, "BAN", rules, r -> GuiMsg.send(plugin, p, "&7test: regola " + r.code()), () -> p.closeInventory());
             }
-            case "comandi", "ridotto" -> {
+            case "comandi", "ridotto", "cmd5", "cmdstam", "cmdset" -> {
                 CmdSpec sp = new CmdSpec();
                 sp.bg = bgOf(bg);
-                sp.title = "STANDARD";
+                sp.title = "STANDARDBALL";   // titolo lungo: deve stare intero nella barra (abbreviato se serve)
                 sp.status = "ORA 12/20";
-                sp.cmds = name.equals("ridotto") ? SMALL : KNOWN;
+                sp.cmds = name.equals("comandi") ? KNOWN : CMD_POPS.get(name);
                 UserProfilePowers ui = plugin.getProfileUi();
                 sp.onBack = () -> p.closeInventory();
                 sp.onPick = cmd -> Bukkit.getScheduler().runTask(plugin, () -> {
@@ -1080,7 +1144,7 @@ public final class CmdPopups implements Listener {
                 commands(p, sp);
             }
             case "qty", "qtyvar" -> plugin.getItemsGui().testQty(p, name.equals("qtyvar"));
-            default -> GuiMsg.send(plugin, p, "&7popup di prova: ban mute warn regole comandi ridotto qty qtyvar");
+            default -> GuiMsg.send(plugin, p, "&7popup di prova: ban mute warn ban0 mute0 warn0 warn4 regole comandi ridotto cmd5 cmdstam cmdset qty qtyvar");
         }
     }
 }

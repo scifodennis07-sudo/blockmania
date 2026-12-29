@@ -370,9 +370,9 @@ public final class UserProfileRewards implements Listener {
         final String type = s.type;
         UUID t = s.target;
         ui.openPowerCommands(staff, typeLabel(type), "ORA " + rewards().reached(t, type) + "/" + rewards().staffMaxLevel(type),
-                List.of("give", "remove", "set", "full", "infinite", "reset"),
+                type.equals("pass") ? List.of("unlock", "set", "reset") : List.of("give", "remove", "set", "infinite", "reset"),
                 cmd -> later(() -> runLevel(staff, s, type, cmd)),
-                () -> later(() -> show(staff, s)), rewardsBg(t, s));
+                () -> later(() -> show(staff, s)), rewardsBg(t, s), true);
     }
 
     private void runLevel(Player staff, Session s, String type, String cmd) {
@@ -393,6 +393,8 @@ public final class UserProfileRewards implements Listener {
                     "RIMUOVI " + label + " " + now + "/" + max, 1, Math.max(1, now),
                     v -> later(() -> applyLevel(staff, s, type, (int) Math.max(0, (long) rewards().reached(t, type) - v))),
                     () -> later(() -> show(staff, s)));
+            case "unlock" -> ui.confirm(staff, "Sbloccare tutti i livelli del pass di " + nameOf(t) + "?",
+                    rewardsBg(t, s), () -> applyLevel(staff, s, type, max), () -> later(() -> show(staff, s)));
             case "full" -> ui.confirm(staff, "Portare al massimo " + Rewards.italianType(type) + " di " + nameOf(t) + "?",
                     rewardsBg(t, s), () -> applyLevel(staff, s, type, max), () -> later(() -> show(staff, s)));
             case "infinite" -> ui.confirm(staff, "Rendere infinito " + Rewards.italianType(type) + " di " + nameOf(t) + "?",
@@ -440,7 +442,7 @@ public final class UserProfileRewards implements Listener {
     /** Giornaliera: i comandi agiscono sui 7 giorni della settimana in corso (quelli che il player vede: ritirato / da ritirare), senza dare coin. */
     private void dailyMenu(Player staff, Session s) {
         UUID t = s.target;
-        ui.openPowerCommands(staff, "GIORNALIERA", "RITIRATI " + rewards().weekDone(t) + "/7 GIORNI", List.of("give", "remove", "set", "full", "reset"),
+        ui.openPowerCommands(staff, "GIORNALIERA", "RITIRATI " + rewards().weekDone(t) + "/7 GIORNI", List.of("unlock", "reset"),
                 cmd -> later(() -> runDaily(staff, s, cmd)),
                 () -> later(() -> show(staff, s)), rewardsBg(t, s));
     }
@@ -463,6 +465,8 @@ public final class UserProfileRewards implements Listener {
             // IMPOSTA n: ritirati i primi n giorni, gli altri da ritirare
             case "set" -> ui.askNumber(staff, "setta giorni", "SETTA GIORNI " + now + "/7", 0, 7,
                     v -> later(() -> setWeek(staff, s, (1 << (int) v) - 1)), back);
+            case "unlock" -> ui.confirm(staff, "Sbloccare la giornaliera di " + nameOf(t) + " (ritiro subito, senza attesa)?",
+                    rewardsBg(t, s), () -> unlockDaily(staff, s), back);
             case "full" -> ui.confirm(staff, "Segnare tutti i 7 giorni ritirati a " + nameOf(t) + "?",
                     rewardsBg(t, s), () -> setWeek(staff, s, 0x7F), back);
             // dal popup comandi: sfondo = ricompense + popup comandi scuriti (confirm li prende dal popup aperto)
@@ -505,6 +509,19 @@ public final class UserProfileRewards implements Listener {
         }
         rewards().setWeekMask(t, mask);
         GuiMsg.send(plugin, staff, "&a" + nameOf(t) + ": giornaliera, giorni ritirati ora &f" + done + "&a/&f7&a." + when(t));
+        show(staff, s);
+    }
+
+    /** SBLOCCA: salta l'attesa dei minuti di gioco, il player ritira subito; se non si puo' dice il motivo. */
+    private void unlockDaily(Player staff, Session s) {
+        UUID t = s.target;
+        if (plugin.getStaffTasks() != null && !plugin.getStaffTasks().allows(staff, "set", "ricompense_daily", null, t, 0)) {
+            show(staff, s);
+            return;
+        }
+        String why = rewards().unlockDaily(t);
+        GuiMsg.send(plugin, staff, why == null ? "&a" + nameOf(t) + ": giornaliera sbloccata, puo' ritirare subito." + when(t)
+                : "&c" + nameOf(t) + ": non sbloccata, " + why + ".");
         show(staff, s);
     }
 

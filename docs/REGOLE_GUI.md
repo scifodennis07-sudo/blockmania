@@ -45,3 +45,12 @@ oggetti, varianti, shop, cronologia, liste...). Mai solo nella GUI dello screens
 ## Grafica
 - Stile dell'utente (docs/design-team/GUIDA_STILE.md nel repo pack), icone ridisegnate non scalate,
   nomi file minuscoli, allineamenti misurati al pixel.
+
+## Popup comandi e popup ricompense (1.99.1)
+- Testata (X rossa, barra titolo, i arancione) COPIATA da userprofile-19, identica alle altre GUI: anello alto 16 px nella riga slot alta (y32..47). Mai ridisegnata.
+- Titolo sempre intero e centrato nella barra: se supera 66 px si tolgono le vocali interne (STANDARDBALL -> STNDRDBLL), poi un punto finale.
+- Tasti comando = grafica originale (icona + etichetta, 62-64 px, quasi attaccati). Cliccabili = slot interi; il disegno puo' sconfinare di pochi px (max 10) SOLO su slot vuoti.
+- Un comando non utilizzabile NON si mostra (niente tasti grigi/velati): una variante del popup per ogni insieme di comandi (CmdPopups.CMD_POPS), tasto dispari centrato.
+- BAN/MUTE senza sanzione: solo AGGIUNGI; WARN senza warn: solo AGGIUNGI, al massimo: solo RIMUOVI.
+- Popup centrati a (95, 89) +-1 px; popup ricompense (livelli, pass, giornaliera): testata e frecce di pagina (slot 47-51) coincidono con gli slot cliccabili.
+- Controllo: `python3 -I tools/verifica_slot_popup.py <plugin>` (repo pack) prima di ogni consegna.

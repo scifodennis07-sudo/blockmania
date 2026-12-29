@@ -420,6 +420,12 @@ public final class UserProfilePowers implements Listener {
      */
     public void openPowerCommands(Player staff, String label, String status, List<String> cmds, Consumer<String> onPick, Runnable onBack,
                                   Consumer<GuiTitle> background) {
+        openPowerCommands(staff, label, status, cmds, onPick, onBack, background, false);
+    }
+
+    /** typed = il numero si scrive a mano col tastierino (niente +1/+10/-1/-10). */
+    public void openPowerCommands(Player staff, String label, String status, List<String> cmds, Consumer<String> onPick, Runnable onBack,
+                                  Consumer<GuiTitle> background, boolean typed) {
         if (!CmdPopups.supports(cmds)) {
             openCommands(staff, label, cmds, onPick, onBack, false, null, background);
             return;
@@ -431,6 +437,7 @@ public final class UserProfilePowers implements Listener {
         sp.cmds = List.copyOf(cmds);
         sp.onPick = onPick;
         sp.onBack = onBack;
+        sp.typed = typed;
         plugin.getCmdPopups().commands(staff, sp);
     }
 
