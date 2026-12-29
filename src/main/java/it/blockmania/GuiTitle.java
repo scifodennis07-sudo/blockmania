@@ -22,8 +22,29 @@ public final class GuiTitle {
     private Component result = Component.empty();
     private int cursor;
 
+    /** Popup sopra popup: livello 0 = normale, 1 e 2 = disegnati con i font "_b" / "_c" (strati sopra il popup di sotto). */
+    public int layer;
+    /** Titolo (e punto dove finisce) del popup di sotto, se questo e' sovrapposto: serve a ridisegnare questo popup da solo. */
+    public Component parentTitle;
+    public int parentEnd;
+
     public GuiTitle(BlockMania plugin) {
         this.plugin = plugin;
+    }
+
+    /** Titolo che continua un altro gia' costruito (popup sopra popup): il disegno di sotto resta, il nuovo si aggiunge dopo. */
+    public GuiTitle(BlockMania plugin, Component base, int end, int layer) {
+        this.plugin = plugin;
+        this.result = base;
+        this.cursor = end;
+        this.layer = layer;
+        this.parentTitle = base;
+        this.parentEnd = end;
+    }
+
+    /** Suffisso dei font dei popup per il livello di sovrapposizione. */
+    public String sfx() {
+        return layer == 0 ? "" : layer == 1 ? "_b" : "_c";
     }
 
     /** Dove si trova il cursore adesso (in pixel dall'inizio del titolo). */

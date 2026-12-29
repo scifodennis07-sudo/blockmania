@@ -288,6 +288,7 @@ public final class ProfileLists {
         fl.add(s.filters.size() > 1 ? "&esinistro su &8| &edestro giù &8| &f" + KeyIcons.SHIFT_RIGHT + "&e cerca" : "&f" + KeyIcons.SHIFT_RIGHT + "&e cerca");
         cp.bindTyped(h, POP, "filtro", "&bfiltra per", fl, ct -> filterClick(s, h, ct));
         cp.bind(h, POP, "prev", "&7pagina precedente", "&eclicca per scorrere", () -> redraw(s, s.page - 1));
+        cp.bind(h, POP, "pagbar", "&7pagina " + (s.page + 1), "&7usa le frecce per scorrere", null);
         cp.bind(h, POP, "next", "&7pagina successiva", "&eclicca per scorrere", () -> redraw(s, s.page + 1));
         if (s.rows.isEmpty()) {
             for (int sl : GnCmdLayout.slots(POP, "item10")) {

@@ -17,7 +17,17 @@ final class GnUi {
     /** Glifo 256x256 con la sua posizione naturale; dx = spostamento orizzontale in pixel (colonne di celle, righe). */
     static void glyph(GuiTitle g, String key, int dx) {
         GnGlyphs.G gl = GnGlyphs.get(key);
-        g.at(IMG + dx, "&f" + gl.ch(), gl.font(), gl.adv());
+        String font = gl.font();
+        if (g.layer > 0 && font.startsWith("minecraft:gn_cp_")) {
+            font += g.sfx();   // popup sopra popup: stessi disegni, font di uno strato piu' alto
+        }
+        g.at(IMG + dx, "&f" + gl.ch(), font, gl.adv());
+    }
+
+    /** Come glyph() ma senza cambiare font per il livello (velo del popup sopra popup). */
+    static void glyphRaw(GuiTitle g, String key) {
+        GnGlyphs.G gl = GnGlyphs.get(key);
+        g.at(IMG, "&f" + gl.ch(), gl.font(), gl.adv());
     }
 
     static void glyph(GuiTitle g, String key) {

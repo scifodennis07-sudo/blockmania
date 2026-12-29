@@ -76,6 +76,12 @@ public final class CmdPopups implements Listener {
         boolean chosen;       // premuto un tasto che porta via: da qui la chiusura e' voluta (R-ESC)
         boolean fired;        // anti doppio click
         int reopens;
+        String kind;          // tipo di popup (per il popup sopra popup)
+        net.kyori.adventure.text.Component title;   // titolo intero costruito (un popup che si apre sopra lo continua)
+        int end;              // dove finisce il titolo (px)
+        int layer;            // 0 = popup normale, 1/2 = sopra un altro popup
+        net.kyori.adventure.text.Component parentTitle;
+        int parentEnd;
         Session session;      // popup comandi: serve a numero / conferma per tornare al popup comandi
 
         @Override
@@ -123,7 +129,7 @@ public final class CmdPopups implements Listener {
         if (t.isEmpty()) {
             return;
         }
-        String font = "minecraft:gp_y" + y;
+        String font = "minecraft:gp_y" + y + g.sfx();
         int off = 0;
         for (String w : t.split(" ")) {
             if (w.isEmpty()) {
@@ -163,7 +169,7 @@ public final class CmdPopups implements Listener {
             sh.append((char) (NUM_SH + o));
         }
         int adv = n.length() * 6;
-        String font = "minecraft:gpn_y" + top;
+        String font = "minecraft:gpn_y" + top + g.sfx();
         g.at(x + 1 + GnUi.IMG, shadow + sh, font, adv);
         g.at(x + GnUi.IMG, color + n, font, adv);
     }
@@ -250,12 +256,53 @@ public final class CmdPopups implements Listener {
     }
 
     H holder(GuiTitle g, Bg bg) {
+        return holder(g, bg, null);
+    }
+
+    H holder(GuiTitle g, Bg bg, String kind) {
         H h = new H();
-        if (bg.finish != null) {
-            bg.finish.accept(g);
+        if (g.layer == 0 && bg.finish != null) {
+            bg.finish.accept(g);   // il titolo non velato va per ultimo; un popup sopra popup continua il titolo di sotto che ce l'ha gia'
         }
-        h.inv = Bukkit.createInventory(h, 54, g.build());
+        h.kind = kind;
+        h.title = g.build();
+        h.end = g.cursor();
+        h.layer = g.layer;
+        h.parentTitle = g.parentTitle;
+        h.parentEnd = g.parentEnd;
+        h.inv = Bukkit.createInventory(h, 54, h.title);
         return h;
+    }
+
+    /**
+     * Inizio del titolo di un popup. over = true: se in questo momento e' aperto un altro popup lo si lascia sotto (velato) e questo
+     * si disegna SOPRA (font _b / _c); se quello aperto e' lo stesso tipo di popup gia' sovrapposto (cambio pagina, cifra scritta...)
+     * si rifa' sopra lo stesso popup di sotto. Senza popup aperto o con over = false: sfondo normale.
+     */
+    GuiTitle begin(Player p, Bg bg, String kind, boolean over) {
+        H open = p.getOpenInventory().getTopInventory().getHolder() instanceof H oh ? oh : null;
+        if (over && open != null) {
+            net.kyori.adventure.text.Component pt = null;
+            int pe = 0;
+            int layer = 0;
+            if (kind.equals(open.kind) && open.layer > 0 && open.parentTitle != null) {
+                pt = open.parentTitle;
+                pe = open.parentEnd;
+                layer = open.layer;
+            } else if (!kind.equals(open.kind) && open.title != null && open.layer < 2) {
+                pt = open.title;
+                pe = open.end;
+                layer = open.layer + 1;
+            }
+            if (pt != null) {
+                GuiTitle g = new GuiTitle(plugin, pt, pe, layer);
+                GnUi.glyphRaw(g, layer == 1 ? "cp.velo2" : "cp.velo3");
+                return g;
+            }
+        }
+        GuiTitle g = new GuiTitle(plugin);
+        bg.draw.accept(g);
+        return g;
     }
 
     /** Intestazione comune: titolo nella barra (bianco con ombra) a cx2 = 189. */
@@ -422,7 +469,7 @@ public final class CmdPopups implements Listener {
                 tinyC2(g, captionOf(st.sel), 189, GnCmdLayout.row(pop, "cap"), 118, DARK, null);
             }
         }
-        H h = holder(g, v.bg);
+        H h = holder(g, v.bg, "sanct");
         String kindLow = v.kind.toLowerCase(Locale.ROOT);
         Runnable redraw = () -> drawSanctions(p, v, st);
         bind(h, pop, "x", "&cindietro", "&eclicca per tornare al profilo", () -> leave(h, v.back));
@@ -590,8 +637,7 @@ public final class CmdPopups implements Listener {
         int pg = Math.floorMod(page, pages);
         int first = pg * PER_PAGE;
         int shown = Math.min(PER_PAGE, rules.size() - first);
-        GuiTitle g = new GuiTitle(plugin);
-        bg.draw.accept(g);
+        GuiTitle g = begin(p, bg, "regole", true);
         GnUi.glyph(g, "cp.lista");
         for (int i = 0; i < shown; i++) {
             int row = i / 5;
@@ -608,7 +654,7 @@ public final class CmdPopups implements Listener {
             tinyC2(g, rules.get(first + i).code(), 2 * r[0] + r[2], GnCmdLayout.row("lista", "c" + row), r[2] - 2, WHITE, GRP_SHADOW[grp]);
         }
         digitsC2(g, (pg + 1) + "/" + pages, 189, GnCmdLayout.row("lista", "pag"));
-        H h = holder(g, bg);
+        H h = holder(g, bg, "regole");
         bind(h, "lista", "x", "&cindietro", "&eclicca per tornare indietro", () -> leave(h, onBack));
         bind(h, "lista", "info", "&einformazioni", List.of("&7regole: &f" + rules.size(), "&7pagina: &f" + (pg + 1) + "/" + pages), null);
         if (pages > 1) {
@@ -659,6 +705,7 @@ public final class CmdPopups implements Listener {
         CMD_POPS.put("ridotto", SMALL);
         CMD_POPS.put("cmdstam", List.of("set", "full", "infinite", "reset"));
         CMD_POPS.put("cmdset", List.of("set", "reset"));
+        CMD_POPS.put("cmdsolo", List.of("set"));                                      // solo IMPOSTA: tasto centrato
         CMD_POPS.put("liv", List.of("give", "remove", "set", "infinite", "reset"));   // livelli staff: DAI / TOGLI livello, numero scritto a mano
         CMD_POPS.put("colpo", List.of("give", "remove", "set", "full", "reset", "slots"));   // colpo potenziato: + SLOT massimi
         CMD_POPS.put("passv", List.of("unlock", "set", "reset"));                      // pass staff
@@ -773,7 +820,7 @@ public final class CmdPopups implements Listener {
         tinyC2(g, sp.status, 189, GnCmdLayout.row(pop, "cap1"), 118, DARK, null);
         tinyC2(g, s.sel == null ? "SCEGLI UN COMANDO" : s.sel.equals("give") || s.sel.equals("remove") || s.sel.equals("set") ? "SCEGLI IL NUMERO"
                 : cmdName(s.sel) + ": CONFERMA", 189, GnCmdLayout.row(pop, "cap2"), 118, DARK, null);
-        H h = holder(g, sp.bg);
+        H h = holder(g, sp.bg, "cmds");
         h.session = s;
         s.again = () -> drawCommands(p, s);
         bind(h, pop, "x", "&cindietro", "&eclicca per tornare indietro", () -> leave(h, sp.onBack));
@@ -875,7 +922,7 @@ public final class CmdPopups implements Listener {
             tinyC2(g, captionOf(barText, sp.title), 189, capY, 118, DARK, null);
         }
         numberInField(g, pop, value);
-        H h = holder(g, sp.bg);
+        H h = holder(g, sp.bg, "ext");
         h.session = s;
         s.again = () -> drawCommands(p, s);
         Consumer<Long> redraw = v -> drawExt(p, s, barText, min, max, v, onOk);
@@ -922,15 +969,14 @@ public final class CmdPopups implements Listener {
     private void drawNumber(Player p, Session s, String barText, long min, long max, long value, LongConsumer onOk) {
         String pop = "numero";
         CmdSpec sp = s.spec;
-        GuiTitle g = new GuiTitle(plugin);
-        sp.bg.draw.accept(g);
+        GuiTitle g = begin(p, sp.bg, "numero", true);
         GnUi.glyph(g, "cp.numero");
         String shown = String.valueOf(value);
         title(g, pop, cmdName(s.sel));
         tinyC2(g, captionOf(barText, sp.title), 189, GnCmdLayout.row(pop, "cap1"), 124, DARK, null);
         tinyC2(g, rangeText(min, max), 189, GnCmdLayout.row(pop, "cap2"), 124, DARK, null);
         numberInField(g, pop, value);
-        H h = holder(g, sp.bg);
+        H h = holder(g, sp.bg, "numero");
         h.session = s;
         Runnable back = () -> s.again.run();
         Consumer<Long> redraw = v -> drawNumber(p, s, barText, min, max, v, onOk);
@@ -958,8 +1004,7 @@ public final class CmdPopups implements Listener {
         String t = text.length() > maxLen ? text.substring(0, maxLen) : text;
         final String tt = t;
         java.util.function.Function<Boolean, GuiTitle> mk = cursorOn -> {
-            GuiTitle g = new GuiTitle(plugin);
-            bg.draw.accept(g);
+            GuiTitle g = begin(p, bg, "scrivi", true);
             GnUi.glyph(g, "cp.scrivi");
             int[] f = GnCmdLayout.rect(pop, "num");
             int x0 = f[0] + (f[2] - (6 * tt.length() + 3)) / 2;
@@ -974,7 +1019,7 @@ public final class CmdPopups implements Listener {
             return g;
         };
         GuiTitle g = mk.apply(true);
-        H h = holder(g, bg);
+        H h = holder(g, bg, "scrivi");
         Runnable back = () -> onBack.run();
         bind(h, pop, "x", "&cindietro", "&eclicca per tornare senza cambiare", () -> leave(h, back));
         bind(h, pop, "back", "&cindietro", "&eclicca per tornare senza cambiare", () -> leave(h, back));
@@ -1016,7 +1061,7 @@ public final class CmdPopups implements Listener {
             }
             on[0] = !on[0];
             GuiTitle gg = mk.apply(on[0]);
-            if (bg.finish != null) {
+            if (gg.layer == 0 && bg.finish != null) {
                 bg.finish.accept(gg);
             }
             GuiToast gt = plugin.getGuiToast();
@@ -1037,12 +1082,11 @@ public final class CmdPopups implements Listener {
         }
         String pop = "conferma";
         CmdSpec sp = s.spec;
-        GuiTitle g = new GuiTitle(plugin);
-        sp.bg.draw.accept(g);
+        GuiTitle g = begin(p, sp.bg, "conferma", true);
         GnUi.glyph(g, "cp.conferma");
         title(g, pop, cmdName(s.sel));
         confirmText(g, pop, text);
-        H h = holder(g, sp.bg);
+        H h = holder(g, sp.bg, "conferma");
         h.session = s;
         Runnable back = () -> s.again.run();
         bind(h, pop, "x", "&cindietro", "&eclicca per tornare ai comandi", back);
@@ -1083,12 +1127,11 @@ public final class CmdPopups implements Listener {
     /** Conferma standalone (stesso popup "conferma"): title nella barra, text nelle 2 righe; SI = onYes, INDIETRO / X = onNo. */
     void confirm(Player p, Bg bg, String title, String text, Runnable onYes, Runnable onNo) {
         String pop = "conferma";
-        GuiTitle g = new GuiTitle(plugin);
-        bg.draw.accept(g);
+        GuiTitle g = begin(p, bg, "conferma", true);
         GnUi.glyph(g, "cp.conferma");
         title(g, pop, title, 84);
         confirmText(g, pop, text);
-        H h = holder(g, bg);
+        H h = holder(g, bg, "conferma");
         bind(h, pop, "x", "&cindietro", "&eclicca per annullare", () -> leave(h, onNo));
         bind(h, pop, "back", "&cindietro", "&eclicca per annullare", () -> leave(h, onNo));
         bind(h, pop, "info", "&einformazioni", "&7" + GnUi.safe(text).toLowerCase(Locale.ROOT), null);
@@ -1100,14 +1143,13 @@ public final class CmdPopups implements Listener {
     void number(Player p, Bg bg, String title, String cap1, long min, long max, long value, LongConsumer onOk, Runnable onBack) {
         String pop = "numero";
         long v = Math.max(min, Math.min(max, value));
-        GuiTitle g = new GuiTitle(plugin);
-        bg.draw.accept(g);
+        GuiTitle g = begin(p, bg, "numero", true);
         GnUi.glyph(g, "cp.numero");
         title(g, pop, title, 84);
         tinyC2(g, cap1, 189, GnCmdLayout.row(pop, "cap1"), 124, DARK, null);
         tinyC2(g, rangeText(min, max), 189, GnCmdLayout.row(pop, "cap2"), 124, DARK, null);
         numberInField(g, pop, v);
-        H h = holder(g, bg);
+        H h = holder(g, bg, "numero");
         Consumer<Long> redraw = nv -> number(p, bg, title, cap1, min, max, nv, onOk, onBack);
         bind(h, pop, "x", "&cindietro", "&eclicca per tornare indietro", () -> leave(h, onBack));
         bind(h, pop, "back", "&cindietro", "&eclicca per tornare indietro", () -> leave(h, onBack));
