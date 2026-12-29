@@ -64,14 +64,15 @@ public final class UserProfileGui implements Listener {
     /** Pagina 1 unificata: stessi slot dello staffprofile pag1: barra grado 27-32, pezzetti rank 36-41, pannello 3x2 (33,34,35 / 42,43,44). */
     // ONDATA 5 punto I: la STAMINA sta nella STESSA posizione della pagina 2 (riga 3, y91, fissa); tutto il resto scende di una riga.
     private static final boolean P1_V5 = Ondata5Glyphs.USER_P1_STAMINA_ON_TOP;
-    private static final int[] S_U_GRADE = P1_V5 ? new int[]{36, 37, 38, 39, 40} : new int[]{27, 28, 29, 30, 31};
-    private static final int[] S_U_RANKS = P1_V5 ? new int[]{45, 46, 47, 48, 49} : new int[]{36, 37, 38, 39, 40};
-    private static final int[] S_U_RESET = P1_V5 ? new int[]{42} : new int[]{33};
-    private static final int[] S_U_HIST = P1_V5 ? new int[]{43} : new int[]{34};
-    private static final int[] S_U_PEXA = P1_V5 ? new int[]{44} : new int[]{35};
-    private static final int[] S_U_VIPADD = P1_V5 ? new int[]{51} : new int[]{42};
-    private static final int[] S_U_VIPMOD = P1_V5 ? new int[]{52} : new int[]{43};
-    private static final int[] S_U_RANKS_BTN = P1_V5 ? new int[]{53} : new int[]{44};
+    // 2.1.1 (Dennis): barre GRADO e RANK da 3 slot; i 6 tasti sono celle da 2 slot, 3 colonne x 2 righe (riga 4: 39-40 | 41-42 | 43-44, riga 5: 48-49 | 50-51 | 52-53)
+    private static final int[] S_U_GRADE = P1_V5 ? new int[]{36, 37, 38} : new int[]{27, 28, 29, 30, 31};
+    private static final int[] S_U_RANKS = P1_V5 ? new int[]{45, 46, 47} : new int[]{36, 37, 38, 39, 40};
+    private static final int[] S_U_RESET = P1_V5 ? new int[]{39, 40} : new int[]{33};
+    private static final int[] S_U_HIST = P1_V5 ? new int[]{41, 42} : new int[]{34};
+    private static final int[] S_U_PEXA = P1_V5 ? new int[]{43, 44} : new int[]{35};
+    private static final int[] S_U_VIPADD = P1_V5 ? new int[]{48, 49} : new int[]{42};
+    private static final int[] S_U_VIPMOD = P1_V5 ? new int[]{50, 51} : new int[]{43};
+    private static final int[] S_U_RANKS_BTN = P1_V5 ? new int[]{52, 53} : new int[]{44};
     /** Riga 5 (y127..142): due celle neutre senza tacche, scadenza VIP (barra a sinistra, slot 45-48) e ultimo accesso (cella a destra, slot 50-53). */
     private static final int[] S_U_VIPEXP = {45, 46, 47, 48};
     private static final int[] S_U_LASTSEEN = {50, 51, 52, 53};
@@ -794,22 +795,16 @@ public final class UserProfileGui implements Listener {
         setAll(h, S_U_GRADE, pane(vip == null ? "&fPLAYER" : ProfilePopups.gradeColor(vip) + ProfilePopups.gradeName(vip), vl), null);
 
         List<String> ranks = orderedRanks(sr.ranksOf(target));
-        int n = Math.min(4, ranks.size());
-        if (n == 0) {
+        if (ranks.isEmpty()) {
             setAll(h, S_U_RANKS, pane("&7nessun rank speciale", List.of("&7possibili: &fyoutuber, streamer, booster, partner")), null);
         } else {
-            int[] spans = UserPage1Glyphs.spans(n);
-            int slot = 0;
-            for (int i = 0; i < spans.length && i < n; i++) {
-                String id = ranks.get(i);
+            // la barra da 3 slot ha fino a 4 pezzi (non sono slot interi): ogni slot mostra l'elenco di tutti i rank con la loro scadenza
+            List<String> lines = new ArrayList<>();
+            for (String id : ranks) {
                 long ex = sr.rankExpiry(target, id);
-                ItemStack st = pane(rankColor(id) + id.toUpperCase(java.util.Locale.ROOT), List.of(
-                        "&7rank speciale: &f" + id.toUpperCase(java.util.Locale.ROOT),
-                        "&7scadenza: &f" + (ex > 0 ? DATE.format(Instant.ofEpochMilli(ex)) : "permanente")));
-                for (int k = 0; k < spans[i] && slot < S_U_RANKS.length; k++, slot++) {
-                    set(h, S_U_RANKS[slot], st, null);
-                }
+                lines.add(rankColor(id) + id.toUpperCase(java.util.Locale.ROOT) + "&7: &f" + (ex > 0 ? DATE.format(Instant.ofEpochMilli(ex)) : "permanente"));
             }
+            setAll(h, S_U_RANKS, pane("&7rank speciali: &f" + ranks.size(), lines), null);
         }
         // ONDATA 4 punto 11: in basso torna la STAMINA (le 2 celle neutre scadenza / ultimo accesso sono tolte: la scadenza VIP sta nel grado)
         setAll(h, S_U_STAMINA, staminaItem(target), "stamina");
@@ -869,10 +864,7 @@ public final class UserProfileGui implements Listener {
 
     private static String rankColor(String id) {
         return switch (id) {
-            case "youtuber" -> "&c";
-            case "streamer" -> "&5";
-            case "booster" -> "&d";
-            case "partner" -> "&b";
+            case "youtuber", "streamer", "booster", "partner" -> ProfilePopups.specialColor(id);   // toni sobri (colori del pack)
             default -> "&f";
         };
     }
@@ -1400,7 +1392,7 @@ public final class UserProfileGui implements Listener {
             return;
         }
         plugin.getProfilePopups().vipRank(p, plugin.getCmdPopups().bgOf(bg), "AGGIUNGI VIP", "SCEGLI IL RANK", nameOf(target), null,
-                grade -> vipAddDuration(p, target, bg, again, grade, new ProfilePopups.Duration(false, 30)), again);
+                grade -> vipAddDuration(p, target, bg, again, grade, new ProfilePopups.Duration(false, 30)), () -> { }, again);
     }
 
     private void vipAddDuration(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again, String grade, ProfilePopups.Duration start) {
@@ -1419,116 +1411,66 @@ public final class UserProfileGui implements Listener {
         }, () -> vipAddDuration(p, target, bg, again, grade, d));
     }
 
-    /** MODIFICA VIP: + giorni, - giorni, cambia rank, cambia durata, rimuovi (tutto con la conferma). */
+    /**
+     * MODIFICA VIP (2.1.1): si apre DIRETTAMENTE sulla lista dei cinque gradi. Il grado attuale ha il bordo "selezionato" e, cliccato, apre le info (da quando,
+     * scadenza, ricompense) con TOGLI VIP; i gradi piu' alti chiedono la conferma dell'upgrade; i piu' bassi sono grigi (si sale soltanto: per scendere si toglie il VIP).
+     * La scadenza resta quella di prima. Ogni azione passa da un popup di conferma.
+     */
     private void vipMod(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again) {
         if (!authorize(p, target, "profile", "edit", 0)) {
             return;
         }
         SpecialRanks sr = SpecialRanks.of(plugin);
-        String grade = sr.vipOf(target);
-        if (grade == null) {
+        String cur = sr.vipOf(target);
+        if (cur == null) {
             GuiMsg.send(plugin, p, "&c" + nameOf(target) + " non è VIP: per dargli il VIP usa AGGIUNGI VIP.");
             again.run();
             return;
         }
-        ProfilePopups.VipModSpec s = new ProfilePopups.VipModSpec();
-        s.grade = grade;
-        s.expiry = sr.vipExpiry(target);
-        s.who = nameOf(target);
-        s.back = again;
-        s.plus = () -> vipDaysAsk(p, target, true, bg, again);
-        s.minus = () -> vipDaysAsk(p, target, false, bg, again);
-        s.rank = () -> vipChangeRank(p, target, bg, again);
-        s.duration = () -> vipSetDuration(p, target, bg, again);
-        s.remove = () -> confirmPopup(p, bg, "MODIFICA VIP", "Togliere il rank " + ProfilePopups.gradeName(grade) + " a " + nameOf(target) + "?", () -> {
-            SpecialRanks.of(plugin).setVip(target, null, 0);
-            done(p, target, "VIP tolto", "profile.edit vip remove " + nameOf(target),
-                    "Hai tolto il rank " + ProfilePopups.gradeName(grade) + " a " + nameOf(target) + ": ora è un giocatore normale.");
-            again.run();
-        }, () -> vipMod(p, target, bg, again));
-        plugin.getProfilePopups().vipMod(p, plugin.getCmdPopups().bgOf(bg), s);
+        plugin.getProfilePopups().vipRank(p, plugin.getCmdPopups().bgOf(bg), "MODIFICA VIP", "SCEGLI IL NUOVO RANK", nameOf(target), cur,
+                grade -> vipUpgrade(p, target, bg, again, grade),
+                () -> vipInfo(p, target, bg, again),
+                again);
     }
 
-    private void vipDaysAsk(Player p, UUID target, boolean plus, Consumer<GuiTitle> bg, Runnable again) {
-        if (SpecialRanks.of(plugin).vipExpiry(target) <= 0) {
-            GuiMsg.send(plugin, p, "&c" + nameOf(target) + " ha il VIP permanente, che non scade mai: per dargli una scadenza usa DURATA.");
-            vipMod(p, target, bg, again);
-            return;
-        }
-        plugin.getCmdPopups().number(p, plugin.getCmdPopups().bgOf(bg), plus ? "+ GIORNI" : "- GIORNI", plus ? "GIORNI DA AGGIUNGERE" : "GIORNI DA TOGLIERE",
-                1, ProfilePopups.MAX_DAYS, 1, days -> vipDays(p, target, plus, days, bg, again), () -> vipMod(p, target, bg, again));
-    }
-
-    private void vipDays(Player p, UUID target, boolean plus, long days, Consumer<GuiTitle> bg, Runnable again) {
-        SpecialRanks sr = SpecialRanks.of(plugin);
-        long cur = sr.vipExpiry(target);
-        String grade = sr.vipOf(target);
-        if (grade == null || cur <= 0) {
-            again.run();   // nel frattempo e' cambiato: niente da fare
-            return;
-        }
-        long next = cur + (plus ? 1 : -1) * days * ProfilePopups.DAY_MS;
-        Runnable back = () -> vipDaysAsk(p, target, plus, bg, again);
-        if (next <= System.currentTimeMillis()) {
-            // togliendo tutti quei giorni il VIP e' gia' scaduto: si toglie il grado (con conferma)
-            confirmPopup(p, bg, "MODIFICA VIP", "Con " + days + " giorni in meno il VIP di " + nameOf(target) + " finisce subito: toglierlo?", () -> {
-                sr.setVip(target, null, 0);
-                done(p, target, "VIP tolto (-" + days + " giorni)", "profile.edit vip remove " + nameOf(target) + " -" + days + "g",
-                        "Hai tolto il rank VIP a " + nameOf(target) + ": togliendo " + days + " giorni la durata era già finita.");
-                again.run();
-            }, back);
-            return;
-        }
-        confirmPopup(p, bg, "MODIFICA VIP", (plus ? "Aggiungere " : "Togliere ") + days + " giorni al VIP di " + nameOf(target) + "?", () -> {
-            sr.setVip(target, grade, next);
-            done(p, target, "VIP " + (plus ? "+" : "-") + days + " giorni", "profile.edit vip " + (plus ? "plus " : "minus ") + days + "g " + nameOf(target),
-                    "Hai " + (plus ? "aggiunto " : "tolto ") + days + " giorni " + (plus ? "al" : "dal") + " rank " + ProfilePopups.gradeName(grade) + " di " + nameOf(target) + ".");
-            again.run();
-        }, back);
-    }
-
-    private void vipChangeRank(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again) {
+    /** Conferma e upgrade del grado (mai verso un grado piu' basso: la lista non lo permette e qui si ricontrolla). */
+    private void vipUpgrade(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again, String grade) {
         SpecialRanks sr = SpecialRanks.of(plugin);
         String cur = sr.vipOf(target);
-        if (cur == null) {
-            again.run();
+        if (cur == null || SpecialRanks.VIP_GRADES.indexOf(grade) <= SpecialRanks.VIP_GRADES.indexOf(cur)) {
+            vipMod(p, target, bg, again);   // nel frattempo e' cambiato (o grado non piu' alto): si ricarica la lista
             return;
         }
-        plugin.getProfilePopups().vipRank(p, plugin.getCmdPopups().bgOf(bg), "MODIFICA VIP", "SCEGLI IL NUOVO RANK", nameOf(target), cur, grade -> {
-            Runnable back = () -> vipChangeRank(p, target, bg, again);
-            confirmPopup(p, bg, "MODIFICA VIP", "Cambiare il rank di " + nameOf(target) + " da " + ProfilePopups.gradeName(cur) + " a " + ProfilePopups.gradeName(grade) + "?", () -> {
-                long exp = sr.vipExpiry(target);   // la durata resta quella di prima
-                sr.setVip(target, grade, exp);
-                done(p, target, "rank VIP " + ProfilePopups.gradeName(cur) + " -> " + ProfilePopups.gradeName(grade),
-                        "profile.edit vip rank " + grade + " " + nameOf(target),
-                        "Hai cambiato il rank di " + nameOf(target) + " da " + ProfilePopups.gradeName(cur) + " a " + ProfilePopups.gradeName(grade) + ".");
-                again.run();
-            }, back);
+        confirmPopup(p, bg, "UPGRADE VIP", "Upgrade da " + ProfilePopups.gradeName(cur) + " a " + ProfilePopups.gradeName(grade) + " per " + nameOf(target) + "?", () -> {
+            String now = sr.vipOf(target);
+            if (now == null || SpecialRanks.VIP_GRADES.indexOf(grade) <= SpecialRanks.VIP_GRADES.indexOf(now)) {
+                vipMod(p, target, bg, again);
+                return;
+            }
+            sr.setVip(target, grade, sr.vipExpiry(target));   // la durata resta quella di prima
+            done(p, target, "upgrade VIP " + ProfilePopups.gradeName(now) + " -> " + ProfilePopups.gradeName(grade),
+                    "profile.edit vip rank " + grade + " " + nameOf(target),
+                    "Hai cambiato il rank di " + nameOf(target) + " da " + ProfilePopups.gradeName(now) + " a " + ProfilePopups.gradeName(grade) + ".");
+            again.run();
         }, () -> vipMod(p, target, bg, again));
     }
 
-    private void vipSetDuration(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again) {
+    /** Info del grado attuale: da quando, scadenza, ricompense e TOGLI VIP (con conferma). */
+    private void vipInfo(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again) {
         SpecialRanks sr = SpecialRanks.of(plugin);
         String grade = sr.vipOf(target);
         if (grade == null) {
             again.run();
             return;
         }
-        long exp = sr.vipExpiry(target);
-        int left = exp <= 0 ? 30 : (int) Math.max(1, Math.min(ProfilePopups.MAX_DAYS, (exp - System.currentTimeMillis() + ProfilePopups.DAY_MS - 1) / ProfilePopups.DAY_MS));
-        vipDurationAsk(p, target, bg, again, grade, new ProfilePopups.Duration(exp <= 0, left));
-    }
-
-    private void vipDurationAsk(Player p, UUID target, Consumer<GuiTitle> bg, Runnable again, String grade, ProfilePopups.Duration start) {
-        plugin.getProfilePopups().vipDuration(p, plugin.getCmdPopups().bgOf(bg), "MODIFICA VIP", grade, nameOf(target), start, d -> {
-            long ms = d.millis();
-            confirmPopup(p, bg, "MODIFICA VIP", "Impostare la durata del VIP di " + nameOf(target) + " a " + durText(ms) + " da adesso?", () -> {
-                SpecialRanks.of(plugin).setVip(target, grade, ms > 0 ? System.currentTimeMillis() + ms : 0);
-                done(p, target, "durata VIP: " + durText(ms), "profile.edit vip duration " + nameOf(target) + " " + durText(ms),
-                        "Hai impostato la durata del rank " + ProfilePopups.gradeName(grade) + " di " + nameOf(target) + " a " + durText(ms) + " da adesso.");
-                again.run();
-            }, () -> vipDurationAsk(p, target, bg, again, grade, d));
-        }, () -> vipMod(p, target, bg, again));
+        plugin.getProfilePopups().vipInfo(p, plugin.getCmdPopups().bgOf(bg), grade, nameOf(target), sr.vipSince(target), sr.vipExpiry(target),
+                () -> confirmPopup(p, bg, "TOGLI VIP", "Togliere il rank " + ProfilePopups.gradeName(grade) + " a " + nameOf(target) + "?", () -> {
+                    SpecialRanks.of(plugin).setVip(target, null, 0);
+                    done(p, target, "VIP tolto", "profile.edit vip remove " + nameOf(target),
+                            "Hai tolto il rank " + ProfilePopups.gradeName(grade) + " a " + nameOf(target) + ": ora è un giocatore normale.");
+                    again.run();
+                }, () -> vipInfo(p, target, bg, again)),
+                () -> vipMod(p, target, bg, again));
     }
 
     /**

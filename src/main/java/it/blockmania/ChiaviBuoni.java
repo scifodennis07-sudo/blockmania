@@ -50,8 +50,58 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
     public static final String BUONI = "buoni";
     public static final String ASSEGNI = "assegni";
     public static final List<String> KEY_TYPES = List.of("comune", "rara", "epica", "mitica");
-    /** Celle del popup buoni (il popup e' disegnato per 5). */
+    /** Celle del popup buoni (il popup e' disegnato per 5: i 5 gradi VIP). */
     public static final int BUONI_MAX = 5;
+    /** Durate dei buoni VIP in giorni (0 = permanente), nell'ordine dei 4 pulsanti del popup. */
+    public static final int[] BUONI_DURATE = {7, 14, 30, 0};
+    /** custom_model_data del primo buono-grado (pack: items/stick.json, buono_grado_<grado>); gli altri seguono l'ordine dei gradi. */
+    public static final int BUONO_GRADO_CMD = 6120;
+
+    /** Un buono VIP: grado (vip..royal) e giorni (0 = permanente). */
+    public record Voucher(String grade, int days) {
+    }
+
+    /** Id del tipo di un buono-grado: "vip-7g", "royal-perm". */
+    public static String voucherType(String grade, int days) {
+        return VipGrades.normalize(grade) + "-" + (days <= 0 ? "perm" : days + "g");
+    }
+
+    /** Legge un id "vip-7g" / "royal-perm"; null se non e' un buono-grado (es. i vecchi buoni coin della config). */
+    public static Voucher parseVoucher(String type) {
+        if (type == null) {
+            return null;
+        }
+        int i = type.lastIndexOf('-');
+        if (i <= 0) {
+            return null;
+        }
+        String g = type.substring(0, i).toLowerCase(Locale.ROOT);
+        String d = type.substring(i + 1).toLowerCase(Locale.ROOT);
+        if (!VipGrades.ALL.contains(g)) {
+            return null;
+        }
+        if (d.equals("perm")) {
+            return new Voucher(g, 0);
+        }
+        if (d.endsWith("g")) {
+            try {
+                int n = Integer.parseInt(d.substring(0, d.length() - 1));
+                for (int ok : BUONI_DURATE) {
+                    if (ok == n && n > 0) {
+                        return new Voucher(g, n);
+                    }
+                }
+            } catch (NumberFormatException ignored) {
+                // non e' un numero: non e' un buono-grado
+            }
+        }
+        return null;
+    }
+
+    /** "7 giorni" / "permanente". */
+    public static String durationText(int days) {
+        return days <= 0 ? "permanente" : days + " giorni";
+    }
     /** Pezzi massimi che un solo clic / comando trasforma in item. */
     public static final int MAX_PER_CLICK = 256;
     private static final long DAY_MS = 86_400_000L;
@@ -116,17 +166,21 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
             case ASSEGNI:
                 return plugin.getRewards().chequeTypes();
             default:
-                ConfigurationSection s = cfg().getConfigurationSection("buoni.tipi");
-                List<String> out = new ArrayList<>();
-                if (s != null) {
-                    for (String k : s.getKeys(false)) {
-                        if (out.size() < BUONI_MAX) {
-                            out.add(k.toLowerCase(Locale.ROOT));
-                        }
-                    }
-                }
-                return out;
+                return VOUCHER_TYPES;
         }
+    }
+
+    /** I 20 buoni-grado: 5 gradi x 4 durate (i vecchi buoni coin della config restano incassabili ma non si danno piu'). */
+    private static final List<String> VOUCHER_TYPES = buildVoucherTypes();
+
+    private static List<String> buildVoucherTypes() {
+        List<String> out = new ArrayList<>();
+        for (String g : VipGrades.ALL) {
+            for (int d : BUONI_DURATE) {
+                out.add(voucherType(g, d));
+            }
+        }
+        return List.copyOf(out);
     }
 
     private String path(UUID id, String cat, String type) {
@@ -159,7 +213,11 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
         String def = type.toUpperCase(Locale.ROOT);
         String raw = switch (cat) {
             case CHIAVI -> cfg().getString("chiavi." + type + ".label", def);
-            case BUONI -> cfg().getString("buoni.tipi." + type + ".label", def);
+            case BUONI -> {
+                Voucher v = parseVoucher(type);
+                yield v != null ? v.grade().toUpperCase(Locale.ROOT) + " " + durationText(v.days()).toUpperCase(Locale.ROOT)
+                        : cfg().getString("buoni.tipi." + type + ".label", def);
+            }
             default -> cfg().getString("cheques." + type + ".label", def);
         };
         return raw;
@@ -241,6 +299,10 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
 
     /** Buono: id null = anteprima (popup), senza ID e non incassabile. */
     public ItemStack voucherItem(String tipo, String id) {
+        Voucher v = parseVoucher(tipo);
+        if (v != null) {
+            return gradeVoucherItem(v, tipo, id);
+        }
         ConfigurationSection t = cfg().getConfigurationSection("buoni.tipi." + tipo);
         if (t == null) {
             return null;
@@ -267,6 +329,71 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
         LoreWrap.fix(m);
         it.setItemMeta(m);
         return it;
+    }
+
+    /** Buono VIP: nome e testo nel colore del grado (stessi colori di profilo / tab / chat), un modello per grado. */
+    private ItemStack gradeVoucherItem(Voucher v, String tipo, String id) {
+        String col = ProfilePopups.gradeColor(v.grade());
+        String gname = ProfilePopups.gradeName(v.grade());
+        ItemStack it = new ItemStack(Material.STICK);
+        ItemMeta m = it.getItemMeta();
+        m.setCustomModelData(cfg().getInt("buoni.cmd-grado." + v.grade(), BUONO_GRADO_CMD + VipGrades.ALL.indexOf(v.grade())));
+        m.displayName(plugin.text(col + "&lbuono " + gname + " " + durationText(v.days())));
+        List<net.kyori.adventure.text.Component> lore = new ArrayList<>();
+        lore.add(plugin.text(" "));
+        lore.add(plugin.text("&7grado: " + col + gname));
+        lore.add(plugin.text("&7durata: &f" + durationText(v.days())));
+        lore.add(plugin.text(" "));
+        lore.add(plugin.text("&7tasto destro: incassa"));
+        if (id != null) {
+            lore.add(plugin.text("&8ID: " + id));
+            m.getPersistentDataContainer().set(vouchId, PersistentDataType.STRING, id);
+            m.getPersistentDataContainer().set(vouchTipo, PersistentDataType.STRING, tipo);
+        }
+        m.lore(lore);
+        LoreWrap.fix(m);
+        it.setItemMeta(m);
+        return it;
+    }
+
+    /**
+     * Regole del buono-grado per un player: null = si puo' incassare, altrimenti il motivo (il buono resta al player).
+     * Un grado PIU' ALTO di quello del buono non si abbassa mai; stesso grado = proroga (se e' gia' permanente non serve);
+     * grado piu' basso o nessun VIP = si imposta il grado del buono.
+     */
+    String voucherRefusal(UUID id, Voucher v) {
+        SpecialRanks sr = SpecialRanks.of(plugin);
+        String cur = sr.vipOf(id);
+        if (cur == null) {
+            return null;
+        }
+        int have = VipGrades.ALL.indexOf(cur);
+        int want = VipGrades.ALL.indexOf(v.grade());
+        if (have > want) {
+            return "&cNon ho incassato il buono: hai già il grado " + ProfilePopups.gradeName(cur)
+                    + ", più alto di " + ProfilePopups.gradeName(v.grade()) + ". Il buono resta tuo.";
+        }
+        if (have == want && sr.vipExpiry(id) == 0L) {
+            return "&cNon ho incassato il buono: hai già " + ProfilePopups.gradeName(cur) + " permanente. Il buono resta tuo.";
+        }
+        return null;
+    }
+
+    /** Applica il buono-grado (dopo voucherRefusal == null). Torna il testo del premio. */
+    String applyVoucher(UUID id, Voucher v) {
+        SpecialRanks sr = SpecialRanks.of(plugin);
+        String cur = sr.vipOf(id);
+        long now = System.currentTimeMillis();
+        long exp;
+        if (v.days() <= 0) {
+            exp = 0L;
+        } else if (cur != null && cur.equals(v.grade())) {
+            exp = Math.max(now, sr.vipExpiry(id)) + v.days() * DAY_MS;   // stesso grado: si somma ai giorni che restano
+        } else {
+            exp = now + v.days() * DAY_MS;
+        }
+        sr.setVip(id, v.grade(), exp);
+        return ProfilePopups.gradeName(v.grade()) + " " + durationText(v.days());
     }
 
     /** Valore fisso (coin) degli assegni coin / blockcoin presi dal conto; 0 = a sorte come prima. */
@@ -513,6 +640,14 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
 
     private void redeem(Player p, ItemStack item, String id, String tipo) {
         String b = "buoni-emessi." + id;
+        Voucher gv = parseVoucher(tipo);
+        if (gv != null && yml.contains(b) && !yml.getBoolean(b + ".usato", false)) {
+            String no = voucherRefusal(p.getUniqueId(), gv);
+            if (no != null) {
+                GuiMsg.sendTiny(plugin, p, no);
+                return;
+            }
+        }
         ConfigurationSection prize = tipo == null ? null : cfg().getConfigurationSection("buoni.tipi." + tipo + ".premio");
         if (!yml.contains(b) || yml.getBoolean(b + ".usato", false)) {
             consume(p, item);   // copia / buono gia' incassato: ritirato senza premio
@@ -520,7 +655,7 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
             plugin.getLogger().warning("Buono " + id + " non valido usato da " + p.getName());
             return;
         }
-        if (prize == null) {
+        if (prize == null && gv == null) {
             GuiMsg.sendTiny(plugin, p, "&cNon ho incassato il buono: il tipo " + tipo + " non ha un premio configurato, il buono resta tuo. Avvisa lo staff");
             return;
         }
@@ -529,7 +664,7 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
         yml.set(b + ".usato-il", System.currentTimeMillis());
         dirty = true;
         consume(p, item);
-        String what = applyPrize(p, prize);
+        String what = gv != null ? applyVoucher(p.getUniqueId(), gv) : applyPrize(p, prize);
         effect(p, "buoni.effetto");
         GuiMsg.sendTiny(plugin, p, cfg().getString("buoni.messaggio", "&7hai incassato un buono: &6%valore%")
                 .replace("%valore%", what).replace("%id%", id).replace("%player%", p.getName()));

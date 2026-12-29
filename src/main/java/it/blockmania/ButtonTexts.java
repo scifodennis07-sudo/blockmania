@@ -48,6 +48,7 @@ public final class ButtonTexts {
         l("grado successivo", "Sceglie il grado sopra a questo.");
         l("rank precedenti", "Mostra i rank che vengono prima.");
         l("rank successivi", "Mostra i rank che vengono dopo.");
+        l("togli vip", "Toglie il VIP al player (poi chiede la conferma).");
         l("informazioni", "Spiega cosa puoi fare in questa schermata.");
         l("info", "Spiega cosa puoi fare in questa schermata.");
         l("info turni", "Spiega come funzionano i turni.");
@@ -234,6 +235,11 @@ public final class ButtonTexts {
         id("sanc", "Azzera mute, ban, warn e cronologia.");
         id("moves", "Mostra gli spostamenti di soldi del player.");
         id("buys", "Mostra gli acquisti fatti dal player.");
+        id("togli", "Toglie il VIP al player (poi chiede la conferma).");
+        id("ric", "Elenca le ricompense di questo grado.");
+        for (int i = 0; i < 4; i++) {
+            id("dur" + i, "Sceglie per quanto tempo vale il buono.");
+        }
         id("grado", "Mostra il grado scelto: usa le frecce per cambiarlo.");
 
         // etichette che sono solo righe di una lista o nomi propri: non servono descrizioni di pulsante
