@@ -454,6 +454,9 @@ public final class ProfileLists {
     }
 
     private static String duration(long ms) {
+        if (SanctionMath.isPermanent(ms)) {
+            return "PERMANENTE";
+        }
         long s = ms / 1000;
         long d = s / 86400;
         long h = (s % 86400) / 3600;

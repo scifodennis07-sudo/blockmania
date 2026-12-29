@@ -55,6 +55,8 @@ public final class GuiToast {
 
     private final BlockMania plugin;
     private final Map<UUID, State> states = new HashMap<>();
+    /** Titolo che il client vede adesso per un inventario il cui titolo e' stato cambiato a posteriori (retitle): quello di Bukkit resta il primo. */
+    private final Map<Inventory, Component> retitled = new java.util.WeakHashMap<>();
     private boolean broken;
 
     private static final class State {
@@ -140,7 +142,7 @@ public final class GuiToast {
             states.put(id, s);
         }
         s.inv = view.getTopInventory();
-        s.base = view.title();
+        s.base = titleOf(p);
         s.end = GuiTitle.endOf(s.base);
         s.type = t;
         s.lines = lines;
@@ -156,6 +158,38 @@ public final class GuiToast {
         final State fs = s;
         s.task = Bukkit.getScheduler().runTaskTimer(plugin, () -> tick(p, fs), 0L, 1L);
         return true;
+    }
+
+    /**
+     * Cambia SOLO il titolo della GUI aperta (le GUI che si aggiornano da sole: stamina, numeri, barre...): reinvia il titolo con lo stesso
+     * container id, senza chiudere ne' riaprire (nessun InventoryCloseEvent, il mouse non si muove, il toast in corso resta). L'inventario deve
+     * essere quello aperto adesso. False = non riuscito: il chiamante riapre l'inventario come faceva prima.
+     */
+    public boolean retitle(Player p, Inventory inv, Component title) {
+        if (p == null || inv == null || title == null || !p.isOnline() || p.getOpenInventory().getTopInventory() != inv) {
+            return false;
+        }
+        State s = states.get(p.getUniqueId());
+        if (s != null && s.inv == inv) {
+            // c'e' un toast sopra: si ridisegna lui, sul titolo nuovo, al prossimo tick
+            retitled.put(inv, title);
+            s.base = title;
+            s.end = GuiTitle.endOf(title);
+            s.shown = -1;
+            return true;
+        }
+        if (!send(p, title)) {
+            return false;
+        }
+        retitled.put(inv, title);
+        return true;
+    }
+
+    /** Titolo che il giocatore vede adesso nella GUI aperta (tiene conto dei retitle). */
+    public Component titleOf(Player p) {
+        InventoryView view = p.getOpenInventory();
+        Component t = retitled.get(view.getTopInventory());
+        return t != null ? t : view.title();
     }
 
     /** Toglie subito il toast (es. alla chiusura della GUI): niente da reinviare. */
@@ -179,7 +213,7 @@ public final class GuiToast {
         if (view.getTopInventory() != s.inv) {
             // la GUI e' stata sostituita (popup, pagina nuova): il toast resta, sul titolo nuovo
             s.inv = view.getTopInventory();
-            s.base = view.title();
+            s.base = titleOf(p);
             s.end = GuiTitle.endOf(s.base);
             s.shown = -1;
         }

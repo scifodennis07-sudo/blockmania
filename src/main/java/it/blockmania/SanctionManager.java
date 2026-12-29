@@ -51,7 +51,15 @@ public final class SanctionManager implements Listener {
 
         /** Frazione di barra piena: rimanente / durata iniziale (0..1). */
         public double fraction() {
+            if (permanent()) {
+                return 1.0;   // permanente: barra piena fissa
+            }
             return totalMs <= 0 ? 0 : Math.max(0, Math.min(1.0, remainingMs() / (double) totalMs));
+        }
+
+        /** true per permaban / permamute (anche quelli gia' salvati con la durata in miliardi di giorni). */
+        public boolean permanent() {
+            return active && (SanctionMath.isPermanent(totalMs) || SanctionMath.isPermanent(endMs - System.currentTimeMillis()));
         }
     }
 
@@ -395,7 +403,82 @@ public final class SanctionManager implements Listener {
         fire(p);
     }
 
+    /** Prefisso della nota di una voce REMOVE che toglie UN warn preciso (id della voce ADD di quel warn). */
+    private static final String WARN_ID = "warn-id:";
+
+    /**
+     * I warn attivi, dal piu' vecchio al piu' nuovo (max 4), ricavati dalla cronologia: ADD = aggiunge, REMOVE = toglie quello indicato
+     * (o l'ultimo, per le voci vecchie), RESET = azzera. Se la cronologia non torna col contatore si tengono gli ultimi ADD.
+     */
+    public synchronized List<Entry> activeWarns(UUID p) {
+        List<Entry> act = new ArrayList<>();
+        for (Entry e : entries.values()) {
+            if (!e.target().equals(p) || e.kind() != Kind.WARN) {
+                continue;
+            }
+            switch (e.action()) {
+                case "ADD" -> act.add(e);
+                case "REMOVE" -> {
+                    long id = removedWarnId(e);
+                    boolean done = false;
+                    if (id > 0) {
+                        for (int i = 0; i < act.size(); i++) {
+                            if (act.get(i).id() == id) {
+                                act.remove(i);
+                                done = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (!done && !act.isEmpty()) {
+                        act.remove(act.size() - 1);
+                    }
+                }
+                case "RESET" -> act.clear();
+                default -> { }
+            }
+        }
+        int n = warns(p);
+        while (act.size() > n && !act.isEmpty()) {
+            act.remove(0);
+        }
+        return act;
+    }
+
+    private static long removedWarnId(Entry e) {
+        String n = e.note() == null ? "" : e.note();
+        if (n.startsWith(WARN_ID)) {
+            try {
+                return Long.parseLong(n.substring(WARN_ID.length()).trim());
+            } catch (NumberFormatException ex) {
+                return 0;
+            }
+        }
+        return 0;
+    }
+
+    /** Righe di tooltip di UN warn, come la cronologia dei ban: chi l'ha dato, quando, motivo e nota staff (se c'e'). */
+    public static List<String> warnLore(Entry e) {
+        List<String> lore = new ArrayList<>();
+        String by = e.byName() == null || e.byName().isBlank() ? "sistema" : e.byName().replace('&', ' ').trim();
+        lore.add("&7dato da: &f" + by);
+        lore.add("&7quando: &f" + java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+                .format(java.time.Instant.ofEpochMilli(e.time()).atZone(java.time.ZoneId.of("Europe/Rome"))));
+        String why = reasonText(e).replace('&', ' ').trim();
+        lore.add("&7motivo: &f" + (why.isBlank() ? "non indicato" : why));
+        String note = staffNote(e);
+        if (!note.isBlank()) {
+            lore.add("&7nota: &f" + note);
+        }
+        return lore;
+    }
+
     public void removeWarn(UUID p, UUID by) {
+        removeWarn(p, by, 0L);
+    }
+
+    /** Toglie un warn: quello con id voce = warnEntryId (cosi' lo staff sceglie quale), 0 = l'ultimo. */
+    public void removeWarn(UUID p, UUID by, long warnEntryId) {
         synchronized (this) {
             State s = states.get(p);
             if (s == null || s.warns <= 0) {
@@ -406,7 +489,7 @@ public final class SanctionManager implements Listener {
                 s.noteType = 0;
                 s.noteMs = 0;
             }
-            record(p, Kind.WARN, "REMOVE", by, 0, "", "");
+            record(p, Kind.WARN, "REMOVE", by, 0, "", warnEntryId > 0 ? WARN_ID + warnEntryId : "");
             save();
         }
         fire(p);
@@ -844,6 +927,9 @@ public final class SanctionManager implements Listener {
 
     /** "2g 3h 4m 5s", senza le parti a zero. */
     public static String fmt(long ms) {
+        if (SanctionMath.isPermanent(ms)) {
+            return "permanente";   // mai "miliardi di giorni"
+        }
         long s = Math.max(0, ms) / 1000;
         if (s == 0) {
             return "0s";

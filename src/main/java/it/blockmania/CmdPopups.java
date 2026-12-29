@@ -319,6 +319,8 @@ public final class CmdPopups implements Listener {
         int maxWarns = 4;
         Runnable add;                             // CONFERMA con AGGIUNGI: apre la scelta regola
         Runnable remove;                          // CONFERMA con RIMUOVI
+        java.util.function.IntFunction<List<String>> warnInfo;   // WARN: righe del tooltip del warn n (chi, quando, motivo, nota), null = nessun dettaglio
+        java.util.function.IntConsumer removeWarn;               // WARN: CONFERMA con RIMUOVI su un warn scelto (indice 0..3)
         LongConsumer reduce;                      // CONFERMA con RIDUCI: millisecondi da togliere
         Runnable history;                         // la "i" arancione = cronologia
         Runnable back;                            // X / INDIETRO
@@ -487,8 +489,18 @@ public final class CmdPopups implements Listener {
             for (int i = 0; i < 4; i++) {
                 final int idx = i;
                 boolean full = i < warns;
-                bind(h, pop, "t" + i, full ? "&6warn " + (i + 1) : "&7libero", full && "remove".equals(st.sel) ? "&eclicca per sceglierlo" : null,
-                        full && "remove".equals(st.sel) ? () -> {
+                boolean pickable = full && "remove".equals(st.sel);
+                List<String> tip = new ArrayList<>();
+                List<String> info = full && v.warnInfo != null ? v.warnInfo.apply(i) : null;
+                if (info != null) {
+                    tip.addAll(info);
+                }
+                if (pickable) {
+                    tip.add("");
+                    tip.add(st.pick == idx ? "&aquesto e' il warn che toglierai" : "&eclicca per sceglierlo");
+                }
+                bind(h, pop, "t" + i, full ? "&6warn " + (i + 1) : "&7libero", tip.isEmpty() ? null : tip,
+                        pickable ? () -> {
                             st.pick = idx;
                             redraw.run();
                         } : null);
@@ -514,6 +526,15 @@ public final class CmdPopups implements Listener {
                     if (none) {
                         GuiMsg.send(plugin, p, "&cNon c'è nessun " + kindLow + " da togliere a questo giocatore.");
                         h.fired = false;
+                    } else if (warn && v.removeWarn != null) {
+                        int which = st.pick >= 0 ? st.pick : warns == 1 ? 0 : -1;
+                        if (which < 0) {
+                            GuiMsg.send(plugin, p, "&7Scegli quale warn togliere: clicca uno dei warn qui sopra, poi premi conferma.");
+                            h.fired = false;
+                        } else {
+                            final int pickIdx = which;
+                            leave(h, () -> v.removeWarn.accept(pickIdx));
+                        }
                     } else {
                         leave(h, v.remove);
                     }

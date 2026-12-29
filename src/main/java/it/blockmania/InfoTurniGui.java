@@ -249,7 +249,15 @@ public final class InfoTurniGui implements Listener {
         }
         Data d = data(h.target);
         if (!d.sig().equals(h.sig) && System.currentTimeMillis() - h.openedAt >= REDRAW_MS) {
-            open(p, h.target, h.ctx);   // numeri cambiati: titolo nuovo
+            // numeri cambiati: titolo nuovo, reinviato con lo stesso container id (niente chiusura/riapertura)
+            GuiToast gt = plugin.getGuiToast();
+            if (gt != null && gt.retitle(p, h.inventory, title(h, d))) {
+                h.sig = d.sig();
+                h.openedAt = System.currentTimeMillis();
+                fill(p, h, d);
+            } else {
+                open(p, h.target, h.ctx);
+            }
             return;
         }
         fill(p, h, d);

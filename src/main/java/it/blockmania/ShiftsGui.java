@@ -117,7 +117,7 @@ public final class ShiftsGui implements Listener {
                 if (p.getOpenInventory().getTopInventory().getHolder() instanceof Holder h) {
                     View v = views.get(p.getUniqueId());
                     if (v != null && !sig(p, v).equals(h.sig)) {   // (anche a mezzanotte: cambia il giorno e la GUI riparte vuota)
-                        open(p);   // cambiata la fascia in corso, un "serve staff", ...
+                        redraw(p, h, v);   // cambiata la fascia in corso, un "serve staff", ...
                     }
                 }
             }
@@ -190,9 +190,22 @@ public final class ShiftsGui implements Listener {
 
     private void refreshViewers() {
         for (Player p : Bukkit.getOnlinePlayers()) {
-            if (p.getOpenInventory().getTopInventory().getHolder() instanceof Holder && views.containsKey(p.getUniqueId())) {
-                open(p);
+            if (p.getOpenInventory().getTopInventory().getHolder() instanceof Holder h && views.containsKey(p.getUniqueId())) {
+                redraw(p, h, views.get(p.getUniqueId()));
             }
+        }
+    }
+
+    /** Aggiornamento da solo: cambia SOLO il titolo (stesso container id), senza chiudere ne' riaprire la GUI; se non riesce la riapre come prima. */
+    private void redraw(Player p, Holder h, View v) {
+        GuiTitle g = new GuiTitle(plugin);
+        drawBoard(g, p, v, 0);
+        GuiToast gt = plugin.getGuiToast();
+        if (gt != null && gt.retitle(p, h.inventory, g.build())) {
+            h.sig = sig(p, v);
+            fill(p, h, v);
+        } else {
+            open(p);
         }
     }
 

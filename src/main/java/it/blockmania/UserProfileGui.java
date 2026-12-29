@@ -362,8 +362,8 @@ public final class UserProfileGui implements Listener {
         if (st == null || !st.active()) {
             return 0;
         }
-        if (st.endMs() <= 0 || st.totalMs() <= 0) {
-            return n;   // permanente / senza scadenza
+        if (st.endMs() <= 0 || st.totalMs() <= 0 || st.permanent()) {
+            return n;   // permanente / senza scadenza: barra piena fissa
         }
         long left = st.endMs() - System.currentTimeMillis();
         if (left <= 0) {
@@ -645,7 +645,14 @@ public final class UserProfileGui implements Listener {
         Snap s = snap(h.target);
         String sg = sig(h.target, s);
         if (!sg.equals(h.sig)) {
-            openHolder(p, build(p, h.target, h.page));
+            // cambia solo il titolo (barre, stamina, grado...): reinvio del titolo con lo stesso container id, senza chiudere ne' riaprire
+            GuiToast gt = plugin.getGuiToast();
+            if (gt != null && gt.retitle(p, h.inventory, title(h.target, s, h.page))) {
+                h.sig = sg;
+                fill(h, h.target, s);
+            } else {
+                openHolder(p, build(p, h.target, h.page));
+            }
         } else {
             fill(h, h.target, s);   // solo lore: si aggiorna al volo senza richiudere
         }
@@ -1001,8 +1008,8 @@ public final class UserProfileGui implements Listener {
         String color = fromWarns && st.active() ? "&5" : st.active() ? "&c" : "&7";
         if (st.active()) {
             lore.add("&7stato: " + color + "attivo");
-            if (st.endMs() <= 0 || st.totalMs() <= 0) {
-                lore.add("&7mancano: &fpermanente");
+            if (st.endMs() <= 0 || st.totalMs() <= 0 || st.permanent()) {
+                lore.add("&7durata: &fPERMANENTE");
             } else {
                 lore.add("&7mancano: &f" + dur(Math.max(0, st.endMs() - now)));
                 lore.add("&7durata: &f" + dur(st.totalMs()) + " &8(iniziale)");
@@ -1103,6 +1110,9 @@ public final class UserProfileGui implements Listener {
     // ------------------------------------------------------------------
 
     private static String dur(long ms) {
+        if (SanctionMath.isPermanent(ms)) {
+            return "PERMANENTE";
+        }
         long s = Math.max(0, ms / 1000);
         long d = s / 86400;
         long h = (s % 86400) / 3600;
@@ -1730,6 +1740,25 @@ public final class UserProfileGui implements Listener {
         v.warns = () -> plugin.getSanctions().warns(target);
         v.add = () -> sanctionPick(p, target, kind, "add", page);
         v.remove = () -> sanctionPick(p, target, kind, "remove", page);
+        if (kind == SanctionManager.Kind.WARN) {
+            // ogni warn (1..4) mostra chi l'ha dato, quando, motivo e nota staff; RIMUOVI toglie proprio quello scelto
+            v.warnInfo = i -> {
+                List<SanctionManager.Entry> l = plugin.getSanctions().activeWarns(target);
+                return i >= 0 && i < l.size() ? SanctionManager.warnLore(l.get(i)) : null;
+            };
+            v.removeWarn = i -> {
+                List<SanctionManager.Entry> l = plugin.getSanctions().activeWarns(target);
+                long id = i >= 0 && i < l.size() ? l.get(i).id() : 0L;
+                if (!p.isOnline()) {
+                    return;
+                }
+                if (!authorize(p, target, "sanctions", "undo", 0)) {
+                    back(p, target);
+                    return;
+                }
+                doSanction(p, target, kind, "remove", 0, id);
+            };
+        }
         v.reduce = cut -> reduceBy(p, target, kind, page, cut);
         v.history = () -> Bukkit.getScheduler().runTask(plugin, () -> openHistory(p, target, kind));
         v.back = () -> back(p, target);
@@ -1777,7 +1806,7 @@ public final class UserProfileGui implements Listener {
     }
 
     private static String left(long ms) {
-        return ms > 10L * 365 * 86_400_000L ? "permanente" : SanctionManager.fmt(ms).trim();
+        return SanctionMath.isPermanent(ms) ? "PERMANENTE" : SanctionManager.fmt(ms).trim();
     }
 
     /** RIDUCI dal popup: toglie cutMs alla sanzione attiva (deve restarne almeno un po'). */
@@ -1834,6 +1863,11 @@ public final class UserProfileGui implements Listener {
     }
 
     private void doSanction(Player p, UUID target, SanctionManager.Kind kind, String cmd, long minutes) {
+        doSanction(p, target, kind, cmd, minutes, 0L);
+    }
+
+    /** warnEntryId = id della voce ADD del warn da togliere (solo RIMUOVI warn; 0 = l'ultimo). */
+    private void doSanction(Player p, UUID target, SanctionManager.Kind kind, String cmd, long minutes, long warnEntryId) {
         String k = kind.name().toLowerCase(java.util.Locale.ROOT);
         String verb = cmd.equals("add") ? k : "undo";
         if (!authorize(p, target, "sanctions", verb, 0)) {
@@ -1863,7 +1897,7 @@ public final class UserProfileGui implements Listener {
             default -> {
                 switch (cmd) {
                     case "add" -> sm.addWarn(target, by, "profilo staff");
-                    case "remove" -> sm.removeWarn(target, by);
+                    case "remove" -> sm.removeWarn(target, by, warnEntryId);
                     default -> sm.resetWarns(target, by);
                 }
             }

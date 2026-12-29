@@ -123,6 +123,13 @@ public final class PauseGui implements Listener {
         g.atComponent(g.cursor(), Component.empty(), -7);   // cursore 7 px indietro (come confirmOver)
         ShiftsGui.tinyCentered(plugin, g, "SEI ANDATO IN PAUSA PER:", CX, PHRASE_FONT, "&#535353", null, 0);
         ShiftsGui.tinyCentered(plugin, g, clock(elapsed), CX, TIMER_FONT, "&f", "&#444444", 0);
+        // il popup e' gia' aperto (timer che avanza ogni secondo): si cambia SOLO il titolo, senza chiudere ne' riaprire
+        if (p.getOpenInventory().getTopInventory().getHolder() instanceof Holder cur) {
+            GuiToast gt = plugin.getGuiToast();
+            if (gt != null && gt.retitle(p, cur.inventory, g.build())) {
+                return;
+            }
+        }
         h.inventory = Bukkit.createInventory(h, 54, g.build());
         List<String> lore = new ArrayList<>();
         lore.add("&7durata: &f" + clock(elapsed));
