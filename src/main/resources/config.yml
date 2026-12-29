@@ -2991,3 +2991,9 @@ lanciapalle-fpv:
 # Per tornare al modello originale metti false.
 lanciapalle-mani:
   enabled: true
+  # true = le mani sono quelle della SKIN VERA del giocatore (braccia classic/slim con maniche, cambiano se cambia skin):
+  # il lanciapalle porta il profilo del giocatore e uno shader del pack (assets/minecraft/shaders/core/entity.vsh) sposta le UV
+  # dei due cubi-braccio sulla skin. Serve il pack aggiornato. false = mani color pelle tinte dalla skin (sistema vecchio).
+  # Se la tecnica non riesce (profilo non costruibile) il plugin ripiega da solo sulle mani tinte.
+  # Solo per te: /bm lanciapalle skin <on|off|auto>   Prova senza rete: /bm lanciapalle skintest <n> [slim] | off
+  skin-reale: true

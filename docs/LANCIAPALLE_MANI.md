@@ -14,3 +14,11 @@ Nessun codice e' stato modificato.
 
 ## Stato: CABLATO in 1.94.0 (ramo `lanciapalle-cablato`)
 Posa 9 = mani, di default (`lanciapalle-fpv.enabled: true`, `pose: 9`). Shift = cmd 5900 -> 5901 secco; sparo = 6 tick di rinculo (5910-15 / 5920-25) + mini zoom 3 tick (`fire-zoom`) + scossa camera opzionale (`camera-kick`, spenta). Niente ricarica/equipaggia/transizioni per questa posa. `/bm lanciapalle pose off` = modello originale per chi lo vuole.
+
+## Skin reale (1.99.10, ramo `mani-skin`)
+Le due mani non sono piu' scatole tinte ma i VERI bracci della skin del giocatore (classic o slim, con manica). Tecnica (come
+`bradleyq/stable_player_display`, CC0): special model `minecraft:player_head` nel modello del lanciapalle (composite: arma + braccio
+destro + braccio sinistro), il display trasforma il cubo-testa in un braccio 4x12x4 (o 3x12x4) e lo shader `entity.vsh` del pack
+sposta le UV dalla regione testa alla regione braccio della stessa skin. Il plugin mette sul lanciapalle il componente `profile`
+del giocatore (skin firmata) + `custom_model_data` flag 0 = true (+ stringa "slim"). Config: `lanciapalle-mani.skin-reale` (default true),
+per giocatore `/bm lanciapalle skin on|off|auto`, prova `/bm lanciapalle skintest <n> [slim]|off`. Fallback: flag false = mani tinte.
