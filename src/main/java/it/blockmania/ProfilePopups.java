@@ -283,7 +283,7 @@ public final class ProfilePopups {
 
     /** Nomi dei popup di prova di questa classe (dati finti, sopra la pagina 2 del profilo di chi li apre). */
     static final List<String> TESTS = List.of("reset", "cronologia", "viprank", "viprankmod", "vipdurata", "vipdurataperm", "vipmod", "rankspec",
-            "cronolista", "ruoli", "confermaprofilo", "numeroprofilo");
+            "cronolista", "ruoli", "confermaprofilo", "numeroprofilo", "chiavi", "assegni", "buoni");
 
     /** Apre il popup di prova; false se il nome non e' uno dei suoi. */
     public boolean test(Player p, String name) {
@@ -293,6 +293,7 @@ public final class ProfilePopups {
         Runnable close = p::closeInventory;
         Consumer<String> say = t -> GuiMsg.send(plugin, p, "&7test: " + t);
         switch (name) {
+            case "chiavi", "assegni", "buoni" -> plugin.getChiaviPopups().open(p, p.getUniqueId(), name, raw, close);   // 2.0.4: -10 -1 [n] +1 +10
             case "reset" -> reset(p, bg, p.getName(), say, close);
             case "cronologia" -> history(p, bg, p.getName(), say, close);
             case "viprank" -> vipRank(p, bg, "AGGIUNGI VIP", "SCEGLI IL RANK", p.getName(), null, say, close);
