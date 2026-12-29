@@ -1,5 +1,6 @@
 package it.blockmania;
 
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.title.Title;
@@ -2214,18 +2215,34 @@ public final class Rewards implements Listener {
     }
 
     /**
-     * SLOT MACHINE DEI NUMERI come TITLE al centro dello schermo (solo assegni coin / blockcoin): le cifre girano (&k) e si fermano una alla volta
-     * da sinistra, ogni tick (durata cheques.animation-ticks, default 40 = 2 s), tick durante il giro e suono finale. Il premio e' gia' stato dato:
-     * l'animazione e' solo scena (anche se il player esce).
+     * SLOT MACHINE DEI NUMERI come TITLE al centro dello schermo (solo assegni coin / blockcoin): le cifre scorrono DAVVERO come i rulli di una slot
+     * (0 1 2 ... 9 0 1 ..., niente caratteri a caso ne' &k), piu' lente di prima, e si fermano UNA ALLA VOLTA da sinistra rallentando
+     * (cheques.slot.*: step-ticks, first-stop-ticks, stop-gap-ticks, slow-steps). Il premio e' gia' stato dato: l'animazione e' solo scena
+     * (anche se il player esce). Cifre grandi dipinte del pack (font cheques.slot.font) se cheques.slot.custom-font e' true (default true).
      */
     private void roll(Player player, String kind, int value) {
         UUID id = player.getUniqueId();
         rolling.add(id);
         String digits = String.valueOf(value);
         String label = label(kind);
-        String color = plugin.getConfig().getString("cheques.title-color", "&e");
-        int total = Math.max(8, plugin.getConfig().getInt("cheques.animation-ticks", 40));
-        int every = Math.max(2, total / (digits.length() + 1));   // tick tra una cifra che si ferma e la successiva
+        var c = plugin.getConfig();
+        String color = c.getString("cheques.title-color", "&e");
+        int step = Math.max(1, c.getInt("cheques.slot.step-ticks", 3));
+        int slow = Math.max(0, c.getInt("cheques.slot.slow-steps", 3));
+        int first = Math.max(step * 4, c.getInt("cheques.slot.first-stop-ticks", 30));
+        int gap = Math.max(step * 2, c.getInt("cheques.slot.stop-gap-ticks", 16));
+        boolean custom = c.getBoolean("cheques.slot.custom-font", true);
+        Key font = null;
+        if (custom) {
+            try {
+                font = Key.key(c.getString("cheques.slot.font", "minecraft:slot_cifre"));
+            } catch (Exception ex) {
+                custom = false;   // nome del font non valido: cifre normali
+            }
+        }
+        final boolean customFont = custom;
+        final Key titleFont = font;
+        final int end = ChequeRules.totalTicks(digits.length(), first, gap);
         new BukkitRunnable() {
             int tick = 0;
 
@@ -2237,10 +2254,13 @@ public final class Rewards implements Listener {
                     cancel();
                     return;
                 }
-                int revealed = tick / every;
-                boolean done = revealed >= digits.length();
-                p.showTitle(Title.title(
-                        LegacyComponentSerializer.legacyAmpersand().deserialize(frame(digits, revealed, color, random)),
+                boolean done = tick >= end;
+                Component main = LegacyComponentSerializer.legacyAmpersand().deserialize(
+                        ChequeRules.frame(digits, tick, color, first, gap, step, slow, customFont));
+                if (titleFont != null) {
+                    main = main.font(titleFont);
+                }
+                p.showTitle(Title.title(main,
                         LegacyComponentSerializer.legacyAmpersand().deserialize("&7" + label),
                         Title.Times.times(Duration.ZERO, Duration.ofMillis(done ? 1500 : 400), Duration.ofMillis(done ? 500 : 100))));
                 if (done) {
@@ -2249,7 +2269,13 @@ public final class Rewards implements Listener {
                     cancel();
                     return;
                 }
-                if (tick % 2 == 0) {
+                boolean locked = false;
+                for (int i = 0; i < digits.length() - 1; i++) {
+                    locked |= ChequeRules.stopsNow(i, tick, first, gap);
+                }
+                if (locked) {
+                    plugin.playConfiguredSound(p.getLocation(), "cheques.sounds.stop");
+                } else if (tick % step == 0) {
                     plugin.playConfiguredSound(p.getLocation(), "cheques.sounds.tick");
                 }
                 tick++;
@@ -2257,8 +2283,4 @@ public final class Rewards implements Listener {
         }.runTaskTimer(plugin, 0L, 1L);
     }
 
-    /** Un fotogramma della slot machine (vedi ChequeRules.frame). */
-    static String frame(String digits, int revealed, String color, Random rnd) {
-        return ChequeRules.frame(digits, revealed, color, rnd);
-    }
 }

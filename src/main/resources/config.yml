@@ -493,7 +493,15 @@ rewards-gui:
 # ----------------------------------------------------------------------
 cheques:
   title-color: "&e"
-  animation-ticks: 40          # durata della slot machine (40 tick = 2 secondi)
+  # SLOT MACHINE dei numeri (solo coin e blockcoin): le cifre scorrono come rulli veri (0 1 2 ... 9 0 ...) e si fermano UNA ALLA VOLTA da sinistra.
+  slot:
+    step-ticks: 3              # ogni quanti tick il rullo scatta alla cifra dopo (3 = 0,15 s; piu' alto = piu' lento)
+    slow-steps: 3              # gli ultimi scatti prima dello stop rallentano (ogni scatto dura 1 tick in piu')
+    first-stop-ticks: 30       # a che tick si ferma la prima cifra (20 tick = 1 secondo)
+    stop-gap-ticks: 16         # tick tra una cifra che si ferma e la successiva
+    # Cifre GRANDI dipinte del pack (font minecraft:slot_cifre, anteprima in maniablock5/docs/proposte/slot_cifre). ATTIVE (serve il pack nuovo); false = cifre normali in grassetto.
+    custom-font: true
+    font: "minecraft:slot_cifre"
   standardball:
     cmd: 3
     name: "&b&lassegno standardball"
@@ -544,6 +552,10 @@ cheques:
       sound: "block.note_block.hat"
       volume: 0.5
       pitch: 1.6
+    stop:                      # una cifra si ferma
+      sound: "block.note_block.bell"
+      volume: 0.6
+      pitch: 1.4
     win:
       sound: "entity.player.levelup"
       volume: 0.9
@@ -1492,6 +1504,12 @@ shells:
     step: 5
     overrides: {}
 
+# Suono quando si piazza un macchinario (negozi palle e vendita). sound vuoto = silenzio.
+shop-place-sound:
+  sound: "block.stone.place"
+  volume: 1.0
+  pitch: 0.9
+
 # ----------------------------------------------------------------------
 #  NEGOZI (armor stand invisibili con una piuma in testa)
 #  /bm shop ammo  e  /bm shop sell ti danno una piuma: piazzala per creare il negozio.
@@ -1518,7 +1536,7 @@ shops:
     price: 10                  # prezzo per riempire la capienza base (con la capienza potenziata si paga in proporzione alle palle che mancano)
     hologram:
       - "&e&lnegozio palle"
-      - "&7clicca per acquistare per &e%price% %currency%"
+      - "&7clicca destro per acquistare per &e%price% %currency%"
       - "&8palle &f%ammo%&8/&f%ammo_max%"
     sounds:
       buy:
@@ -1544,7 +1562,7 @@ shops:
     price: 60
     hologram:
       - "&b&lnegozio doubleball"
-      - "&7clicca per acquistare per &e%price% %currency%"
+      - "&7clicca destro per acquistare per &e%price% %currency%"
       - "&8palle &f%ammo%&8/&f%ammo_max%"
     sounds:
       buy:
@@ -1570,7 +1588,7 @@ shops:
     price: 250
     hologram:
       - "&d&lnegozio ghostball"
-      - "&7clicca per acquistare per &e%price% %currency%"
+      - "&7clicca destro per acquistare per &e%price% %currency%"
       - "&8palle &f%ammo%&8/&f%ammo_max%"
     sounds:
       buy:
@@ -1596,7 +1614,7 @@ shops:
     price: 800
     hologram:
       - "&c&lnegozio explosionball"
-      - "&7clicca per acquistare per &e%price% %currency%"
+      - "&7clicca destro per acquistare per &e%price% %currency%"
       - "&8palle &f%ammo%&8/&f%ammo_max%"
     sounds:
       buy:
@@ -1628,7 +1646,10 @@ shops:
       # Ogni livello di shell ha il suo riquadro. Segnaposto di group-format:
       #   %count% quante shell di quel livello  %level% il livello
       #   %coins% quanto vale UNA shell di quel livello  %group_total% valore di tutte quelle del livello
-      group-format: "&fx%count% &7lv%level% &e%coins% coin"
+      group-format: "&fx%count% &7lv%level% &e%coins% coin"        # per i livelli senza icona (oltre il 21)
+      # livelli 1..21: "x220 [blocco] = 100 [coin]". %block_icon% = texture 16x16 del blocco di quel livello (pack: font bossbar U+4A01..4A15)
+      group-format-blocco: "&fx%count% %block_icon% &7= &e%coins% {icon:coin}"
+      block-icon: true         # false = sempre group-format (testo "lv")
       title: ""                # riquadro iniziale facoltativo, ad esempio "&7vendita" (vuoto = nessuno)
       color: GREEN
       style: PROGRESS
@@ -2385,6 +2406,19 @@ background:
   right:
     char: "\u3c02"             # bordo destro
     width: 6
+  # SFONDO UNICO delle bossbar con la barra di caricamento: UN solo riquadro alto dietro al testo E alla barra (pezzi nel font
+  # minecraft:bossbar del pack: bg_pannello_sx / _cx / _dx). false = come prima (sfondo basso solo dietro al testo).
+  panel:
+    enabled: true
+    padding: 3                 # pixel in piu' ai due lati del testo (la barra da 182 px sta dentro senza margine extra)
+    left:
+      char: "\u4a80"
+      width: 4
+    center:
+      char: "\u4a81"
+    right:
+      char: "\u4a82"
+      width: 4
   # Tasti: nei testi (actionbar e bossbar) scrivi {key:shift + f} e il comando esce in un riquadro a parte, come un tasto.
   # Ha lo stesso sfondo del resto, ma e' staccato dalla frase. Nella chat si legge solo il testo.
   key:

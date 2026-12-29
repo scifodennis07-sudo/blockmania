@@ -16,6 +16,11 @@ import java.util.TreeMap;
  */
 public final class Background {
 
+    /** Icone dei blocchi nella bossbar: livelli 1..21, carattere = U+4A00 + livello, avanzamento 17 (16 px + 1). */
+    public static final int BLOCK_ICONS = 21;
+    public static final char BLOCK_ICON_BASE = '\u4a00';
+    public static final int BLOCK_ICON_ADV = 17;
+
     private final BlockMania plugin;
 
     private boolean enabled;
@@ -38,6 +43,14 @@ public final class Background {
     private int leftWidth;
     private int centerWidth;
     private int rightWidth;
+    // sfondo UNICO alto (testo + barra di caricamento) delle bossbar con la barra sotto
+    private boolean panelOn;
+    private String panelLeft;
+    private String panelCenter;
+    private String panelRight;
+    private int panelLeftWidth;
+    private int panelRightWidth;
+    private int panelPad;
     private String keyLeft;
     private String keyCenter;
     private String keyRight;
@@ -89,6 +102,23 @@ public final class Background {
                 iconWidths.put(staffChars[i], staffWidths[i]);
             }
         }
+
+        // icone dei BLOCCHI 1..21 per la bossbar (texture 16x16 del blocco, 1 pixel = 1 pixel, U+4A01..4A15, avanzamento 17)
+        for (int n = 1; n <= BLOCK_ICONS; n++) {
+            String name = "blocco_" + n;
+            if (!iconChars.containsKey(name)) {
+                iconChars.put(name, String.valueOf((char) (BLOCK_ICON_BASE + n)));
+                iconWidths.put((char) (BLOCK_ICON_BASE + n), BLOCK_ICON_ADV);
+            }
+        }
+
+        panelOn = c.getBoolean("background.panel.enabled", true);
+        panelLeft = c.getString("background.panel.left.char", "\u4a80");
+        panelCenter = c.getString("background.panel.center.char", "\u4a81");
+        panelRight = c.getString("background.panel.right.char", "\u4a82");
+        panelLeftWidth = Math.max(0, c.getInt("background.panel.left.width", 4));
+        panelRightWidth = Math.max(0, c.getInt("background.panel.right.width", 4));
+        panelPad = Math.max(0, c.getInt("background.panel.padding", 3));
 
         left = c.getString("background.left.char", "\u3c00");
         center = c.getString("background.center.char", "\u3c01");
@@ -172,6 +202,38 @@ public final class Background {
         for (char c : s.toCharArray()) {
             sb.append(String.format("%04x", (int) c));
         }
+        return sb.toString();
+    }
+
+    /** True se le bossbar con la barra di caricamento usano lo sfondo unico alto (testo + barra). */
+    public boolean panelEnabled() {
+        return enabled && bossbar && panelOn && !negative.isEmpty() && !positive.isEmpty();
+    }
+
+    /** Margine in pixel ai due lati del contenuto dentro lo sfondo unico. */
+    public int panelPadding() {
+        return panelPad;
+    }
+
+    /** Larghezza totale (avanzamento) dello sfondo unico con "inner" pixel di centro. */
+    public int panelTotal(int inner) {
+        return panelLeftWidth + inner + panelRightWidth + 1;
+    }
+
+    /** Larghezza del bordo sinistro dello sfondo unico. */
+    public int panelLeftWidth() {
+        return panelLeftWidth;
+    }
+
+    /** Disegna lo sfondo unico (bordo sx, "inner" pezzi centrali, bordo dx); il cursore finisce a panelTotal(inner). Font minecraft:bossbar. */
+    public String panelBefore(int inner) {
+        StringBuilder sb = new StringBuilder("&f");
+        sb.append(panelLeft).append(move(-1));
+        String piece = panelCenter + move(-1);
+        for (int i = 0; i < inner; i++) {
+            sb.append(piece);
+        }
+        sb.append(panelRight);
         return sb.toString();
     }
 

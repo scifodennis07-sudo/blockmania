@@ -726,9 +726,53 @@ public final class BlockManiaCommand implements TabExecutor {
             sender.sendMessage(plugin.getBackground().describe());
             return;
         }
+        if (args.length > 1 && (args[1].equalsIgnoreCase("bar") || args[1].equalsIgnoreCase("vendita"))) {
+            bgTestBar(player, args);
+            return;
+        }
         String text = args.length > 1 ? String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length)) : "coin 25";
         String legacy = "&f" + plugin.tiny(plugin.keyMarks(text));
         player.sendActionBar(plugin.withBackground(legacy));
+    }
+
+    /**
+     * /bm bgtest bar [percento] [testo...]  oppure  /bm bgtest vendita [percento] [livello:quanti ...]
+     * Mostra per 25 secondi una bossbar di prova (sfondo unico + barra) senza vendere ne' cambiare niente.
+     */
+    private void bgTestBar(Player player, String[] args) {
+        double pr = 0.6;
+        if (args.length > 2) {
+            try {
+                pr = Math.max(0, Math.min(100, Double.parseDouble(args[2]))) / 100.0;
+            } catch (NumberFormatException ignored) {
+                // percento non valido: resta 60
+            }
+        }
+        net.kyori.adventure.text.Component title;
+        if (args[1].equalsIgnoreCase("vendita")) {
+            Map<Integer, Integer> groups = new java.util.TreeMap<>();
+            for (int i = 3; i < args.length; i++) {
+                String[] kv = args[i].split(":");
+                try {
+                    groups.put(Integer.parseInt(kv[0]), kv.length > 1 ? Integer.parseInt(kv[1]) : 10);
+                } catch (NumberFormatException ignored) {
+                    // voce non valida: la salto
+                }
+            }
+            if (groups.isEmpty()) {
+                groups.put(21, 220);
+            }
+            int total = groups.values().stream().mapToInt(Integer::intValue).sum();
+            title = plugin.getShops().previewSale(groups, (int) Math.round(pr * total));
+        } else {
+            String text = args.length > 3 ? String.join(" ", java.util.Arrays.copyOfRange(args, 3, args.length))
+                    : "&fx220 {icon:blocco_21} &7= &e100 {icon:coin}";
+            title = plugin.bossSegmentsBar(java.util.List.of(text), pr, null, null, 182);
+        }
+        net.kyori.adventure.bossbar.BossBar bar = net.kyori.adventure.bossbar.BossBar.bossBar(title, (float) pr,
+                net.kyori.adventure.bossbar.BossBar.Color.GREEN, net.kyori.adventure.bossbar.BossBar.Overlay.PROGRESS);
+        plugin.getBars().set(player, "bgtest", bar, 70, true);
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> plugin.getBars().remove(player, "bgtest"), 25 * 20L);
     }
 
     // ---------- /blockmania items [giocatore] ----------

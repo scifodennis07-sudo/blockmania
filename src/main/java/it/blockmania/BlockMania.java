@@ -1155,6 +1155,12 @@ public final class BlockMania extends JavaPlugin {
 
     public Component withBackgrounds(List<String> segments, double progress, String fillChar, String emptyChar,
                                      int barWidth) {
+        if (progress >= 0 && background.panelEnabled()) {
+            Component unico = withPanel(segments, progress, fillChar, emptyChar, barWidth);
+            if (unico != null) {
+                return unico;
+            }
+        }
         boolean noShadow = background.removeShadow();
         Component out = Component.empty();
         int totalAll = 0;
@@ -1194,6 +1200,52 @@ public final class BlockMania extends JavaPlugin {
             }
         }
         return out;
+    }
+
+    /**
+     * Bossbar con la barra di caricamento: UN solo sfondo grande dietro al testo (tutti i pezzi in fila) E alla barra,
+     * con un piccolo margine (Background.panel*). Ritorna null se non c'e' niente da scrivere (si usa il modo vecchio).
+     */
+    private Component withPanel(List<String> segments, double progress, String fillChar, String emptyChar, int barWidth) {
+        boolean noShadow = background.removeShadow();
+        List<String> texts = new ArrayList<>();
+        for (String seg : segments) {
+            String t = seg.startsWith(KEY_TAG) ? seg.substring(KEY_TAG.length()) : seg;
+            if (background.measure(t) > 0) {
+                texts.add(t);
+            }
+        }
+        if (texts.isEmpty()) {
+            return null;
+        }
+        int gap = Math.max(background.gap(), 8);   // tra un gruppo e l'altro (x15 [blocco] = 10 [coin]   x220 ...) un po' d'aria
+        int row = 0;   // larghezza del testo in fila (spazio finale di ogni pezzo incluso)
+        for (String t : texts) {
+            row += background.measure(t);
+        }
+        row += gap * (texts.size() - 1);
+        int visible = Math.max(1, row - 1);
+        int bar = barWidth > 0 ? barWidth : visible;
+        int inner = Math.max(visible + 2 * background.panelPadding(), bar);
+        int total = background.panelTotal(inner);
+        int start = background.panelLeftWidth() + (inner - visible) / 2;
+
+        Component out = Component.empty();
+        Component before = color(background.panelBefore(inner) + background.shift(start - total))
+                .font(Key.key("minecraft:bossbar"));
+        out = out.append(noShadow ? before.shadowColor(ShadowColor.none()) : before);
+        boolean first = true;
+        for (String t : texts) {
+            if (!first && gap > 0) {
+                Component g = color("&f" + background.shift(gap));
+                out = out.append(noShadow ? g.shadowColor(ShadowColor.none()) : g);
+            }
+            out = out.append(color(t));
+            first = false;
+        }
+        Component after = color("&f" + background.shift(total - (start + row))
+                + background.bar(total, progress, fillChar, emptyChar, bar)).font(Key.key("minecraft:bossbar"));
+        return out.append(noShadow ? after.shadowColor(ShadowColor.none()) : after);
     }
 
     /** Testo per le bossbar: come text(), con lo sfondo se attivo. */
