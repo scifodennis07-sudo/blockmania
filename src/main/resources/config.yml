@@ -745,6 +745,10 @@ messages:
     type: success
     channel: actionbar
     text: "%player% ora ha %value% %stat%."
+  stat-done:
+    type: success
+    channel: actionbar
+    text: "%text%"
   reset-all:
     type: success
     channel: actionbar

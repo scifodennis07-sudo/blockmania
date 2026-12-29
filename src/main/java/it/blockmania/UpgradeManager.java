@@ -90,7 +90,7 @@ public final class UpgradeManager implements Listener {
     }
 
     public int getLevel(Player player, String id) {
-        return player.getPersistentDataContainer().getOrDefault(key(id), PersistentDataType.INTEGER, 0);
+        return OfflinePdc.readInt(player.getPersistentDataContainer(), key(id));
     }
 
     private void setLevel(Player player, String id, int level) {
