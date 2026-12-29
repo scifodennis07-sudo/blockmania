@@ -12,3 +12,6 @@ turni:
 # agente E: font della bossbar come in produzione (testo abbassato) e slot machine
 bossbar:
   font: "minecraft:bossbar"
+cheques:
+  slot:
+    custom-font: true
