@@ -80,9 +80,18 @@ public final class BlockManiaCommand implements TabExecutor {
     }
 
     private void give(Player target, ItemStack stack) {
-        Map<Integer, ItemStack> leftover = target.getInventory().addItem(stack);
-        for (ItemStack extra : leftover.values()) {
-            target.getWorld().dropItem(target.getLocation(), extra);
+        give(target, stack, null);
+    }
+
+    /** Come give(), ma con Global Search: ogni pezzo del plugin riceve il suo codice (by = chi ha dato il comando, null = sistema). */
+    private void give(Player target, ItemStack stack, CommandSender by) {
+        List<ItemStack> parts = plugin.getGlobalSearch() == null ? List.of(stack)
+                : plugin.getGlobalSearch().issue(stack, "comando /blockmania", by, target.getUniqueId());
+        for (ItemStack part : parts) {
+            Map<Integer, ItemStack> leftover = target.getInventory().addItem(part);
+            for (ItemStack extra : leftover.values()) {
+                target.getWorld().dropItem(target.getLocation(), extra);
+            }
         }
     }
 
@@ -694,7 +703,7 @@ public final class BlockManiaCommand implements TabExecutor {
     }
 
     private void deliver(CommandSender sender, Player target, ItemStack stack, String name) {
-        give(target, stack);
+        give(target, stack, sender);
         plugin.send(target, "given", "%item%", name);
         if (!target.equals(sender)) {
             plugin.sendCommand(sender, "given-other", "%item%", name, "%player%", target.getName());

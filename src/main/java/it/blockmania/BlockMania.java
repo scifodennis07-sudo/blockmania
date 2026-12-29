@@ -287,6 +287,17 @@ public final class BlockMania extends JavaPlugin {
         if (vaultCommand != null) {
             vaultCommand.setExecutor(vaultGui);
         }
+        // GLOBAL SEARCH (/gsearch): codici univoci, duplicati, GUI staff; dopo deposito e staffboard non serve (le usa a richiesta)
+        globalSearch = new GlobalSearch(this);
+        getServer().getPluginManager().registerEvents(globalSearch, this);
+        globalSearchGui = new GlobalSearchGui(this, globalSearch);
+        getServer().getPluginManager().registerEvents(globalSearchGui, this);
+        globalSearch.start();
+        PluginCommand gsCommand = getCommand("gsearch");
+        if (gsCommand != null) {
+            gsCommand.setExecutor(globalSearchGui);
+            gsCommand.setTabCompleter(globalSearchGui);
+        }
         staffProfile = new StaffProfileGui(this);
         getServer().getPluginManager().registerEvents(staffProfile, this);
         staffProfile.start();
@@ -608,6 +619,9 @@ public final class BlockMania extends JavaPlugin {
         if (vault != null) {
             vault.stop();   // deposito: salva anche i vault aperti
         }
+        if (globalSearch != null) {
+            globalSearch.stop();
+        }
         if (chiaviBuoni != null) {
             chiaviBuoni.stop();
         }
@@ -904,6 +918,18 @@ public final class BlockMania extends JavaPlugin {
 
     public VaultManager getVault() {
         return vault;
+    }
+
+    private GlobalSearch globalSearch;
+    private GlobalSearchGui globalSearchGui;
+
+    /** Global Search (codici univoci e duplicati); null se il plugin non e' ancora partito. */
+    public GlobalSearch getGlobalSearch() {
+        return globalSearch;
+    }
+
+    public GlobalSearchGui getGlobalSearchGui() {
+        return globalSearchGui;
     }
 
     public VaultGui getVaultGui() {

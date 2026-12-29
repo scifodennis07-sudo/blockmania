@@ -2203,6 +2203,9 @@ public final class Rewards implements Listener {
     }
 
     private void consume(Player player, ItemStack item) {
+        if (plugin.getGlobalSearch() != null) {
+            plugin.getGlobalSearch().used(item, player, "Assegno usato da " + player.getName());   // Global Search: storia dell'oggetto
+        }
         if (item.getAmount() <= 1) {
             player.getInventory().setItemInMainHand(null);
         } else {

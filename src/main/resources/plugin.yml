@@ -27,6 +27,10 @@ commands:
     description: Apre la GUI delle miniere
     usage: /<command>
     aliases: [miniere]
+  gsearch:
+    description: "Global Search (solo staff): duplicati, ricerca oggetti con storia, classifica, sequestri"
+    usage: "/<command> [cerca | codice <CODICE> | duplicati | classifica | sequestri | scansiona]"
+    aliases: [gs, globalsearch]
   deposito:
     description: Apre il tuo deposito (vault)
     usage: "/<command> [numero] (staff: /<command> <nick>, /<command> aggiungi <nick> <materiale> [quantita])"
@@ -36,6 +40,9 @@ commands:
     usage: "/<command> [ritira <tipo> [quantita]]"
     aliases: [buoni, assegni]
 permissions:
+  blockmania.globalsearch:
+    description: Permette allo staff di usare Global Search (/gsearch)
+    default: op
   blockmania.vault:
     description: Permette di aprire il deposito (/deposito)
     default: true

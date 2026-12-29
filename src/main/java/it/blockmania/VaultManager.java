@@ -307,6 +307,45 @@ public final class VaultManager {
         return toVault;
     }
 
+    // ------------------------------------------------------------------ Global Search (sola lettura / sostituzione di un oggetto)
+
+    /** Visitatore degli oggetti salvati (Global Search). */
+    public interface Visitor {
+        void item(UUID owner, int page, int slot, ItemStack item);
+    }
+
+    /** Passa tutti gli oggetti salvati nei vault (non quelli aperti in una GUI: li' valgono i dati dell'ultima sincronizzazione). */
+    public void forEachStored(Visitor v) {
+        for (Map.Entry<UUID, Data> e : new java.util.ArrayList<>(data.entrySet())) {
+            for (Map.Entry<Integer, ItemStack[]> pe : new java.util.ArrayList<>(e.getValue().pages.entrySet())) {
+                ItemStack[] arr = pe.getValue();
+                for (int s = 0; s < arr.length; s++) {
+                    ItemStack it = arr[s];
+                    if (it != null && !it.getType().isAir()) {
+                        v.item(e.getKey(), pe.getKey(), s, it);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Sostituisce (o toglie, newItem null) un oggetto del vault. */
+    public void replaceStored(UUID owner, int page, int slot, ItemStack newItem) {
+        Data d = data.get(owner);
+        ItemStack[] arr = d == null ? null : d.pages.get(page);
+        if (arr == null || slot < 0 || slot >= arr.length) {
+            return;
+        }
+        if (gui != null) {
+            gui.sync(owner);
+        }
+        arr[slot] = newItem;
+        dirty = true;
+        if (gui != null) {
+            gui.refresh(owner);
+        }
+    }
+
     // ------------------------------------------------------------------ persistenza
 
     private static String enc(ItemStack it) {

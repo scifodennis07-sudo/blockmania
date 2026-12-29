@@ -777,10 +777,14 @@ public final class ItemsGui implements Listener {
     void give(Player player, ItemStack template, int amount) {
         ItemStack item = template.clone();
         item.setAmount(Math.max(1, amount));
-        Map<Integer, ItemStack> leftover = player.getInventory().addItem(item);
-        for (ItemStack extra : leftover.values()) {   // inventario pieno: prima il deposito (come per gli altri give), poi a terra
-            if (plugin.getVault() == null || !plugin.getVault().deposit(player.getUniqueId(), extra)) {
-                player.getWorld().dropItem(player.getLocation(), extra);
+        List<ItemStack> parts = plugin.getGlobalSearch() == null ? List.of(item)
+                : plugin.getGlobalSearch().issue(item, "GUI oggetti staff", player, player.getUniqueId());   // Global Search: un codice per pezzo
+        for (ItemStack part : parts) {
+            Map<Integer, ItemStack> leftover = player.getInventory().addItem(part);
+            for (ItemStack extra : leftover.values()) {   // inventario pieno: prima il deposito (come per gli altri give), poi a terra
+                if (plugin.getVault() == null || !plugin.getVault().deposit(player.getUniqueId(), extra)) {
+                    player.getWorld().dropItem(player.getLocation(), extra);
+                }
             }
         }
         ItemMeta meta = template.getItemMeta();

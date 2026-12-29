@@ -511,6 +511,22 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
         if (it == null) {
             return 0;
         }
+        GlobalSearch gsr = plugin.getGlobalSearch();
+        if (gsr == null) {
+            return deliverOne(target, online, it, vault);
+        }
+        int total = 0;
+        for (ItemStack part : gsr.issue(it, "conto chiavi/buoni/assegni (ritiro o comando staff)", null, target)) {
+            int d = deliverOne(target, online, part, vault);
+            total += d;
+            if (d < part.getAmount()) {
+                break;
+            }
+        }
+        return total;
+    }
+
+    private int deliverOne(UUID target, Player online, ItemStack it, boolean[] vault) {
         int amt = it.getAmount();
         if (online != null) {
             int rest = 0;
@@ -630,6 +646,9 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
             GuiMsg.sendTiny(plugin, p, "&cNon ho aperto la chiave: il tipo " + tipo + " non ha un premio configurato, la chiave resta tua. Avvisa lo staff");
             return;
         }
+        if (plugin.getGlobalSearch() != null) {
+            plugin.getGlobalSearch().used(item, p, "Chiave " + tipo + " aperta da " + p.getName());
+        }
         consume(p, item);
         String what = applyPrize(p, prize);
         effect(p, "chiavi.effetto");
@@ -663,6 +682,9 @@ public final class ChiaviBuoni implements Listener, CommandExecutor, TabComplete
         yml.set(b + ".usato-da", p.getUniqueId().toString());
         yml.set(b + ".usato-il", System.currentTimeMillis());
         dirty = true;
+        if (plugin.getGlobalSearch() != null) {
+            plugin.getGlobalSearch().used(item, p, "Buono " + id + " incassato da " + p.getName());
+        }
         consume(p, item);
         String what = gv != null ? applyVoucher(p.getUniqueId(), gv) : applyPrize(p, prize);
         effect(p, "buoni.effetto");
