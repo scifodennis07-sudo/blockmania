@@ -13,15 +13,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.BiConsumer;
-import java.util.function.ToIntFunction;
+import java.util.function.ToLongFunction;
 
 public final class BlockManiaCommand implements TabExecutor {
 
     private static final List<String> ACTIONS = List.of("get", "remove", "see", "reset");
 
     /** Un numero del giocatore che si puo' leggere e modificare (palle, blockshell, blockcoin, coin). */
-    private record Stat(String name, ToIntFunction<Player> getter, BiConsumer<Player, Integer> setter,
-                        ToIntFunction<Player> max) {
+    private record Stat(String name, ToLongFunction<Player> getter, BiConsumer<Player, Long> setter,
+                        ToLongFunction<Player> max) {
     }
 
     private final BlockMania plugin;
@@ -71,9 +71,9 @@ public final class BlockManiaCommand implements TabExecutor {
         }
     }
 
-    private int parseAmount(String text) {
+    private long parseAmount(String text) {
         try {
-            return Integer.parseInt(text);
+            return Long.parseLong(text);
         } catch (NumberFormatException ex) {
             return -1;
         }
@@ -797,8 +797,8 @@ public final class BlockManiaCommand implements TabExecutor {
 
         List<Stat> stats = new ArrayList<>();
         for (String t : chosen) {
-            stats.add(new Stat(t, p -> ammo.getAmmo(p, t), (p, v) -> ammo.setAmmo(p, t, v),
-                    p -> ammo.getAmmoMax(p, t)));
+            stats.add(new Stat(t, p -> ammo.getAmmoL(p, t), (p, v) -> ammo.setAmmoStaff(p, t, v),
+                    p -> Long.MAX_VALUE));
         }
         runStats(sender, action, stats, args, 3, "ball");
     }
@@ -837,7 +837,7 @@ public final class BlockManiaCommand implements TabExecutor {
         }
         List<Stat> stats = new ArrayList<>();
         for (String id : chosen) {
-            stats.add(new Stat(id, p -> up.getLevel(p, id), (p, v) -> up.setLevelAdmin(p, id, v),
+            stats.add(new Stat(id, p -> up.getLevel(p, id), (p, v) -> up.setLevelAdmin(p, id, (int) Math.min(Integer.MAX_VALUE, v)),
                     p -> up.maxLevel(id)));
         }
         runStats(sender, action, stats, args, 3, "upgrade");
@@ -891,10 +891,10 @@ public final class BlockManiaCommand implements TabExecutor {
 
         AmmoManager ammo = plugin.getAmmo();
         Stat stat = switch (which) {
-            case "blockshell" -> new Stat("blockshell", ammo::getShell, ammo::setShell, p -> ammo.getShellMax(p));
-            case "blockcoin" -> new Stat("blockcoin", ammo::getBlockCoin, ammo::setBlockCoinQuiet, p -> Integer.MAX_VALUE);
-            case "mine" -> new Stat("mine", ammo::getMine, ammo::setMine, p -> Integer.MAX_VALUE);
-            default -> new Stat("coin", ammo::getCoin, ammo::setCoinQuiet, p -> Integer.MAX_VALUE);
+            case "blockshell" -> new Stat("blockshell", ammo::getShellL, ammo::setShellStaff, p -> Long.MAX_VALUE);
+            case "blockcoin" -> new Stat("blockcoin", ammo::getBlockCoinL, ammo::setBlockCoinStaff, p -> Long.MAX_VALUE);
+            case "mine" -> new Stat("mine", ammo::getMine, (p, v) -> ammo.setMine(p, (int) Math.min(Integer.MAX_VALUE, v)), p -> Long.MAX_VALUE);
+            default -> new Stat("coin", ammo::getCoinL, ammo::setCoinStaff, p -> Long.MAX_VALUE);
         };
         runStats(sender, action, List.of(stat), args, 2, which);
     }
@@ -906,7 +906,7 @@ public final class BlockManiaCommand implements TabExecutor {
     private void runStats(CommandSender sender, String action, List<Stat> stats,
                           String[] args, int amountIndex, String usageKey) {
         boolean needsAmount = action.equals("get") || action.equals("remove");
-        int amount = 0;
+        long amount = 0;
         int playerIndex = amountIndex;
         if (needsAmount) {
             if (args.length <= amountIndex) {
@@ -936,7 +936,7 @@ public final class BlockManiaCommand implements TabExecutor {
         }
 
         for (Stat stat : stats) {
-            int current = stat.getter().applyAsInt(target);
+            long current = stat.getter().applyAsLong(target);
 
             // see: mostra solo il valore in chat, senza cambiare niente
             if (action.equals("see")) {
@@ -947,10 +947,11 @@ public final class BlockManiaCommand implements TabExecutor {
                 continue;
             }
 
-            int next;
+            long next;
             switch (action) {
-                case "get" -> next = (int) Math.min((long) stat.max().applyAsInt(target), (long) current + amount);
-                case "remove" -> next = Math.max(0, current - amount);
+                // get = aggiunge SEMPRE tutta la quantita': il massimo vale solo dove e' un vero tetto (livelli dei potenziamenti)
+                case "get" -> next = Math.min(stat.max().applyAsLong(target), AmmoManager.addSat(current, amount));
+                case "remove" -> next = Math.max(0L, current - amount);
                 default -> next = 0; // reset
             }
             if (next != current) {
@@ -970,9 +971,9 @@ public final class BlockManiaCommand implements TabExecutor {
     }
 
     /** "12" oppure, per le cose con un massimo, "3/10". */
-    private String format(Stat stat, Player target, int value) {
-        int max = stat.max().applyAsInt(target);
-        return max == Integer.MAX_VALUE ? String.valueOf(value) : value + "/" + max;
+    private String format(Stat stat, Player target, long value) {
+        long max = stat.max().applyAsLong(target);
+        return max >= Integer.MAX_VALUE ? String.valueOf(value) : value + "/" + max;
     }
 
     // ------------------------------------------------------------------

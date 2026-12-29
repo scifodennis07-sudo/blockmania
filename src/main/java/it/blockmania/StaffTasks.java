@@ -1306,7 +1306,7 @@ public final class StaffTasks implements Listener {
         }
         Player tp = Bukkit.getPlayer(target);
         if (tp != null) {
-            return applyLive(by, tp, v, w, spec == null || spec.isBlank() ? null : low(spec), (int) Math.max(0, Math.min(Integer.MAX_VALUE, amount)));
+            return applyLive(by, tp, v, w, spec == null || spec.isBlank() ? null : low(spec), Math.max(0L, amount));
         }
         String sp = spec == null || spec.isBlank() ? null : low(spec);
         long am = v.equals("reset") ? 0 : amount;
@@ -1401,7 +1401,7 @@ public final class StaffTasks implements Listener {
         long amount = num(op.get("amount"));
         String link = str(op.get("link"));
         String before = read(p, what, spec);
-        String err = applyLive(null, p, verb, what, spec, (int) Math.max(0, Math.min(Integer.MAX_VALUE, amount)));
+        String err = applyLive(null, p, verb, what, spec, Math.max(0L, amount));
         if (err != null) {
             log("modifica offline per " + p.getName() + " non applicata: " + err);
             return;
@@ -1447,7 +1447,7 @@ public final class StaffTasks implements Listener {
     }
 
     /** dai / togli / setta / azzera con i metodi interni (come /adminmania e il profilo player). null = ok. */
-    private String applyLive(CommandSender by, Player target, String v, String w, String spec, int n) {
+    private String applyLive(CommandSender by, Player target, String v, String w, String spec, long n) {
         AmmoManager ammo = plugin.getAmmo();
         switch (w) {
             case "coin", "blockcoin", "blockshell", "power" -> {
@@ -1476,16 +1476,17 @@ public final class StaffTasks implements Listener {
                     return "tipo di ball sconosciuto: " + spec;
                 }
                 for (String bt : chosen) {
-                    int cur = ammo.getAmmo(target, bt);
-                    int next = next(v, cur, n, ammo.getAmmoMax(target, bt));
+                    // DAI / IMPOSTA senza capienza: arriva tutta la quantita' (long)
+                    long cur = ammo.getAmmoL(target, bt);
+                    long next = PlayerCounters.targetL(v, cur, n, 0L);
                     if (next != cur) {
-                        ammo.setAmmo(target, bt, next);
+                        ammo.setAmmoStaff(target, bt, next);
                     }
                 }
             }
             case "mine" -> {
                 int cur = ammo.getMine(target);
-                int next = v.equals("set") ? Math.max(1, n) : v.equals("reset") ? 1 : Math.max(1, next(v, cur, n, Integer.MAX_VALUE));
+                int next = v.equals("set") ? (int) Math.max(1, Math.min(Integer.MAX_VALUE, n)) : v.equals("reset") ? 1 : Math.max(1, next(v, cur, n, Integer.MAX_VALUE));
                 if (next != cur) {
                     ammo.setMine(target, next);
                 }
@@ -1558,13 +1559,13 @@ public final class StaffTasks implements Listener {
     }
 
     /** give fino al massimo, remove fino a 0, set limitato al massimo, reset = 0. */
-    private static int next(String verb, int cur, int n, int max) {
-        return switch (verb) {
-            case "give" -> (int) Math.min((long) max, (long) cur + n);
-            case "remove" -> Math.max(0, cur - n);
-            case "set" -> Math.min(n, max);
-            default -> 0;
-        };
+    private static int next(String verb, int cur, long n, int max) {
+        return (int) Math.max(0L, Math.min((long) max, switch (verb) {
+            case "give" -> AmmoManager.addSat(cur, n);
+            case "remove" -> Math.max(0L, cur - n);
+            case "set" -> n;
+            default -> 0L;
+        }));
     }
 
     // ------------------------------------------------------------------ valori (per l'annullamento)
@@ -1808,7 +1809,7 @@ public final class StaffTasks implements Listener {
     }
 
     /** Verbo e quantita' di un comando del profilo (give remove set full reset setuses): full = set al massimo. */
-    private long[] itemAmount(UUID target, PlayerCounters.Item it, String cmd, int n) {
+    private long[] itemAmount(UUID target, PlayerCounters.Item it, String cmd, long n) {
         if (cmd.equals("full") && plugin.getCounters() != null) {
             return new long[]{plugin.getCounters().max(target, it)};
         }
@@ -1825,7 +1826,7 @@ public final class StaffTasks implements Listener {
     }
 
     /** allows per i contatori dello userprofile (UserProfileGui.applyItem). */
-    public boolean allowsItem(Player staff, UUID target, PlayerCounters.Item it, String cmd, int n) {
+    public boolean allowsItem(Player staff, UUID target, PlayerCounters.Item it, String cmd, long n) {
         String[] w = itemWhat(it);
         return allows(staff, itemVerb(cmd), w[0], w[1], target, itemAmount(target, it, cmd, n)[0]);
     }
@@ -1889,7 +1890,7 @@ public final class StaffTasks implements Listener {
     }
 
     /** Quantita' di un comando del profilo come la vede il task (full = massimo del player). */
-    public long itemAmountOf(UUID target, PlayerCounters.Item it, String cmd, int n) {
+    public long itemAmountOf(UUID target, PlayerCounters.Item it, String cmd, long n) {
         return itemAmount(target, it, cmd, n)[0];
     }
 

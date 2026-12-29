@@ -464,7 +464,6 @@ rewards-gui:
     cheque_coin: "assegno coin x%amount%"
     cheque_blockcoin: "assegno blockcoin x%amount%"
     cheque_power: "assegno attacco potenziato x%amount%"
-    cheque_blockshell: "assegno blockshell x%amount%"
   # suoni: "click" e "error" sono suoni custom del resource pack (sounds.json, cartella sounds/custom)
   sounds:
     open:
@@ -485,11 +484,12 @@ rewards-gui:
       pitch: 1.0
 
 # ----------------------------------------------------------------------
-#  ASSEGNI PER TIPO (bastoncini, tasto destro per usarli). Un tipo per risorsa: standardball, doubleball, ghostball,
-#  explosionball, coin, blockcoin, power (colpo potenziato), blockshell. Al tasto destro parte la SLOT MACHINE DEI NUMERI in chat
-#  (barra azione + riga finale): le cifre girano e si fermano sul NUMERO A SORTE tra min e max del tipo, che e' quello che si riceve.
-#  Palle e blockshell si fermano al massimo (se sei gia' al massimo l'assegno non si consuma).
-#  !! min/max di palle, power e blockshell sono DEFAULT DA CONFERMARE (coin 20..80 e blockcoin 10..50 c'erano gia').
+#  ASSEGNI PER TIPO (bastoncini, tasto destro per usarli). 7 tipi: standardball, doubleball, ghostball, explosionball, coin, blockcoin,
+#  power (colpo potenziato). L'assegno blockshell NON esiste.
+#   - coin / blockcoin: esce un NUMERO A SORTE tra min e max (o il valore fisso dell'assegno preso dal conto), che e' quello che si riceve;
+#     la SLOT MACHINE DEI NUMERI e' un TITLE al centro dello schermo (le cifre girano e si fermano da sinistra).
+#   - palle e colpo potenziato: niente numero e niente slot machine, "fullano" come l'originale: le palle si riempiono al massimo,
+#     il colpo potenziato da' un colpo pieno (fino alla capienza). Se sei gia' al massimo l'assegno non si consuma.
 #  Per averne: /adminmania items cheque <tipo> [quantita] [giocatore] [valore fisso]   (stack, deposito se inventario pieno)
 # ----------------------------------------------------------------------
 cheques:
@@ -499,30 +499,22 @@ cheques:
     cmd: 3
     name: "&b&lassegno standardball"
     label: "standardball"
-    min: 5
-    max: 20
-    lore: ["", "&7tasto destro: ricevi &fstandardball"]
+    lore: ["", "&7tasto destro: ricarica al massimo le &fstandardball"]
   doubleball:
     cmd: 4
     name: "&a&lassegno doubleball"
     label: "doubleball"
-    min: 5
-    max: 20
-    lore: ["", "&7tasto destro: ricevi &fdoubleball"]
+    lore: ["", "&7tasto destro: ricarica al massimo le &fdoubleball"]
   ghostball:
     cmd: 5
     name: "&d&lassegno ghostball"
     label: "ghostball"
-    min: 5
-    max: 20
-    lore: ["", "&7tasto destro: ricevi &fghostball"]
+    lore: ["", "&7tasto destro: ricarica al massimo le &fghostball"]
   explosionball:
     cmd: 6
     name: "&c&lassegno explosionball"
     label: "explosionball"
-    min: 5
-    max: 20
-    lore: ["", "&7tasto destro: ricevi &fexplosionball"]
+    lore: ["", "&7tasto destro: ricarica al massimo le &fexplosionball"]
   coin:
     cmd: 7
     name: "&6&lassegno coin"
@@ -543,16 +535,7 @@ cheques:
     cmd: 9
     name: "&6&lassegno colpo potenziato"
     label: "colpi potenziati"
-    min: 1
-    max: 3
-    lore: ["", "&7tasto destro: ricevi colpi potenziati"]
-  blockshell:
-    cmd: 10                    # pack: item/new_item/10 (icona provvisoria, da ridisegnare)
-    name: "&b&lassegno blockshell"
-    label: "blockshell"
-    min: 1
-    max: 5
-    lore: ["", "&7tasto destro: ricevi &fblockshell"]
+    lore: ["", "&7tasto destro: ricarica il colpo potenziato"]
   sounds:
     use:
       sound: "entity.experience_orb.pickup"

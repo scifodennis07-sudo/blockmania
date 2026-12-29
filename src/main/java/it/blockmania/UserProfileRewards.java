@@ -580,9 +580,9 @@ public final class UserProfileRewards implements Listener {
         final int now = expOf(id);
         final Runnable again = () -> later(() -> openExp(staff, id, onBack, background));
         switch (cmd) {
-            case "give" -> ui.askNumber(staff, "aggiungi exp", "AGGIUNGI EXP " + now, 1, 1_000_000_000L,
+            case "give" -> ui.askNumber(staff, "aggiungi exp", "AGGIUNGI EXP " + now, 1, 2_000_000_000L,
                     v -> later(() -> setExp(staff, id, (long) expOf(id) + v, again)), again);
-            case "remove" -> ui.askNumber(staff, "rimuovi exp", "RIMUOVI EXP " + now, 1, 1_000_000_000L,
+            case "remove" -> ui.askNumber(staff, "rimuovi exp", "RIMUOVI EXP " + now, 1, 2_000_000_000L,
                     v -> later(() -> setExp(staff, id, (long) expOf(id) - v, again)), again);
             case "set" -> ui.askNumber(staff, "setta exp", "SETTA EXP " + now, 0, 2_000_000_000L,
                     v -> later(() -> setExp(staff, id, v, again)), again);

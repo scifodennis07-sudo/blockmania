@@ -49,14 +49,35 @@ public final class AmmoManager {
         return new NamespacedKey(plugin, name.toLowerCase(Locale.ROOT));
     }
 
+    /** Valore salvato (long). Legge anche i vecchi valori salvati come int. */
+    private long getValueL(Player player, String name) {
+        PersistentDataContainer pdc = player.getPersistentDataContainer();
+        NamespacedKey k = key(name);
+        if (pdc.has(k, PersistentDataType.LONG)) {
+            return Math.max(0L, pdc.getOrDefault(k, PersistentDataType.LONG, 0L));
+        }
+        return Math.max(0, pdc.getOrDefault(k, PersistentDataType.INTEGER, 0));
+    }
+
+    private void setValueL(Player player, String name, long value) {
+        player.getPersistentDataContainer().set(key(name), PersistentDataType.LONG, Math.max(0L, value));
+    }
+
+    /** Somma senza overflow: si ferma a Long.MAX_VALUE (unico limite tecnico). */
+    public static long addSat(long a, long b) {
+        return GiveMath.addSat(a, b);
+    }
+
+    private static int toInt(long v) {
+        return (int) Math.max(0L, Math.min(Integer.MAX_VALUE, v));
+    }
+
     private int getValue(Player player, String name) {
-        return player.getPersistentDataContainer()
-                .getOrDefault(key(name), PersistentDataType.INTEGER, 0);
+        return toInt(getValueL(player, name));
     }
 
     private void setValue(Player player, String name, int value) {
-        player.getPersistentDataContainer()
-                .set(key(name), PersistentDataType.INTEGER, Math.max(0, value));
+        setValueL(player, name, value);
     }
 
     /** Contatori liberi del giocatore (usati dalle miniere). */
@@ -84,8 +105,28 @@ public final class AmmoManager {
         return getValue(player, "ammo_" + type);
     }
 
+    /** Palle reali (long, senza limite). */
+    public long getAmmoL(Player player, String type) {
+        return getValueL(player, "ammo_" + type);
+    }
+
+    /**
+     * Uso di gioco (ricarica, negozio, sparo): non porta MAI sopra la capienza, ma non taglia nemmeno quello
+     * che il giocatore ha gia' (es. palle date dallo staff oltre la capienza).
+     */
     public void setAmmo(Player player, String type, int amount) {
-        setValue(player, "ammo_" + type, Math.min(amount, getAmmoMax(player, type)));
+        long cap = Math.max((long) getAmmoMax(player, type), getAmmoL(player, type));
+        setValueL(player, "ammo_" + type, Math.min(amount, cap));
+    }
+
+    /** Staff (DAI / IMPOSTA): scrive esattamente il valore, nessuna capienza. */
+    public void setAmmoStaff(Player player, String type, long amount) {
+        setValueL(player, "ammo_" + type, amount);
+    }
+
+    /** Staff DAI: aggiunge SEMPRE tutta la quantita' (anche oltre la capienza). */
+    public void giveAmmoStaff(Player player, String type, long amount) {
+        setValueL(player, "ammo_" + type, addSat(getAmmoL(player, type), amount));
     }
 
     public void addAmmo(Player player, String type, int amount) {
@@ -148,9 +189,9 @@ public final class AmmoManager {
     }
 
     /** Le shell del giocatore: livello -> quantita', in ordine di livello crescente. */
-    public Map<Integer, Integer> getShells(Player player) {
+    public Map<Integer, Long> getShells(Player player) {
         PersistentDataContainer pdc = player.getPersistentDataContainer();
-        Map<Integer, Integer> map = new TreeMap<>();
+        Map<Integer, Long> map = new TreeMap<>();
         String raw = pdc.get(key(SHELL_DATA), PersistentDataType.STRING);
         if (raw != null) {
             for (String part : raw.split(",")) {
@@ -160,9 +201,9 @@ public final class AmmoManager {
                 }
                 try {
                     int level = Integer.parseInt(kv[0].trim());
-                    int count = Integer.parseInt(kv[1].trim());
+                    long count = Long.parseLong(kv[1].trim());
                     if (level > 0 && count > 0) {
-                        map.merge(level, count, Integer::sum);
+                        map.merge(level, count, AmmoManager::addSat);
                     }
                 } catch (NumberFormatException ignored) {
                     // riga rovinata: la saltiamo
@@ -173,7 +214,7 @@ public final class AmmoManager {
             Integer legacy = pdc.get(key(SHELL_LEGACY), PersistentDataType.INTEGER);
             if (legacy != null) {
                 if (legacy > 0) {
-                    map.put(1, legacy);
+                    map.put(1, (long) legacy);
                 }
                 pdc.remove(key(SHELL_LEGACY));
                 saveShells(player, map);
@@ -182,9 +223,18 @@ public final class AmmoManager {
         return map;
     }
 
-    private void saveShells(Player player, Map<Integer, Integer> map) {
+    /** Come getShells ma con quantita' int (per negozio/vendita, che lavorano a int; oltre 2 miliardi si ferma li'). */
+    public Map<Integer, Integer> getShellsInt(Player player) {
+        Map<Integer, Integer> out = new TreeMap<>();
+        for (Map.Entry<Integer, Long> e : getShells(player).entrySet()) {
+            out.put(e.getKey(), toInt(e.getValue()));
+        }
+        return out;
+    }
+
+    private void saveShells(Player player, Map<Integer, Long> map) {
         StringBuilder sb = new StringBuilder();
-        for (Map.Entry<Integer, Integer> e : map.entrySet()) {
+        for (Map.Entry<Integer, Long> e : map.entrySet()) {
             if (sb.length() > 0) {
                 sb.append(',');
             }
@@ -195,11 +245,37 @@ public final class AmmoManager {
 
     /** Numero totale di shell. */
     public int getShell(Player player) {
-        int sum = 0;
-        for (int count : getShells(player).values()) {
-            sum += count;
+        return toInt(getShellL(player));
+    }
+
+    /** Numero totale di shell (long). */
+    public long getShellL(Player player) {
+        long sum = 0;
+        for (long count : getShells(player).values()) {
+            sum = addSat(sum, count);
         }
         return sum;
+    }
+
+    /** Staff DAI: aggiunge SEMPRE tutta la quantita' (livello dato), nessuna capienza. */
+    public void giveShellStaff(Player player, int level, long amount) {
+        if (amount <= 0) {
+            return;
+        }
+        Map<Integer, Long> map = getShells(player);
+        map.merge(Math.max(1, level), amount, AmmoManager::addSat);
+        saveShells(player, map);
+    }
+
+    /** Staff IMPOSTA: porta il totale esattamente a value (nessuna capienza). */
+    public void setShellStaff(Player player, long value) {
+        long target = Math.max(0L, value);
+        long current = getShellL(player);
+        if (target > current) {
+            giveShellStaff(player, Math.max(1, plugin.getConfig().getInt("shells.command-level", 1)), target - current);
+        } else if (target < current) {
+            removeShellsL(player, current - target);
+        }
     }
 
     /** Aggiunge shell di un livello, senza superare il massimo totale. */
@@ -207,23 +283,27 @@ public final class AmmoManager {
         if (amount <= 0) {
             return;
         }
-        int add = Math.min(amount, getShellMax(player) - getShell(player));
+        long add = Math.min((long) amount, (long) getShellMax(player) - getShellL(player));
         if (add <= 0) {
             return;
         }
-        Map<Integer, Integer> map = getShells(player);
-        map.merge(Math.max(1, level), add, Integer::sum);
+        Map<Integer, Long> map = getShells(player);
+        map.merge(Math.max(1, level), add, AmmoManager::addSat);
         saveShells(player, map);
     }
 
     /** Toglie shell partendo dal livello piu' basso. Ritorna quante ne ha tolte. */
     public int removeShells(Player player, int amount) {
-        Map<Integer, Integer> map = getShells(player);
-        int removed = 0;
-        Iterator<Map.Entry<Integer, Integer>> it = map.entrySet().iterator();
+        return toInt(removeShellsL(player, amount));
+    }
+
+    public long removeShellsL(Player player, long amount) {
+        Map<Integer, Long> map = getShells(player);
+        long removed = 0;
+        Iterator<Map.Entry<Integer, Long>> it = map.entrySet().iterator();
         while (it.hasNext() && removed < amount) {
-            Map.Entry<Integer, Integer> entry = it.next();
-            int take = Math.min(entry.getValue(), amount - removed);
+            Map.Entry<Integer, Long> entry = it.next();
+            long take = Math.min(entry.getValue(), amount - removed);
             removed += take;
             if (take >= entry.getValue()) {
                 it.remove();
@@ -235,16 +315,9 @@ public final class AmmoManager {
         return removed;
     }
 
-    /** Usato dai comandi: porta il totale a un valore. Quelle aggiunte hanno il livello command-level. */
+    /** Usato dai comandi staff: porta il totale esattamente a un valore, senza capienza. */
     public void setShell(Player player, int value) {
-        int target = Math.max(0, Math.min(value, getShellMax(player)));
-        int current = getShell(player);
-        if (target > current) {
-            int level = Math.max(1, plugin.getConfig().getInt("shells.command-level", 1));
-            addShell(player, level, target - current);
-        } else if (target < current) {
-            removeShells(player, current - target);
-        }
+        setShellStaff(player, value);
     }
 
     /** Quanti coin vale una shell di questo livello. */
@@ -263,6 +336,23 @@ public final class AmmoManager {
 
     public int getBlockCoin(Player player) {
         return getValue(player, BLOCKCOIN);
+    }
+
+    public long getBlockCoinL(Player player) {
+        return getValueL(player, BLOCKCOIN);
+    }
+
+    public long getCoinL(Player player) {
+        return getValueL(player, COIN);
+    }
+
+    /** Staff: scrive esattamente il valore (long, nessun tetto). */
+    public void setBlockCoinStaff(Player player, long value) {
+        setValueL(player, BLOCKCOIN, value);
+    }
+
+    public void setCoinStaff(Player player, long value) {
+        setValueL(player, COIN, value);
     }
 
     public void setBlockCoin(Player player, int value) {

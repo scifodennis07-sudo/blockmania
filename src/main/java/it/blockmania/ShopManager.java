@@ -206,6 +206,17 @@ public final class ShopManager implements Listener {
         stand.getEquipment().setHelmet(helmet);
     }
 
+    /** Il tipo di negozio (ammo, doubleball, ..., sell) che usa questo materiale + custom-model-data (modello vecchio o macchinetta); null se nessuno. */
+    public String typeForModel(Material material, int cmd) {
+        for (String type : types()) {
+            Material m = Material.matchMaterial(cfg().getString("shops." + type + ".material", "FEATHER"));
+            if (m == material && (cmd == machineModel(type) || cmd == legacyModel(type))) {
+                return type;
+            }
+        }
+        return null;
+    }
+
     /** La piuma che il giocatore piazza per creare il negozio. */
     public ItemStack createShopItem(String type) {
         ItemStack item = helmetFor(type);
@@ -512,7 +523,7 @@ public final class ShopManager implements Listener {
             return;
         }
         AmmoManager ammo = plugin.getAmmo();
-        Map<Integer, Integer> shells = ammo.getShells(player);
+        Map<Integer, Integer> shells = ammo.getShellsInt(player);
         Sale sale = new Sale();
         for (Map.Entry<Integer, Integer> e : shells.entrySet()) {
             if (e.getValue() <= 0) {
@@ -625,7 +636,7 @@ public final class ShopManager implements Listener {
         int left = sale.total;
         int coins = 0;
         int taken = 0;
-        for (Map.Entry<Integer, Integer> e : ammo.getShells(player).entrySet()) {
+        for (Map.Entry<Integer, Integer> e : ammo.getShellsInt(player).entrySet()) {
             if (left <= 0) {
                 break;
             }
@@ -767,7 +778,7 @@ public final class ShopManager implements Listener {
         int missing = Math.max(0, ammo.getAmmoMax(player, ammoType) - ammo.getAmmo(player, ammoType));
 
         int expected = 0;
-        for (Map.Entry<Integer, Integer> e : ammo.getShells(player).entrySet()) {
+        for (Map.Entry<Integer, Integer> e : ammo.getShellsInt(player).entrySet()) {
             expected += e.getValue() * ammo.shellValue(e.getKey());
         }
         List<Component> parts = new ArrayList<>();
