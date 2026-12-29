@@ -723,7 +723,7 @@ public final class ItemsGui implements Listener {
         ItemMeta meta = template.getItemMeta();
         String name = meta != null && meta.displayName() != null ? PlainTextComponentSerializer.plainText().serialize(meta.displayName())
                 : plugin.tiny(template.getType().name().toLowerCase(Locale.ROOT).replace('_', ' '));
-        plugin.send(player, "given", "%item%", name + " x" + total);
+        plugin.send(player, "given", "%item%", shownName(player, name) + " x" + total);
         plugin.playConfiguredSound(player.getLocation(), "items-gui.sounds.give");
         new org.bukkit.scheduler.BukkitRunnable() {
             @Override
@@ -761,6 +761,18 @@ public final class ItemsGui implements Listener {
         }.runTaskTimer(plugin, 0L, 1L);
     }
 
+    /** Con una GUI aperta il messaggio e' un toast col font ASCII del pack: il nome (piccole maiuscole) torna lettere normali, se no sparirebbe. */
+    private String shownName(Player player, String name) {
+        if (!plugin.hasOpenGui(player)) {
+            return name;
+        }
+        StringBuilder sb = new StringBuilder(name.length());
+        for (char ch : name.toCharArray()) {
+            sb.append(Tiny.untiny(ch));
+        }
+        return sb.toString();
+    }
+
     void give(Player player, ItemStack template, int amount) {
         ItemStack item = template.clone();
         item.setAmount(Math.max(1, amount));
@@ -777,7 +789,7 @@ public final class ItemsGui implements Listener {
         } else {
             name = plugin.tiny(template.getType().name().toLowerCase(Locale.ROOT).replace('_', ' '));
         }
-        plugin.send(player, "given", "%item%", name + " x" + Math.max(1, amount));   // dice COSA si e' ricevuto: "assegno standardball x1"
+        plugin.send(player, "given", "%item%", shownName(player, name) + " x" + Math.max(1, amount));   // dice COSA si e' ricevuto: "assegno standardball x1"
         plugin.playConfiguredSound(player.getLocation(), "items-gui.sounds.give");
     }
 
