@@ -2011,7 +2011,7 @@ public final class UserProfileGui implements Listener {
                 ui.askNumber(p, cmd + " " + labelOf(it), bar, lo, Math.max(lo, hi),
                         v -> applyItem(p, target, it, cmd, v), cancel);
             }
-            case "full", "reset" -> ui.confirm(p, (cmd.equals("full") ? "Portare al massimo " : "Azzerare ") + labelOf(it).toLowerCase(java.util.Locale.ROOT)
+            case "full", "reset" -> ui.confirm(p, (cmd.equals("full") ? "Portare al massimo " : "Azzerare ") + popupLabelOf(it).toLowerCase(java.util.Locale.ROOT)
                     + " di " + nameOf(target) + "?", popupBg(target, page), () -> applyItem(p, target, it, cmd, 0), cancel);
             default -> back(p, target);
         }

@@ -43,7 +43,7 @@ public final class GuiToast {
     static final int LEVELS = 4;
 
     /** x immagine (256x256) del centro del pannello (pannello da 6 a 184). */
-    private static final int CX = 95;
+    private static final int CX = 88;   // 95 meno 7: i titoli delle GUI dichiarano 7 px meno dell'avanzamento reale (misurato in CI sul profilo: il riquadro era 7 px a destra)
     /** larghezza massima del riquadro (entra anche a 1280x720 con scala GUI 3, e a scala 4 su 1080p). */
     private static final int MAX_W = 300;
     private static final int ICON_GAP = 3;
