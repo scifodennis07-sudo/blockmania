@@ -126,8 +126,9 @@ public final class RoleGui {
             try {
                 boolean had = StaffRoles.isSpecial(id) && plugin.getStaffRoles().specialsOf(s.target).contains(id);
                 plugin.getStaffRoles().set(s.target, id, p);
-                GuiMsg.send(plugin, p, "&7" + (StaffRoles.isSpecial(id) ? "ruolo" : "grado") + " &f" + plugin.getStaffRoles().label(id)
-                        + "&7 " + (had ? "tolto a" : "assegnato a") + " &f" + UserProfilePowers.nameOf(s.target) + "&7.");
+                String kindWord = StaffRoles.isSpecial(id) ? "il ruolo" : "il grado";
+                GuiMsg.send(plugin, p, "&a" + (had ? "Hai tolto " : "Hai assegnato ") + kindWord + " " + plugin.getStaffRoles().label(id)
+                        + (had ? " a " : " a ") + UserProfilePowers.nameOf(s.target) + ".");
             } finally {
                 if (p.isOnline()) {
                     s.onBack.run();   // anche se set() va in errore: il popup non resta mai a schermo con i pulsanti morti

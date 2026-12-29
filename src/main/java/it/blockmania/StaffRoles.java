@@ -63,6 +63,11 @@ public final class StaffRoles implements Listener {
     private final Map<UUID, PermissionAttachment> attachments = new HashMap<>();
     /** Founder collegati: uuid -> {nick scritto in config, ultimo nick visto}. Salvati in founders.yml. */
     private final Map<UUID, String[]> founderIds = new HashMap<>();
+    /**
+     * Chi e' stato depexato dal plugin (grado della scala tolto): finche' non riceve un nuovo grado, i permessi
+     * blockmania.role.* (OP con "*", LuckPerms...) e il collegamento in config "founders" NON gli ridanno il grado.
+     */
+    private final java.util.Set<UUID> depexed = new java.util.HashSet<>();
     private final File founderFile;
 
     public StaffRoles(BlockMania plugin) {
@@ -85,8 +90,16 @@ public final class StaffRoles implements Listener {
         roles.clear();
         specials.clear();
         wasStaff.clear();
+        depexed.clear();
         if (file.exists()) {
             YamlConfiguration y = YamlConfiguration.loadConfiguration(file);
+            for (String u : y.getStringList("depexed")) {
+                try {
+                    depexed.add(UUID.fromString(u));
+                } catch (IllegalArgumentException ex) {
+                    plugin.getLogger().warning("roles.yml: uuid non valido " + u);
+                }
+            }
             for (String u : y.getStringList("was-staff")) {
                 try {
                     wasStaff.add(UUID.fromString(u));
@@ -181,7 +194,13 @@ public final class StaffRoles implements Listener {
         if (id == null) {
             return false;
         }
-        if (founderIds.containsKey(id) || "founder".equals(roles.get(id))) {
+        if ("founder".equals(roles.get(id))) {
+            return true;
+        }
+        if (depexed.contains(id)) {
+            return false;   // depexato: non e' piu' founder anche se il nick e' ancora in config o ha il permesso
+        }
+        if (founderIds.containsKey(id)) {
             return true;
         }
         Player p = Bukkit.getPlayer(id);
@@ -215,6 +234,9 @@ public final class StaffRoles implements Listener {
 
     /** Il founder collegato entra gia' pexato founder, con id utente e staffer (quindi profilo e staffprofile) pronti. */
     private void ensureFounderRole(UUID u) {
+        if (depexed.contains(u)) {
+            return;   // depexato di proposito: all'avvio o al login il grado founder NON gli viene rimesso
+        }
         if (plugin.getPlayerIds() != null) {
             plugin.getPlayerIds().userId(u);
         }
@@ -318,6 +340,11 @@ public final class StaffRoles implements Listener {
             was.add(u.toString());
         }
         y.set("was-staff", was);
+        List<String> dep = new java.util.ArrayList<>();
+        for (UUID u : depexed) {
+            dep.add(u.toString());
+        }
+        y.set("depexed", dep);
         for (Map.Entry<UUID, java.util.Set<String>> e : specials.entrySet()) {
             y.set("special." + e.getKey(), new java.util.ArrayList<>(e.getValue()));
         }
@@ -388,7 +415,8 @@ public final class StaffRoles implements Listener {
         }
         Player online = Bukkit.getPlayer(id);
         if (online != null) {
-            for (int i = cfg.size() - 1; i > best; i--) {
+            // depexato dal plugin: i permessi di grado (es. "*" o LuckPerms) non lo rendono di nuovo staff
+            for (int i = cfg.size() - 1; i > best && !(depexed.contains(id) && stored == null); i--) {
                 if (online.hasPermission("blockmania.role." + cfg.get(i))) {
                     best = i;
                     break;
@@ -456,8 +484,12 @@ public final class StaffRoles implements Listener {
         String to = roleId != null && SCALE.contains(roleId) ? roleId : null;
         if (to == null) {
             roles.remove(id);
+            if (old != null) {
+                depexed.add(id);   // depex vero: niente piu' grado da founders/permessi finche' non viene pexato di nuovo
+            }
         } else {
             roles.put(id, to);
+            depexed.remove(id);
         }
         // carriera staff: PEX (primo grado), REPEX (di nuovo dopo un depex), CAMBIO, DEPEX
         String kind = null;
@@ -514,7 +546,10 @@ public final class StaffRoles implements Listener {
         if (p != null) {
             apply(p);
             if (plugin.getNametags() != null) {
-                plugin.getNametags().refresh(p);   // prefisso sopra la testa aggiornato al cambio ruolo
+                plugin.getNametags().refresh(p);   // prefisso sopra la testa e tab aggiornati al cambio ruolo
+            }
+            if (plugin.getAmmo() != null) {
+                plugin.getAmmo().refreshMain(p);   // bossbar: staff <-> giocatore subito, senza aspettare il prossimo giro
             }
         }
         String name = Bukkit.getOfflinePlayer(id).getName();

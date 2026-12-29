@@ -68,7 +68,7 @@ public final class PlayerCounters implements Listener {
     }
 
     private long getLong(Player p, String name) {
-        return p.getPersistentDataContainer().getOrDefault(key(name), PersistentDataType.LONG, 0L);
+        return OfflinePdc.readLong(p.getPersistentDataContainer(), key(name));
     }
 
     private static int clamp(long v) {
@@ -290,11 +290,11 @@ public final class PlayerCounters implements Listener {
         PersistentDataContainer pdc = p.getPersistentDataContainer();
         if (ammoType != null) {
             NamespacedKey k = key("shots_" + ammoType.toLowerCase(Locale.ROOT));
-            pdc.set(k, PersistentDataType.LONG, pdc.getOrDefault(k, PersistentDataType.LONG, 0L) + 1);
+            pdc.set(k, PersistentDataType.LONG, OfflinePdc.readLong(pdc, k) + 1);
         }
         if (power) {
             NamespacedKey k = key(SHOTS_POWER);
-            pdc.set(k, PersistentDataType.LONG, pdc.getOrDefault(k, PersistentDataType.LONG, 0L) + 1);
+            pdc.set(k, PersistentDataType.LONG, OfflinePdc.readLong(pdc, k) + 1);
         }
     }
 

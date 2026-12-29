@@ -1413,7 +1413,8 @@ public final class UserProfileGui implements Listener {
         String rn = ProfilePopups.gradeName(grade);
         confirmPopup(p, bg, "AGGIUNGI VIP", "Dare il rank " + rn + " a " + nameOf(target) + " per " + durText(ms) + "?", () -> {
             SpecialRanks.of(plugin).setVip(target, grade, ms > 0 ? System.currentTimeMillis() + ms : 0);
-            done(p, target, "Rank " + rn + " dato (" + durText(ms) + ")", "profile.edit vip add " + grade + " " + nameOf(target) + " " + durText(ms));
+            done(p, target, "Rank " + rn + " dato (" + durText(ms) + ")", "profile.edit vip add " + grade + " " + nameOf(target) + " " + durText(ms),
+                    "Hai assegnato il rank " + rn + " a " + nameOf(target) + " per " + durText(ms) + ".");
             again.run();
         }, () -> vipAddDuration(p, target, bg, again, grade, d));
     }
@@ -1441,7 +1442,8 @@ public final class UserProfileGui implements Listener {
         s.duration = () -> vipSetDuration(p, target, bg, again);
         s.remove = () -> confirmPopup(p, bg, "MODIFICA VIP", "Togliere il rank " + ProfilePopups.gradeName(grade) + " a " + nameOf(target) + "?", () -> {
             SpecialRanks.of(plugin).setVip(target, null, 0);
-            done(p, target, "VIP tolto", "profile.edit vip remove " + nameOf(target));
+            done(p, target, "VIP tolto", "profile.edit vip remove " + nameOf(target),
+                    "Hai tolto il rank " + ProfilePopups.gradeName(grade) + " a " + nameOf(target) + ": ora è un giocatore normale.");
             again.run();
         }, () -> vipMod(p, target, bg, again));
         plugin.getProfilePopups().vipMod(p, plugin.getCmdPopups().bgOf(bg), s);
@@ -1471,14 +1473,16 @@ public final class UserProfileGui implements Listener {
             // togliendo tutti quei giorni il VIP e' gia' scaduto: si toglie il grado (con conferma)
             confirmPopup(p, bg, "MODIFICA VIP", "Con " + days + " giorni in meno il VIP di " + nameOf(target) + " finisce subito: toglierlo?", () -> {
                 sr.setVip(target, null, 0);
-                done(p, target, "VIP tolto (-" + days + " giorni)", "profile.edit vip remove " + nameOf(target) + " -" + days + "g");
+                done(p, target, "VIP tolto (-" + days + " giorni)", "profile.edit vip remove " + nameOf(target) + " -" + days + "g",
+                        "Hai tolto il rank VIP a " + nameOf(target) + ": togliendo " + days + " giorni la durata era già finita.");
                 again.run();
             }, back);
             return;
         }
         confirmPopup(p, bg, "MODIFICA VIP", (plus ? "Aggiungere " : "Togliere ") + days + " giorni al VIP di " + nameOf(target) + "?", () -> {
             sr.setVip(target, grade, next);
-            done(p, target, "VIP " + (plus ? "+" : "-") + days + " giorni", "profile.edit vip " + (plus ? "plus " : "minus ") + days + "g " + nameOf(target));
+            done(p, target, "VIP " + (plus ? "+" : "-") + days + " giorni", "profile.edit vip " + (plus ? "plus " : "minus ") + days + "g " + nameOf(target),
+                    "Hai " + (plus ? "aggiunto " : "tolto ") + days + " giorni " + (plus ? "al" : "dal") + " rank " + ProfilePopups.gradeName(grade) + " di " + nameOf(target) + ".");
             again.run();
         }, back);
     }
@@ -1496,7 +1500,8 @@ public final class UserProfileGui implements Listener {
                 long exp = sr.vipExpiry(target);   // la durata resta quella di prima
                 sr.setVip(target, grade, exp);
                 done(p, target, "rank VIP " + ProfilePopups.gradeName(cur) + " -> " + ProfilePopups.gradeName(grade),
-                        "profile.edit vip rank " + grade + " " + nameOf(target));
+                        "profile.edit vip rank " + grade + " " + nameOf(target),
+                        "Hai cambiato il rank di " + nameOf(target) + " da " + ProfilePopups.gradeName(cur) + " a " + ProfilePopups.gradeName(grade) + ".");
                 again.run();
             }, back);
         }, () -> vipMod(p, target, bg, again));
@@ -1519,7 +1524,8 @@ public final class UserProfileGui implements Listener {
             long ms = d.millis();
             confirmPopup(p, bg, "MODIFICA VIP", "Impostare la durata del VIP di " + nameOf(target) + " a " + durText(ms) + " da adesso?", () -> {
                 SpecialRanks.of(plugin).setVip(target, grade, ms > 0 ? System.currentTimeMillis() + ms : 0);
-                done(p, target, "durata VIP: " + durText(ms), "profile.edit vip duration " + nameOf(target) + " " + durText(ms));
+                done(p, target, "durata VIP: " + durText(ms), "profile.edit vip duration " + nameOf(target) + " " + durText(ms),
+                        "Hai impostato la durata del rank " + ProfilePopups.gradeName(grade) + " di " + nameOf(target) + " a " + durText(ms) + " da adesso.");
                 again.run();
             }, () -> vipDurationAsk(p, target, bg, again, grade, d));
         }, () -> vipMod(p, target, bg, again));
@@ -1546,13 +1552,15 @@ public final class UserProfileGui implements Listener {
             String rn = rank.toUpperCase(java.util.Locale.ROOT);
             if (!SpecialRanks.of(plugin).ranksOf(target).contains(rank)) {
                 SpecialRanks.of(plugin).add(target, rank, 0);   // permanente: resta finche' lo staff non lo toglie
-                done(p, target, "rank " + rn + " dato", "profile.edit rank add " + rank + " " + nameOf(target));
+                done(p, target, "rank " + rn + " dato", "profile.edit rank add " + rank + " " + nameOf(target),
+                        "Hai assegnato il rank " + rn + " a " + nameOf(target) + " (resta finché non lo togli tu).");
                 ranksMenu(p, target, bg, again);
                 return;
             }
             confirmPopup(p, bg, "RANK SPECIALI", "Togliere il rank " + rn + " a " + nameOf(target) + "?", () -> {
                 SpecialRanks.of(plugin).remove(target, rank);
-                done(p, target, "rank " + rn + " tolto", "profile.edit rank remove " + rank + " " + nameOf(target));
+                done(p, target, "rank " + rn + " tolto", "profile.edit rank remove " + rank + " " + nameOf(target),
+                        "Hai tolto il rank " + rn + " a " + nameOf(target) + ".");
                 ranksMenu(p, target, bg, again);
             }, () -> ranksMenu(p, target, bg, again));
         }, again);
@@ -1560,9 +1568,14 @@ public final class UserProfileGui implements Listener {
 
     /** Messaggio, audit e cronologia movimenti del player per una modifica a VIP / rank. */
     private void done(Player p, UUID target, String what, String auditText) {
+        done(p, target, what, auditText, what + " a " + nameOf(target));
+    }
+
+    /** Come sopra, ma con la frase esatta per chi ha fatto l'azione (es. "Hai assegnato il rank YouTuber a X."). */
+    private void done(Player p, UUID target, String what, String auditText, String message) {
         audit(p, auditText);
         plugin.getMovements().record(target, MovementLog.Type.STAFF, what + " da " + p.getName());
-        GuiMsg.send(plugin, p, "&a" + what + " a " + nameOf(target));
+        GuiMsg.send(plugin, p, "&a" + message);
         plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
     }
 
@@ -1980,6 +1993,66 @@ public final class UserProfileGui implements Listener {
         }
     }
 
+    /** Nome leggibile dell'oggetto per i messaggi (es. ExplosionBall, colpi potenziati sbloccati). */
+    private static String itemShown(PlayerCounters.Item it) {
+        return switch (it) {
+            case DOUBLEBALL -> "DoubleBall";
+            case GHOSTBALL -> "GhostBall";
+            case STANDARDBALL -> "StandardBall";
+            case EXPLOSIONBALL -> "ExplosionBall";
+            case BLOCKSHELL -> "BlockShell";
+            case BLOCKCOIN -> "BlockCoin";
+            case COIN -> "Coin";
+            case POWER_CHARGES -> "colpi potenziati sbloccati";
+            case POWER_USES -> "utilizzi per ogni colpo potenziato";
+        };
+    }
+
+    private static String num(long v) {
+        return String.format(java.util.Locale.ITALY, "%,d", v);
+    }
+
+    /**
+     * Messaggio preciso per chi ha usato il profilo: quantita', oggetto e giocatore. Se la quantita' ottenuta e' diversa da
+     * quella chiesta (capienza dei colpi potenziati, o meno oggetti di quelli da togliere) lo dice e spiega perche'.
+     */
+    static String itemDoneText(String cmd, PlayerCounters.Item it, String who, long n, boolean wasOnline, long before, long after, int max) {
+        String what = itemShown(it);
+        if (!wasOnline) {
+            String act = switch (cmd) {
+                case "give" -> "dare " + num(n) + " " + what + " a " + who;
+                case "remove" -> "togliere " + num(n) + " " + what + " a " + who;
+                case "set" -> "impostare " + what + " di " + who + " a " + num(n);
+                case "full" -> "portare " + what + " di " + who + " al massimo";
+                default -> "azzerare " + what + " di " + who;
+            };
+            return "Il giocatore " + who + " è offline: ho messo in coda l'operazione (" + act + "), partirà appena rientra nel gioco.";
+        }
+        long diff = Math.abs(after - before);
+        switch (cmd) {
+            case "give":
+                if (diff >= n) {
+                    return "Hai dato " + num(n) + " " + what + " a " + who + ". Ora ne ha " + num(after) + ".";
+                }
+                return "Hai dato solo " + num(diff) + " " + what + " a " + who + " su " + num(n) + " richiesti: "
+                        + (max != Integer.MAX_VALUE
+                        ? "il massimo possibile è " + num(max) + " e ne ha già " + num(before) + ", quindi ne entrano solo " + num(diff) + "."
+                        : "non ce ne stanno altri.") + " Ora ne ha " + num(after) + ".";
+            case "remove":
+                if (diff >= n) {
+                    return "Hai tolto " + num(n) + " " + what + " a " + who + ". Ora ne ha " + num(after) + ".";
+                }
+                return "Hai tolto solo " + num(diff) + " " + what + " a " + who + " su " + num(n) + " richiesti, perché ne aveva solo "
+                        + num(before) + ". Ora ne ha " + num(after) + ".";
+            case "set":
+                return "Hai impostato " + what + " di " + who + " a " + num(after) + " (prima erano " + num(before) + ").";
+            case "full":
+                return "Hai portato " + what + " di " + who + " al massimo: ora sono " + num(after) + ".";
+            default:
+                return "Hai azzerato " + what + " di " + who + " (prima erano " + num(before) + ").";
+        }
+    }
+
     private void applyItem(Player p, UUID target, PlayerCounters.Item it, String cmd, long n) {
         if (!p.isOnline()) {
             return;
@@ -1995,6 +2068,8 @@ public final class UserProfileGui implements Listener {
             return;
         }
         String err;
+        boolean wasOnline = Bukkit.getPlayer(target) != null;
+        long before = wasOnline ? plugin.getCounters().value(target, it) : 0L;
         if (Bukkit.getPlayer(target) == null) {
             // player offline: modifica in coda, applicata al login
             String[] w = StaffTasks.itemWhatOf(it);
@@ -2013,7 +2088,9 @@ public final class UserProfileGui implements Listener {
             plugin.playConfiguredSound(p.getLocation(), "message-sounds.error");
         } else {
             audit(p, "profile." + verbOf(cmd) + " " + cmd + " " + it.name().toLowerCase(java.util.Locale.ROOT) + " " + nameOf(target) + (n > 0 ? " " + n : ""));
-            GuiMsg.send(plugin, p, "&a" + cmd + " " + labelOf(it) + " eseguito su " + nameOf(target));
+            long after = wasOnline ? plugin.getCounters().value(target, it) : before;
+            int maxNow = plugin.getCounters().max(target, it);
+            GuiMsg.send(plugin, p, "&a" + itemDoneText(cmd, it, nameOf(target), n, wasOnline, before, after, maxNow));
             plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
         }
         back(p, target);

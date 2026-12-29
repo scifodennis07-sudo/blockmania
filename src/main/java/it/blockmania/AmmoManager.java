@@ -53,10 +53,7 @@ public final class AmmoManager {
     private long getValueL(Player player, String name) {
         PersistentDataContainer pdc = player.getPersistentDataContainer();
         NamespacedKey k = key(name);
-        if (pdc.has(k, PersistentDataType.LONG)) {
-            return Math.max(0L, pdc.getOrDefault(k, PersistentDataType.LONG, 0L));
-        }
-        return Math.max(0, pdc.getOrDefault(k, PersistentDataType.INTEGER, 0));
+        return Math.max(0L, OfflinePdc.readLong(pdc, k));
     }
 
     private void setValueL(Player player, String name, long value) {

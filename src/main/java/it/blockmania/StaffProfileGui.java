@@ -1756,7 +1756,12 @@ public final class StaffProfileGui implements Listener {
         };
         if (e != null) {
             audit(p, "staff." + kindLabel(kind) + " " + nameOf(target) + " regola " + rule.code());
-            GuiMsg.send(plugin, p, "&a" + kindLabel(kind) + " eseguito su " + nameOf(target) + " (regola " + rule.code() + ")");
+            String done = switch (kind) {
+                case WARN -> "Hai dato un warn staff a " + nameOf(target);
+                case DEPEX -> "Hai depexato " + nameOf(target) + ": non ha più il suo grado staff";
+                case SUSPEND -> "Hai sospeso " + nameOf(target) + " per il tempo previsto dalla regola";
+            };
+            GuiMsg.send(plugin, p, "&a" + done + " (regola " + rule.code() + ").");
             plugin.playConfiguredSound(p.getLocation(), "message-sounds.success");
         } else {
             GuiMsg.send(plugin, p, "&cNon ho fatto niente: questa regola non si può applicare a questo staffer.");

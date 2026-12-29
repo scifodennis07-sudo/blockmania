@@ -169,7 +169,7 @@ public final class OfflinePdc implements Listener {
     public int getInt(UUID id, String name) {
         Player p = id == null ? null : Bukkit.getPlayer(id);
         if (p != null) {
-            return p.getPersistentDataContainer().getOrDefault(key(name), PersistentDataType.INTEGER, 0);
+            return readInt(p.getPersistentDataContainer(), key(name));
         }
         if (id == null) {
             return 0;
@@ -185,12 +185,41 @@ public final class OfflinePdc implements Listener {
         if (v == null) {
             return 0;
         }
-        try {
-            Integer n = v.get(key(name), PersistentDataType.INTEGER);
-            return n == null ? 0 : n;
-        } catch (Throwable ex) {
-            return 0;
+        return readInt(v, key(name));
+    }
+
+    /**
+     * Legge un contatore numerico qualunque sia il tipo salvato: dalla 2.0.1 i contatori sono LONG
+     * (AmmoManager.setValueL), i vecchi salvataggi sono INTEGER. Leggere col tipo sbagliato lancia
+     * IllegalArgumentException ("The found tag instance (LongTag) cannot store Integer"): qui no.
+     * Valori fuori misura vengono tagliati tra 0 e Integer.MAX_VALUE; se illeggibile torna 0.
+     */
+    public static int readInt(PersistentDataContainerView v, NamespacedKey k) {
+        return (int) Math.max(0L, Math.min(Integer.MAX_VALUE, readLong(v, k)));
+    }
+
+    /** Come readInt ma senza taglio a int (per i contatori grandi). Mai eccezioni: 0 se assente o illeggibile. */
+    public static long readLong(PersistentDataContainerView v, NamespacedKey k) {
+        if (v == null || k == null) {
+            return 0L;
         }
+        try {
+            if (v.has(k, PersistentDataType.LONG)) {
+                Long l = v.get(k, PersistentDataType.LONG);
+                return l == null ? 0L : l;
+            }
+        } catch (Throwable ignored) {
+            // passa al tipo successivo
+        }
+        try {
+            if (v.has(k, PersistentDataType.INTEGER)) {
+                Integer n = v.get(k, PersistentDataType.INTEGER);
+                return n == null ? 0L : n;
+            }
+        } catch (Throwable ignored) {
+            // illeggibile: 0
+        }
+        return 0L;
     }
 
     /** Testo salvato (null = non c'e'). */

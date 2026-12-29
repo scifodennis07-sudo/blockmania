@@ -690,7 +690,7 @@ public final class BlockManiaCommand implements TabExecutor {
         if (target == null) {
             return;
         }
-        deliver(sender, target, plugin.createBlockItem(number), number + "-1");
+        deliver(sender, target, plugin.createBlockItem(number), "il blocco " + number + "-1");
     }
 
     private void deliver(CommandSender sender, Player target, ItemStack stack, String name) {
@@ -958,14 +958,44 @@ public final class BlockManiaCommand implements TabExecutor {
                 stat.setter().accept(target, next);
             }
 
-            String[] replacements = {
-                    "%stat%", plugin.tiny(stat.name()),
-                    "%player%", target.getName(),
-                    "%value%", format(stat, target, next)
+            long moved = Math.abs(next - current);
+            String shownName = switch (stat.name().toLowerCase(Locale.ROOT)) {
+                case "blockshell" -> "BlockShell";
+                case "blockcoin" -> "BlockCoin";
+                case "coin" -> "Coin";
+                case "mine" -> "livelli di miniera";
+                case "standardball" -> "StandardBall";
+                case "doubleball" -> "DoubleBall";
+                case "ghostball" -> "GhostBall";
+                case "explosionball" -> "ExplosionBall";
+                default -> stat.name();
             };
-            plugin.sendCommand(sender, "stat-updated", replacements);
+            String valueText = format(stat, target, next);
+            String toStaff;
+            String toTarget;
+            switch (action) {
+                case "get" -> {
+                    toStaff = moved >= amount
+                            ? "Hai dato " + amount + " " + shownName + " a " + target.getName() + ". Ora ne ha " + valueText + "."
+                            : "Hai dato solo " + moved + " " + shownName + " a " + target.getName() + " su " + amount
+                            + " richiesti, perché ha raggiunto il massimo possibile. Ora ne ha " + valueText + ".";
+                    toTarget = "Hai ricevuto " + moved + " " + shownName + ". Ora ne hai " + valueText + ".";
+                }
+                case "remove" -> {
+                    toStaff = moved >= amount
+                            ? "Hai tolto " + amount + " " + shownName + " a " + target.getName() + ". Ora ne ha " + valueText + "."
+                            : "Hai tolto solo " + moved + " " + shownName + " a " + target.getName() + " su " + amount
+                            + " richiesti, perché ne aveva solo " + current + ". Ora ne ha " + valueText + ".";
+                    toTarget = "Ti sono stati tolti " + moved + " " + shownName + ". Ora ne hai " + valueText + ".";
+                }
+                default -> {
+                    toStaff = "Hai azzerato " + shownName + " di " + target.getName() + " (prima erano " + format(stat, target, current) + ").";
+                    toTarget = "Il tuo " + shownName + " è stato azzerato (prima erano " + format(stat, target, current) + ").";
+                }
+            }
+            plugin.sendCommand(sender, "stat-done", "%text%", toStaff);
             if (!target.equals(sender)) {
-                plugin.send(target, "stat-updated", replacements);
+                plugin.send(target, "stat-done", "%text%", toTarget);
             }
         }
     }
