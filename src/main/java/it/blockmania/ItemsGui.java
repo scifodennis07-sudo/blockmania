@@ -358,13 +358,10 @@ public final class ItemsGui implements Listener {
         CmdPopups.QtySpec q = new CmdPopups.QtySpec();
         q.bg = qtyBg(holder);
         String name;
-        ItemMeta m = e.show().getItemMeta();
         if (blocks) {
             name = "NOTE BLOCK " + e.num();
-        } else if (m != null && m.displayName() != null) {
-            name = PlainTextComponentSerializer.plainText().serialize(m.displayName());
         } else {
-            name = e.l1() + " " + e.l2();
+            name = e.l2();   // 2.3.0: solo "CMD n", senza il nome dell'oggetto (il messaggio "Hai ricevuto" dice poi cosa e' arrivato)
         }
         q.name = name.toUpperCase(Locale.ROOT);
         q.variants = blocks ? 10 : 0;
@@ -423,6 +420,11 @@ public final class ItemsGui implements Listener {
                 l2 = String.valueOf(last.num() + (idx - holder.entries.size() + 1));
             }
             String col = ph ? "&#7F7F7F" : "&f";
+            if (!ph && !l1.equals("NOTE")) {
+                // 2.3.0: oggetti = una sola riga "CMD n" (niente nome oggetto), al centro della scheda
+                GnUi.tinyShadow(plugin, t, l2, cx, top + 6, 34, col, GuiTitle.shadowCode(plugin));
+                continue;
+            }
             GnUi.tinyShadow(plugin, t, l1, cx, top + 3, 34, col, ph ? null : GuiTitle.shadowCode(plugin));
             GnUi.tinyShadow(plugin, t, l2, cx, top + 10, 34, col, ph ? null : GuiTitle.shadowCode(plugin));
         }
