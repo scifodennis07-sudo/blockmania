@@ -1,0 +1,170 @@
+{
+ "player": "Tester",
+ "steps": [
+  {
+   "name": "setup",
+   "wait": 2,
+   "noshot": true,
+   "actions": [
+    {
+     "do": "con",
+     "text": "gamerule doDaylightCycle false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule doWeatherCycle false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "time set 6000",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "weather clear",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule sendCommandFeedback false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule logAdminCommands false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule announceAdvancements false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamemode creative Tester",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "recipe give Tester *",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 4
+    },
+    {
+     "do": "con",
+     "text": "adminmania economy coin get 2500 DrakoBlu",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "adminmania economy blockcoin get 40 DrakoBlu",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "adminmania economy coin get 900 Zaffiro77",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 14
+    }
+   ]
+  },
+  {
+   "name": "d01_ricompense",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "sleep",
+     "s": 1
+    }
+   ],
+   "actions": [
+    {
+     "do": "cmd",
+     "text": "/bm ricompense",
+     "wait": 0.5,
+     "open": false
+    },
+    {
+     "do": "sleep",
+     "s": 3
+    },
+    {
+     "do": "shot",
+     "name": "d01_ricompense_aperto"
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "d02_ricompense_alias",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "sleep",
+     "s": 1
+    }
+   ],
+   "actions": [
+    {
+     "do": "cmd",
+     "text": "/bm rewards",
+     "wait": 0.5,
+     "open": false
+    },
+    {
+     "do": "sleep",
+     "s": 3
+    },
+    {
+     "do": "shot",
+     "name": "d02_rewards"
+    }
+   ],
+   "post": [],
+   "wait": 2
+  },
+  {
+   "name": "d03_profilo",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "sleep",
+     "s": 1
+    }
+   ],
+   "actions": [
+    {
+     "do": "cmd",
+     "text": "/adminmania userprofile Tester",
+     "wait": 0.5,
+     "open": false
+    },
+    {
+     "do": "sleep",
+     "s": 3
+    },
+    {
+     "do": "shot",
+     "name": "d03_profilo"
+    }
+   ],
+   "post": [],
+   "wait": 2
+  }
+ ]
+}

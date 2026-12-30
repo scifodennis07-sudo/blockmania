@@ -1,0 +1,329 @@
+{
+ "player": "Tester",
+ "steps": [
+  {
+   "name": "setup",
+   "wait": 2,
+   "noshot": true,
+   "actions": [
+    {
+     "do": "con",
+     "text": "gamerule doDaylightCycle false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule doWeatherCycle false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "time set 6000",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "weather clear",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule sendCommandFeedback false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule logAdminCommands false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamerule announceAdvancements false",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "gamemode creative Tester",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "clear Tester",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 6
+    }
+   ]
+  },
+  {
+   "name": "b1_vendita",
+   "pre": [],
+   "actions": [
+    {
+     "do": "cmd",
+     "text": "/adminmania system bgtest vendita 40 21:220",
+     "wait": 1.0
+    },
+    {
+     "do": "sleep",
+     "s": 2
+    },
+    {
+     "do": "shot",
+     "name": "b1_vendita_21"
+    }
+   ],
+   "post": [],
+   "wait": 1
+  },
+  {
+   "name": "b2_vendita_due",
+   "pre": [],
+   "actions": [
+    {
+     "do": "cmd",
+     "text": "/adminmania system bgtest vendita 75 3:15 21:220",
+     "wait": 1.0
+    },
+    {
+     "do": "sleep",
+     "s": 2
+    },
+    {
+     "do": "shot",
+     "name": "b2_vendita_3_21"
+    }
+   ],
+   "post": [],
+   "wait": 1
+  },
+  {
+   "name": "b3_livello1",
+   "pre": [],
+   "actions": [
+    {
+     "do": "cmd",
+     "text": "/adminmania system bgtest vendita 100 1:7",
+     "wait": 1.0
+    },
+    {
+     "do": "sleep",
+     "s": 2
+    },
+    {
+     "do": "shot",
+     "name": "b3_vendita_1"
+    }
+   ],
+   "post": [],
+   "wait": 1
+  },
+  {
+   "name": "b4_livelli_vari",
+   "pre": [],
+   "actions": [
+    {
+     "do": "cmd",
+     "text": "/adminmania system bgtest vendita 60 2:9 6:8 12:30 15:4",
+     "wait": 1.0
+    },
+    {
+     "do": "sleep",
+     "s": 2
+    },
+    {
+     "do": "shot",
+     "name": "b4_vendita_vari"
+    }
+   ],
+   "post": [],
+   "wait": 1
+  },
+  {
+   "name": "b5_livelli_vari2",
+   "pre": [],
+   "actions": [
+    {
+     "do": "cmd",
+     "text": "/adminmania system bgtest vendita 60 9:9 14:8 18:30 20:4",
+     "wait": 1.0
+    },
+    {
+     "do": "sleep",
+     "s": 2
+    },
+    {
+     "do": "shot",
+     "name": "b5_vendita_vari2"
+    }
+   ],
+   "post": [],
+   "wait": 1
+  },
+  {
+   "name": "m1_macchinetta",
+   "pre": [],
+   "actions": [
+    {
+     "do": "con",
+     "text": "bm shop ammo Tester",
+     "wait": 0.3
+    },
+    {
+     "do": "key",
+     "key": "1",
+     "wait": 0.3
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 0.5 0 60",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 1
+    },
+    {
+     "do": "shot",
+     "name": "m0_prima"
+    },
+    {
+     "do": "click",
+     "n": 1,
+     "button": 3,
+     "gap": 0.0
+    },
+    {
+     "do": "shot",
+     "name": "m1_subito"
+    },
+    {
+     "do": "sleep",
+     "s": 0.1
+    },
+    {
+     "do": "shot",
+     "name": "m2_dopo_100ms"
+    },
+    {
+     "do": "sleep",
+     "s": 0.15
+    },
+    {
+     "do": "shot",
+     "name": "m3_dopo_250ms"
+    },
+    {
+     "do": "sleep",
+     "s": 1.5
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 -3.5 0 3",
+     "wait": 0.3
+    },
+    {
+     "do": "sleep",
+     "s": 3
+    },
+    {
+     "do": "shot",
+     "name": "m4_macchinetta_piazzata"
+    }
+   ],
+   "post": [],
+   "wait": 1
+  },
+  {
+   "name": "i1_lista",
+   "pre": [
+    {
+     "do": "closeall"
+    },
+    {
+     "do": "con",
+     "text": "execute as Tester at @s run tp @s 0.5 -60 0.5 180 12",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 1
+    }
+   ],
+   "actions": [
+    {
+     "do": "cmd",
+     "text": "/adminmania items list",
+     "wait": 0.5
+    },
+    {
+     "do": "sleep",
+     "s": 3
+    },
+    {
+     "do": "shot",
+     "name": "i1_lista_aperta"
+    }
+   ],
+   "post": [],
+   "wait": 1
+  },
+  {
+   "name": "i2_stick",
+   "pre": [],
+   "actions": [
+    {
+     "do": "slot",
+     "n": 47,
+     "after": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "i2_stick"
+    }
+   ],
+   "post": [],
+   "wait": 1
+  },
+  {
+   "name": "i3_piuma",
+   "pre": [],
+   "actions": [
+    {
+     "do": "slot",
+     "n": 49,
+     "after": 1.5
+    },
+    {
+     "do": "shot",
+     "name": "i3_piuma"
+    }
+   ],
+   "post": [],
+   "wait": 1
+  },
+  {
+   "name": "i4_click",
+   "pre": [],
+   "actions": [
+    {
+     "do": "slot",
+     "n": 9,
+     "after": 1.2
+    },
+    {
+     "do": "sleep",
+     "s": 0.5
+    },
+    {
+     "do": "shot",
+     "name": "i4_dopo_click"
+    }
+   ],
+   "post": [],
+   "wait": 1
+  }
+ ]
+}
