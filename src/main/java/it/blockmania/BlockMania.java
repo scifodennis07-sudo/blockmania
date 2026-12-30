@@ -48,6 +48,7 @@ public final class BlockMania extends JavaPlugin {
     private MinesGui minesGui;
     private Power power;
     private Rewards rewards;
+    private Leaderboard leaderboard;
     private Tickets tickets;
     private AdminCommand adminCommand;
     private SanctionManager sanctions;
@@ -193,6 +194,9 @@ public final class BlockMania extends JavaPlugin {
         rewards = new Rewards(this);
         getServer().getPluginManager().registerEvents(rewards, this);
         rewards.start();
+        leaderboard = new Leaderboard(this);
+        getServer().getPluginManager().registerEvents(leaderboard, this);
+        leaderboard.start();
         tickets = new Tickets(this);
         getServer().getPluginManager().registerEvents(tickets, this);
         tickets.start();
@@ -619,6 +623,9 @@ public final class BlockMania extends JavaPlugin {
         if (vault != null) {
             vault.stop();   // deposito: salva anche i vault aperti
         }
+        if (leaderboard != null) {
+            leaderboard.stop();
+        }
         if (globalSearch != null) {
             globalSearch.stop();
         }
@@ -792,6 +799,10 @@ public final class BlockMania extends JavaPlugin {
 
     public Tutorial getTutorial() {
         return tutorial;
+    }
+
+    public Leaderboard getLeaderboard() {
+        return leaderboard;
     }
 
     public Rewards getRewards() {

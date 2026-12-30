@@ -140,11 +140,36 @@ public final class BarStack {
      * da giocatore, niente stamina. Un sospeso non e' staff (StaffRoles.rolesOf e' vuoto); i ruoli speciali
      * (builder, dev...) non contano. Per i gradi usa AdminCommand.levelOfRole (ordine di adminmania.roles).
      */
+    /** Scelta salvata dal giocatore con /bm bossbar set: "staff", "player" o null (= automatico dal grado). */
+    public static String barMode(BlockMania plugin, Player player) {
+        if (player == null) {
+            return null;
+        }
+        String v = player.getPersistentDataContainer().get(new org.bukkit.NamespacedKey(plugin, "bar_mode"),
+                org.bukkit.persistence.PersistentDataType.STRING);
+        return "staff".equals(v) || "player".equals(v) ? v : null;
+    }
+
+    public static void setBarMode(BlockMania plugin, Player player, String mode) {
+        org.bukkit.NamespacedKey k = new org.bukkit.NamespacedKey(plugin, "bar_mode");
+        if (mode == null) {
+            player.getPersistentDataContainer().remove(k);
+        } else {
+            player.getPersistentDataContainer().set(k, org.bukkit.persistence.PersistentDataType.STRING, mode);
+        }
+    }
+
     public static boolean staffMode(BlockMania plugin, Player player) {
         StaffRoles roles = plugin.getStaffRoles();
         AdminCommand admin = plugin.getAdminCommand();
         if (roles == null || admin == null || player == null) {
             return false;
+        }
+        if ("player".equals(barMode(plugin, player))) {
+            return false;
+        }
+        if ("staff".equals(barMode(plugin, player)) && !roles.rolesOf(player.getUniqueId()).isEmpty()) {
+            return true;
         }
         java.util.List<String> mine = roles.rolesOf(player.getUniqueId());
         if (mine.isEmpty()) {

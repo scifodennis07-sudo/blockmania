@@ -185,6 +185,7 @@ public final class BlockManiaCommand implements TabExecutor {
             }
             case "tutorial" -> plugin.getTutorial().handle(sender, java.util.Arrays.copyOfRange(args, 1, args.length));
             case "bossbar" -> bossbar(sender, args);
+            case "leaderboard", "classifica" -> plugin.getLeaderboard().command(sender, args);
             case "afk" -> {
                 if (sender instanceof Player p && p.hasPermission("blockmania.use")) {
                     plugin.getRewards().toggleAfk(p);
@@ -241,6 +242,10 @@ public final class BlockManiaCommand implements TabExecutor {
 
     /** /bm bossbar [nome]: rilegge il grado e rimette la boss bar giusta (player o grado staff). Con un nome: solo staff, a un altro online. */
     private void bossbar(CommandSender sender, String[] args) {
+        if (args.length > 1 && args[1].equalsIgnoreCase("set")) {
+            bossbarSet(sender, args);
+            return;
+        }
         Player target;
         if (args.length > 1) {
             boolean staff = sender instanceof org.bukkit.command.ConsoleCommandSender
@@ -262,7 +267,7 @@ public final class BlockManiaCommand implements TabExecutor {
         }
         plugin.getAmmo().reloadMain(target);
         String ruolo;
-        if (target.isOp()) {
+        if (target.isOp() && BarStack.barMode(plugin, target) == null) {
             ruolo = null;
         } else if (BarStack.staffMode(plugin, target)) {
             String r = plugin.getStaffRoles().roleOf(target.getUniqueId());
@@ -279,6 +284,33 @@ public final class BlockManiaCommand implements TabExecutor {
         } else {
             sender.sendMessage(plugin.text("&a" + msg));
         }
+    }
+
+    /** /bm bossbar set staff|player|default: scegli quale boss bar vuoi (anche se sei OP). Si ricorda anche dopo il riavvio. */
+    private void bossbarSet(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player p)) {
+            sender.sendMessage("Solo un giocatore puo' scegliere la propria boss bar.");
+            return;
+        }
+        String scelta = args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : "";
+        String mode;
+        switch (scelta) {
+            case "staff" -> mode = "staff";
+            case "player" -> mode = "player";
+            case "default", "auto" -> mode = null;
+            default -> {
+                p.sendMessage(plugin.text("&eScrivi: &f/bm bossbar set staff &7(barra del tuo grado), &f/bm bossbar set player &7(barra da giocatore, la miniera) oppure &f/bm bossbar set default &7(automatica dal grado)."));
+                return;
+            }
+        }
+        if ("staff".equals(mode) && plugin.getStaffRoles() != null && plugin.getStaffRoles().rolesOf(p.getUniqueId()).isEmpty()) {
+            p.sendMessage(plugin.text("&cNon hai un grado staff: la barra staff non c'è per te."));
+            return;
+        }
+        BarStack.setBarMode(plugin, p, mode);
+        plugin.getAmmo().reloadMain(p);
+        String nome = mode == null ? "automatica (dal tuo grado)" : mode.equals("staff") ? "STAFF (barra del grado)" : "PLAYER (barra da giocatore)";
+        p.sendMessage(plugin.text("&aBoss bar impostata: &f" + nome + "&a."));
     }
 
     private void help(CommandSender sender) {
@@ -1171,7 +1203,15 @@ public final class BlockManiaCommand implements TabExecutor {
         List<String> result = new ArrayList<>();
         if (args.length == 1) {
             result.addAll(List.of("help", "ricompense", "afk", "tutorial", "bossbar"));
+            if (sender.hasPermission("blockmania.admin")) {
+                result.add("leaderboard");
+            }
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("leaderboard")) {
+            result.addAll(List.of("place", "remove", "list", "refresh"));
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("bossbar") && args[1].equalsIgnoreCase("set")) {
+            result.addAll(List.of("staff", "player", "default"));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("bossbar")) {
+            result.add("set");
             if (admin != null && admin.level(sender) > 0) {
                 for (Player op : Bukkit.getOnlinePlayers()) {
                     result.add(op.getName());

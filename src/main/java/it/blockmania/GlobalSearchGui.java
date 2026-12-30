@@ -371,6 +371,26 @@ public final class GlobalSearchGui implements Listener, CommandExecutor, TabComp
         };
     }
 
+    /** Icona di una riga: per il lanciapalle usa il suo vero oggetto (bastone + modello del pack), non una balestra. */
+    private ItemStack iconStack(String tipo, String name, List<String> lore) {
+        if (GlobalSearch.LANCIAPALLE.equals(tipo)) {
+            LauncherItem li = plugin.getItem("lanciapalle");
+            if (li == null && !plugin.getItems().isEmpty()) {
+                li = plugin.getItems().values().iterator().next();
+            }
+            if (li != null) {
+                ItemStack st = icon(li.material(), name, lore);
+                if (li.customModelData() != null) {
+                    ItemMeta m = st.getItemMeta();
+                    m.setCustomModelData(li.customModelData());
+                    st.setItemMeta(m);
+                }
+                return st;
+            }
+        }
+        return icon(iconOf(tipo), name, lore);
+    }
+
     private String dupLabel() {
         return plugin.getConfig().getString("globalsearch.etichetta-duplicato", "&4&l[&c&lDUPLICATO&4&l]");
     }
@@ -550,7 +570,7 @@ public final class GlobalSearchGui implements Listener, CommandExecutor, TabComp
                 lore.add("");
                 lore.add("&eclicca per aprire storia e posizioni");
                 final String code = d.code;
-                rows.add(new GRow(icon(iconOf(d.tipo), dupLabel() + " &f" + d.nome, lore), ct -> openResult(p, code, again)));
+                rows.add(new GRow(iconStack(d.tipo, dupLabel() + " &f" + d.nome, lore), ct -> openResult(p, code, again)));
             }
             return rows;
         }, back, search);
