@@ -46,7 +46,7 @@ async function run() {
     try {
       if (st.swingtest) {
         // macchinetta: piazzandola il server deve mandare UNA animazione del braccio (swingMainHand) al giocatore
-        bot.chat('/bm shop ammo ' + name); await sleep(1500)
+        bot.chat('/adminmania shops shop ammo ' + name); await sleep(1500)
         bot.setQuickBarSlot(0); await sleep(500)
         const held = bot.heldItem
         r.notes.push('in mano: ' + (held ? held.name + ' x' + held.count : 'niente'))
