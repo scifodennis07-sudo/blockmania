@@ -1276,6 +1276,10 @@ help:
       permission: blockmania.use
       usage: "/bm afk"
       description: "attiva o disattiva la modalità AFK (da AFK non conta il tempo di gioco)"
+    bossbar:
+      permission: blockmania.use
+      usage: "/bm bossbar [nome]"
+      description: "ricarica la tua boss bar in base al tuo grado (player o staff); lo staff può ricaricarla a un altro giocatore online"
     cheque:
       permission: blockmania.get
       usage: "/bm cheque <tipo> [quantita] [player]"
