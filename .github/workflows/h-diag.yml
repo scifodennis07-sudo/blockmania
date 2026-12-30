@@ -1,0 +1,25 @@
+name: H diag
+on:
+  push:
+    branches: [h-diag]
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - name: dependency tree
+        run: |
+          mvn -B -q dependency:tree -Dincludes='com.github.retrooper,io.github.retrooper,net.kyori' | head -60 || true
+          mvn -B dependency:copy-dependencies -DincludeGroupIds=com.github.retrooper,io.github.retrooper -DoutputDirectory=/tmp/pe -q || true
+          ls -la /tmp/pe
+      - name: javap
+        run: |
+          cd /tmp/pe
+          for j in *.jar; do echo "== $j"; unzip -l $j | grep -E "net/kyori|META-INF/MANIFEST|plugin.yml" | head -5; done
+          API=$(ls packetevents-api*.jar | head -1)
+          SP=$(ls packetevents-spigot*.jar | head -1)
+          J="$API:$SP"
+          for c in com.github.retrooper.packetevents.protocol.item.ItemStack com.github.retrooper.packetevents.protocol.component.ComponentTypes com.github.retrooper.packetevents.protocol.component.builtin.item.ItemCustomModelData com.github.retrooper.packetevents.protocol.component.builtin.item.ItemLore com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerWindowItems com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetSlot com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetCursorItem com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityEquipment com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientCreativeInventoryAction com.github.retrooper.packetevents.protocol.entity.data.EntityData com.github.retrooper.packetevents.event.PacketSendEvent com.github.retrooper.packetevents.event.PacketReceiveEvent com.github.retrooper.packetevents.event.ProtocolPacketEvent com.github.retrooper.packetevents.protocol.player.User com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes com.github.retrooper.packetevents.protocol.component.builtin.item.ItemProfile io.github.retrooper.packetevents.factory.spigot.SpigotPacketEventsBuilder com.github.retrooper.packetevents.PacketEventsAPI com.github.retrooper.packetevents.event.PacketListenerAbstract com.github.retrooper.packetevents.protocol.nbt.NBTCompound; do echo "##### $c"; javap -public -cp "$J" $c 2>&1 | head -80; done
+          echo "##### ComponentTypes fields"; javap -public -constants -cp "$J" com.github.retrooper.packetevents.protocol.component.ComponentTypes | grep -iE "CUSTOM_NAME|LORE|CUSTOM_MODEL|CUSTOM_DATA|ITEM_NAME|ITEM_MODEL|MAX_STACK"
