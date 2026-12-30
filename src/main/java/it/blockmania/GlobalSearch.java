@@ -963,7 +963,12 @@ public final class GlobalSearch implements Listener {
         ItemStack fixed = creativeCopy(p, cur, "creativa");
         if (fixed != null) {
             e.setCursor(fixed);
-            Bukkit.getScheduler().runTask(plugin, this::runCensusSafe);
+            // il client in creativa si tiene la pila da 64 che ha clonato: lo obblighiamo a rileggere l'inventario vero (1 pezzo)
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                p.updateInventory();
+                runCensusSafe();
+            });
+            Bukkit.getScheduler().runTaskLater(plugin, p::updateInventory, 2L);
         }
     }
 
