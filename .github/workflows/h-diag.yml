@@ -16,10 +16,13 @@ jobs:
           ls -la /tmp/pe
       - name: javap
         run: |
+          mvn -B -q dependency:tree | grep -iE "retrooper|kyori|netty" | head -30 || true
+          mvn -B dependency:copy-dependencies -DincludeGroupIds=com.github.retrooper,io.github.retrooper -DoutputDirectory=/tmp/pe -q || true
           cd /tmp/pe
-          for j in *.jar; do echo "== $j"; unzip -l $j | grep -E "net/kyori|META-INF/MANIFEST|plugin.yml" | head -5; done
-          API=$(ls packetevents-api*.jar | head -1)
-          SP=$(ls packetevents-spigot*.jar | head -1)
-          J="$API:$SP"
-          for c in com.github.retrooper.packetevents.protocol.item.ItemStack com.github.retrooper.packetevents.protocol.component.ComponentTypes com.github.retrooper.packetevents.protocol.component.builtin.item.ItemCustomModelData com.github.retrooper.packetevents.protocol.component.builtin.item.ItemLore com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerWindowItems com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetSlot com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetCursorItem com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityMetadata com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityEquipment com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientCreativeInventoryAction com.github.retrooper.packetevents.protocol.entity.data.EntityData com.github.retrooper.packetevents.event.PacketSendEvent com.github.retrooper.packetevents.event.PacketReceiveEvent com.github.retrooper.packetevents.event.ProtocolPacketEvent com.github.retrooper.packetevents.protocol.player.User com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes com.github.retrooper.packetevents.protocol.component.builtin.item.ItemProfile io.github.retrooper.packetevents.factory.spigot.SpigotPacketEventsBuilder com.github.retrooper.packetevents.PacketEventsAPI com.github.retrooper.packetevents.event.PacketListenerAbstract com.github.retrooper.packetevents.protocol.nbt.NBTCompound; do echo "##### $c"; javap -public -cp "$J" $c 2>&1 | head -80; done
-          echo "##### ComponentTypes fields"; javap -public -constants -cp "$J" com.github.retrooper.packetevents.protocol.component.ComponentTypes | grep -iE "CUSTOM_NAME|LORE|CUSTOM_MODEL|CUSTOM_DATA|ITEM_NAME|ITEM_MODEL|MAX_STACK"
+          J=$(ls *.jar | tr '\n' ':')
+          for c in com.github.retrooper.packetevents.protocol.nbt.NBTString com.github.retrooper.packetevents.protocol.nbt.NBTInt com.github.retrooper.packetevents.protocol.nbt.NBTByte com.github.retrooper.packetevents.protocol.nbt.NBTList com.github.retrooper.packetevents.protocol.player.Equipment com.github.retrooper.packetevents.PacketEvents com.github.retrooper.packetevents.event.PacketListenerPriority com.github.retrooper.packetevents.event.EventManager com.github.retrooper.packetevents.protocol.component.builtin.item.ItemModel; do echo "##### $c"; javap -public -cp "$J" $c 2>&1 | head -60; done
+          echo "#### compound methods"; javap -public -cp "$J" com.github.retrooper.packetevents.protocol.nbt.NBTCompound | sed -n 20,80p
+          echo "#### PacketType names"; javap -public -constants -cp "$J" 'com.github.retrooper.packetevents.protocol.packettype.PacketType$Play$Server' | grep -E " (WINDOW_ITEMS|SET_SLOT|SET_CURSOR_ITEM|ENTITY_METADATA|ENTITY_EQUIPMENT|MERCHANT_OFFERS|OPEN_WINDOW)"
+          javap -public -constants -cp "$J" 'com.github.retrooper.packetevents.protocol.packettype.PacketType$Play$Client' | grep -E " (CREATIVE_INVENTORY_ACTION|CLICK_WINDOW)"
+          echo "#### plugin.yml of spigot jar"; unzip -p packetevents-spigot-*.jar plugin.yml
+          echo "#### pkgs"; for j in *.jar; do unzip -l $j | awk '{print $4}' | grep class | sed 's#/[^/]*$##' | sort -u | awk -F/ '{print $1"/"$2"/"$3"/"$4}' | sort -u | head -20; done
