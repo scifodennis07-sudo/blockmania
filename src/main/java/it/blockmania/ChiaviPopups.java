@@ -94,7 +94,6 @@ public final class ChiaviPopups {
         CmdPopups.H h = cp.holder(g, st.bg);
 
         cp.bind(h, pop, "x", "&cindietro", "&eclicca per tornare al profilo", () -> cp.leave(h, st.back));
-        cp.bind(h, pop, "back", "&cindietro", "&eclicca per tornare al profilo", () -> cp.leave(h, st.back));
         cp.bind(h, pop, "info", "&einformazioni", List.of("&7di: &f" + nameOf(st.target),
                 "&7scegli il tipo e quanti ne vuoi", "&7dai: li consegna come oggetti", "&7(inventario, se pieno deposito, resto nel conto)"), null);
         for (int i = 0; i < types.size(); i++) {
@@ -165,7 +164,6 @@ public final class ChiaviPopups {
         CmdPopups.H h = cp.holder(g, st.bg);
 
         cp.bind(h, pop, "x", "&cindietro", "&eclicca per tornare al profilo", () -> cp.leave(h, st.back));
-        cp.bind(h, pop, "back", "&cindietro", "&eclicca per tornare al profilo", () -> cp.leave(h, st.back));
         cp.bind(h, pop, "info", "&einformazioni", List.of("&7di: &f" + nameOf(st.target),
                 "&71. scegli il grado", "&72. scegli la durata", "&7dai: consegna 1 buono", "&7(tasto destro sul buono: dà il grado)"), null);
         for (int i = 0; i < grades.size(); i++) {

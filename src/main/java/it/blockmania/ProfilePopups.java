@@ -86,7 +86,6 @@ public final class ProfilePopups {
         cp().tinyC2(g, "COSA VUOI RESETTARE", 189, GnCmdLayout.row(pop, "cap"), 124, CmdPopups.DARK, null);
         CmdPopups.H h = cp().holder(g, bg);
         cp().bind(h, pop, "x", "&cindietro", "&eclicca per tornare al profilo", () -> cp().leave(h, onBack));
-        cp().bind(h, pop, "back", "&cindietro", "&eclicca per tornare al profilo", () -> cp().leave(h, onBack));
         cp().bind(h, pop, "info", "&einformazioni", List.of("&7di: &f" + who, "&7scegli cosa azzerare", "&7poi chiede la conferma"), null);
         cp().bind(h, pop, "player", "&creset player", List.of("&7azzera: &ftutto tranne le sanzioni", "", "&eclicca per scegliere"),
                 () -> cp().leave(h, () -> onPick.accept("reset_player")));
@@ -107,7 +106,6 @@ public final class ProfilePopups {
         cp().tinyC2(g, "SCEGLI COSA VEDERE", 189, GnCmdLayout.row(pop, "cap"), 124, CmdPopups.DARK, null);
         CmdPopups.H h = cp().holder(g, bg);
         cp().bind(h, pop, "x", "&cindietro", "&eclicca per tornare al profilo", () -> cp().leave(h, onBack));
-        cp().bind(h, pop, "back", "&cindietro", "&eclicca per tornare al profilo", () -> cp().leave(h, onBack));
         cp().bind(h, pop, "info", "&einformazioni", List.of("&7di: &f" + who, "&7scegli quale cronologia aprire"), null);
         cp().bind(h, pop, "moves", "&fmovimenti", List.of("&7miniere, negozi, ticket...", "", "&eclicca per aprire"), () -> cp().leave(h, () -> onPick.accept("hist_moves")));
         cp().bind(h, pop, "sanc", "&fsanzioni", List.of("&7warn, mute e ban", "", "&eclicca per aprire"), () -> cp().leave(h, () -> onPick.accept("hist_sanc")));
@@ -154,7 +152,6 @@ public final class ProfilePopups {
         cp().tinyC2(g, caption, 189, GnCmdLayout.row(pop, "cap"), 124, CmdPopups.DARK, null);
         CmdPopups.H h = cp().holder(g, bg);
         cp().bind(h, pop, "x", "&cindietro", "&eclicca per tornare indietro", () -> cp().leave(h, onBack));
-        cp().bind(h, pop, "back", "&cindietro", "&eclicca per tornare indietro", () -> cp().leave(h, onBack));
         List<String> info = new ArrayList<>(List.of("&7di: &f" + who, "&7grado ora: &f" + gradeName(current)));
         if (current != null) {
             info.add("&7si puo' solo salire di grado");
@@ -199,7 +196,6 @@ public final class ProfilePopups {
         cp().tinyC2(g, "RICOMPENSE DEL GRADO", 189, GnCmdLayout.row(pop, "rict"), 124, CmdPopups.WHITE, "&#1c202e");
         CmdPopups.H h = cp().holder(g, bg);
         cp().bind(h, pop, "x", "&cindietro", "&eclicca per tornare ai gradi", () -> cp().leave(h, onBack));
-        cp().bind(h, pop, "back", "&cindietro", "&eclicca per tornare ai gradi", () -> cp().leave(h, onBack));
         cp().bind(h, pop, "info", "&einformazioni", List.of("&7di: &f" + who, "&7grado: " + gradeColor(grade) + gradeName(grade),
                 "&7da: &f" + (since > 0 ? DATE_TIME.format(Instant.ofEpochMilli(since)) : "non registrato"),
                 "&7scadenza: &f" + (perm ? "permanente" : DATE_TIME.format(Instant.ofEpochMilli(expiry)))), null);
@@ -240,7 +236,6 @@ public final class ProfilePopups {
         CmdPopups.H h = cp().holder(g, bg);
         Consumer<Integer> redraw = nd -> vipDuration(p, bg, barTitle, grade, who, new Duration(false, nd), onOk, onBack);
         cp().bind(h, pop, "x", "&cindietro", "&eclicca per tornare indietro", () -> cp().leave(h, onBack));
-        cp().bind(h, pop, "back", "&cindietro", "&eclicca per tornare indietro", () -> cp().leave(h, onBack));
         cp().bind(h, pop, "info", "&einformazioni", List.of("&7di: &f" + who, "&7rank: " + gradeColor(grade) + gradeName(grade),
                 "&7giorni: &f1 - " + MAX_DAYS, "&7clicca il numero per scriverlo"), null);
         cp().bind(h, pop, "m10", "&c-10", null, () -> redraw.accept(Math.max(1, days - 10)));
@@ -283,7 +278,6 @@ public final class ProfilePopups {
         cp().tinyC2(g, on == 0 ? "NESSUN RANK ATTIVO" : on == 1 ? "1 RANK ATTIVO" : on + " RANK ATTIVI", 189, GnCmdLayout.row(pop, "stato"), 124, CmdPopups.DARK, null);
         CmdPopups.H h = cp().holder(g, bg);
         cp().bind(h, pop, "x", "&cindietro", "&eclicca per tornare al profilo", () -> cp().leave(h, onBack));
-        cp().bind(h, pop, "back", "&cindietro", "&eclicca per tornare al profilo", () -> cp().leave(h, onBack));
         cp().bind(h, pop, "info", "&einformazioni", List.of("&7di: &f" + who, "&7colorato: rank attivo", "&7grigio: rank non attivo",
                 "&7il rank resta finche' non lo togli"), null);
         for (SpecialState r : ranks) {
