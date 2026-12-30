@@ -6,6 +6,7 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
@@ -20,8 +21,14 @@ import org.bukkit.entity.Item;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.inventory.InventoryAction;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCreativeEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.EquipmentSlot;
@@ -46,7 +53,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 /**
@@ -70,7 +79,15 @@ public final class GlobalSearch implements Listener {
     public static final String CHIAVE = "chiave";
     public static final String BUONO = "buono";
     public static final String ASSEGNO = "assegno";
-    public static final List<String> TIPI = List.of(LANCIAPALLE, CHIAVE, BUONO, ASSEGNO);
+    public static final String BACCHETTA = "bacchetta";
+    public static final String MACCHINETTA = "macchinetta";
+    public static final String OGGETTO = "oggetto";
+    public static final String BLOCCO = "blocco";
+    public static final String MUNIZIONE = "munizione";
+    /** Tutti i tipi, i primi quattro sono quelli di fase 1. Interruttori: globalsearch.tracciati.&lt;tipo&gt;. */
+    public static final List<String> TIPI = List.of(LANCIAPALLE, CHIAVE, BUONO, ASSEGNO, BACCHETTA, MACCHINETTA, OGGETTO, BLOCCO, MUNIZIONE);
+    /** Tipi che per default NON si tracciano: sono pile di consumabili (blocchi piazzati, munizioni) e un codice per pezzo non ha senso. */
+    private static final Set<String> OFF_BY_DEFAULT = Set.of(BLOCCO, MUNIZIONE);
 
     private static final ZoneId ROME = ZoneId.of("Europe/Rome");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ROME);
@@ -144,6 +161,15 @@ public final class GlobalSearch implements Listener {
         l("nuovo-duplicato", "&c[Global Search] &fDuplicato: &e%nome% &7(copia n. %n%) &fin possesso di &e%holder% &7- %dove%");
         l("annuncio-duplicato", "DUPLICATO RILEVATO: %nome% (codice %codice%), copia numero %n%, di %holder% - %dove%.");
         l("lore-duplicato", "&cDuplicato %tot% volte: questa e' la copia numero %n%");
+        l("lore-codice", "&7Codice: &f%codice%");
+        l("vista-on", "&aVista staff sugli oggetti: ACCESA. Vedi codice e segno DUPLICATO sugli oggetti veri.");
+        l("vista-off", "&eVista staff sugli oggetti: SPENTA. Vedi gli oggetti come i player.");
+        l("vista-non-attiva", "&cLa vista sui pacchetti non e' attiva su questo server (config globalsearch.packet-view o libreria non partita): vedi codice e DUPLICATO solo nelle GUI di /gsearch.");
+        l("copia-creativa", "&c[Global Search] &f%holder% ha copiato in creativa &e%nome% &7(copia n. %n%) &f- codice %codice%");
+        l("annuncio-copia-creativa", "COPIA IN CREATIVA: %nome% (codice %codice%), copia numero %n%, fatta da %holder%.");
+        l("storia-copia-creativa", "Copiato in creativa da %holder% (copia numero %n%, %dove%)");
+        l("senza-codice-pila", "&eQuesta e' una pila di %n% pezzi del plugin senza codice: i codici sono uno per pezzo, quindi una pila senza codice puo' essere una copia fatta in creativa. Metti un pezzo solo in mano e riprova (con /gsearch cerca ricevera' il codice).");
+        l("senza-codice-plugin", "&eQuesto oggetto e' del plugin ma non aveva un codice: gliel'ho dato adesso (&f%codice%&e).");
         l("azione-ok-sequestro", "&aCopia sequestrata: &f%nome% &7(codice %codice%) tolta a %holder%.");
         l("azione-ok-elimina", "&aCopia eliminata: &f%nome% &7(codice %codice%) tolta a %holder%.");
         l("azione-non-trovata", "&cNon trovo piu' quella copia (si e' spostata): rifai la ricerca.");
@@ -152,7 +178,7 @@ public final class GlobalSearch implements Listener {
         l("gui-vuota", "nessuna voce");
         l("gui-metti-oggetto", "&cMetti prima un oggetto nello slot (clicca un oggetto del tuo inventario) e poi premi CERCA.");
         l("gui-slot-ok", "&7oggetto da cercare impostato");
-        l("uso", "&7Uso: &f/gsearch &7[cerca | codice <CODICE> | duplicati | classifica | sequestri | scansiona]");
+        l("uso", "&7Uso: &f/gsearch &7[cerca | codice <CODICE> | duplicati | classifica | sequestri | scansiona | vista]");
     }
 
     String t(String key, String... repl) {
@@ -175,6 +201,14 @@ public final class GlobalSearch implements Listener {
     private final NamespacedKey kChiave;
     private final NamespacedKey kBuono;
     private final NamespacedKey kCheque;
+    private final NamespacedKey kWand;
+    private final NamespacedKey kGsTipo;
+    /** Totale copie per codice (thread-safe: lo legge il thread di rete della vista staff). */
+    private final Map<String, Integer> dupTotals = new ConcurrentHashMap<>();
+    /** Staff che hanno spento la vista (non si salva: alla riconnessione e' di nuovo accesa). */
+    private final Set<UUID> viewOff = ConcurrentHashMap.newKeySet();
+    private GsPacketView view;
+    private BukkitTask viewTask;
     private BukkitTask task;
     private BukkitTask saver;
     private Map<String, List<Sighting>> last = new HashMap<>();
@@ -190,7 +224,14 @@ public final class GlobalSearch implements Listener {
         this.kChiave = new NamespacedKey(plugin, "chiave");
         this.kBuono = new NamespacedKey(plugin, "buono_id");
         this.kCheque = new NamespacedKey(plugin, "cheque");
+        this.kWand = new NamespacedKey(plugin, "wand");
+        this.kGsTipo = new NamespacedKey(plugin, "gs_tipo");
         store.load();
+        for (GsStore.Rec r : store.items.values()) {
+            if (r.dupCount > 0) {
+                dupTotals.put(r.code, r.dupCount);
+            }
+        }
     }
 
     public void start() {
@@ -209,6 +250,75 @@ public final class GlobalSearch implements Listener {
                 store.save();
             }
         }, 1200L, 1200L);
+        startView();
+    }
+
+    /** Vista staff sui pacchetti (PacketEvents): se la libreria non parte resta spenta e il resto funziona. */
+    private void startView() {
+        if (!plugin.getConfig().getBoolean("globalsearch.packet-view", true)) {
+            plugin.getLogger().info("GlobalSearch: vista staff sui pacchetti spenta da config (globalsearch.packet-view: false).");
+            return;
+        }
+        try {
+            view = GsPacketView.start(plugin, kCode.toString(), kDup.toString(), c -> dupTotals.getOrDefault(c, 0));
+        } catch (Throwable t) {
+            plugin.getLogger().warning("GlobalSearch: vista sui pacchetti non disponibile: " + t);
+            view = null;
+        }
+        if (view != null) {
+            refreshViewers();
+            viewTask = Bukkit.getScheduler().runTaskTimer(plugin, this::refreshViewers, 40L, 40L);
+        }
+    }
+
+    boolean viewActive() {
+        return view != null;
+    }
+
+    /** Aggiorna chi e' staff (con la vista accesa) e i testi dal config. Gira sul thread principale; chi cambia stato riceve di nuovo l'inventario. */
+    private void refreshViewers() {
+        GsPacketView v = view;
+        if (v == null) {
+            return;
+        }
+        v.setTexts(plugin.getConfig().getBoolean("globalsearch.vista.pillola", true), plugin.getConfig().getBoolean("globalsearch.vista.pallino", true),
+                plugin.getConfig().getString("globalsearch.etichetta-duplicato", "&4&l[&c&lDUPLICATO&4&l]"),
+                t("lore-duplicato", "tot", "%tot%", "n", "%n%"), t("lore-codice", "codice", "%codice%"));
+        boolean master = enabled();
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            boolean want = master && isStaff(p) && !viewOff.contains(p.getUniqueId());
+            if (v.setViewer(p.getUniqueId(), want)) {
+                p.updateInventory();
+            }
+        }
+    }
+
+    /** /gsearch vista: ognuno dello staff accende o spegne la propria vista. Ritorna lo stato nuovo, null se la vista non e' attiva. */
+    Boolean toggleView(Player p) {
+        if (view == null) {
+            return null;
+        }
+        boolean nowOff = viewOff.add(p.getUniqueId());
+        if (!nowOff) {
+            viewOff.remove(p.getUniqueId());
+        }
+        refreshViewers();
+        return !nowOff;
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent e) {
+        if (view != null) {
+            Bukkit.getScheduler().runTaskLater(plugin, this::refreshViewers, 10L);
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) {
+        if (view != null) {
+            view.setViewer(e.getPlayer().getUniqueId(), false);
+        }
+        viewOff.remove(e.getPlayer().getUniqueId());
     }
 
     public void stop() {
@@ -220,6 +330,14 @@ public final class GlobalSearch implements Listener {
             saver.cancel();
             saver = null;
         }
+        if (viewTask != null) {
+            viewTask.cancel();
+            viewTask = null;
+        }
+        if (view != null) {
+            view.stop();
+            view = null;
+        }
         store.save();
     }
 
@@ -228,7 +346,7 @@ public final class GlobalSearch implements Listener {
     }
 
     private boolean tracked(String tipo) {
-        return plugin.getConfig().getBoolean("globalsearch.tracciati." + tipo, true);
+        return plugin.getConfig().getBoolean("globalsearch.tracciati." + tipo, !OFF_BY_DEFAULT.contains(tipo));
     }
 
     private int maxPieces() {
@@ -271,6 +389,36 @@ public final class GlobalSearch implements Listener {
         }
         if (pdc.has(kCheque, PersistentDataType.STRING)) {
             return ASSEGNO;
+        }
+        if (pdc.has(kWand, PersistentDataType.BYTE)) {
+            return BACCHETTA;
+        }
+        String own = pdc.get(kGsTipo, PersistentDataType.STRING);   // macchinette e oggetti CMD: non hanno una chiave loro, il tipo si scrive alla consegna
+        if (own != null && !own.isEmpty()) {
+            return own;
+        }
+        if (pdc.has(plugin.getBlockKey(), PersistentDataType.INTEGER)) {
+            return BLOCCO;
+        }
+        if (pdc.has(plugin.getAmmoKey(), PersistentDataType.STRING)) {
+            return MUNIZIONE;
+        }
+        return null;
+    }
+
+    /** Tipo di un oggetto del plugin che non ha una chiave sua: macchinetta (piuma col modello del negozio) o oggetto con modello CMD. */
+    private String classify(ItemStack it) {
+        String t = tipoOf(it);
+        if (t != null || it == null || !it.hasItemMeta()) {
+            return t;
+        }
+        ItemMeta m = it.getItemMeta();
+        ShopManager shops = plugin.getShops();
+        if (m.hasCustomModelData() && shops != null && shops.typeForModel(it.getType(), m.getCustomModelData()) != null) {
+            return MACCHINETTA;
+        }
+        if (m.hasCustomModelData() || m.hasItemModel()) {
+            return OGGETTO;
         }
         return null;
     }
@@ -358,7 +506,7 @@ public final class GlobalSearch implements Listener {
         if (template == null || template.getType().isAir()) {
             return out;
         }
-        String tipo = enabled() ? tipoOf(template) : null;
+        String tipo = enabled() ? classify(template) : null;
         int n = template.getAmount();
         if (tipo == null || !tracked(tipo) || n > maxPieces()) {
             out.add(template.clone());
@@ -371,6 +519,9 @@ public final class GlobalSearch implements Listener {
             ItemMeta m = one.getItemMeta();
             m.getPersistentDataContainer().set(kCode, PersistentDataType.STRING, code);
             m.getPersistentDataContainer().remove(kDup);
+            if (tipoOf(m.getPersistentDataContainer()) == null) {
+                m.getPersistentDataContainer().set(kGsTipo, PersistentDataType.STRING, tipo);
+            }
             one.setItemMeta(m);
             GsStore.Rec r = new GsStore.Rec();
             r.code = code;
@@ -648,24 +799,13 @@ public final class GlobalSearch implements Listener {
             if (tipo == null || !tracked(tipo) || it.getAmount() != 1 || !enabled()) {
                 return;
             }
-            code = newCode();
-            ItemStack ns = it.clone();
-            ItemMeta nm = ns.getItemMeta();
-            nm.getPersistentDataContainer().set(kCode, PersistentDataType.STRING, code);
-            ns.setItemMeta(nm);
+            ItemStack ns = stampNew(it, tipo, "trovato senza codice (oggetto precedente a Global Search o creato fuori dai punti tracciati)",
+                    loc.holder, loc.holderName, loc.where);
+            code = codeOf(ns);
             loc.replace.accept(ns);
-            GsStore.Rec r = new GsStore.Rec();
-            r.code = code;
-            r.tipo = tipo;
-            r.nome = plainName(ns);
-            r.origine = "trovato senza codice (oggetto precedente a Global Search o creato fuori dai punti tracciati)";
-            r.creatoDa = "sconosciuto";
-            r.creato = System.currentTimeMillis();
-            store.items.put(code, r);
-            record(code, "CODICE_ASSEGNATO", loc.holder, loc.holderName.isEmpty() ? "sistema" : loc.holderName, "Codice assegnato alla prima scansione: " + loc.where);
             c.stamped++;
             shown = ns;
-            pdc = nm.getPersistentDataContainer();
+            pdc = ns.getItemMeta().getPersistentDataContainer();
         }
         Integer dn = pdc.get(kDup, PersistentDataType.INTEGER);
         String tipo = tipoOf(pdc);
@@ -702,6 +842,183 @@ public final class GlobalSearch implements Listener {
         } catch (RuntimeException ex) {
             // shulker illeggibile: si salta
         }
+    }
+
+    /** Da' un codice nuovo a un oggetto del plugin che non ce l'ha e lo scrive nel registro. Ritorna la copia con il codice (l'originale non cambia). */
+    private ItemStack stampNew(ItemStack it, String tipo, String origine, UUID holder, String holderName, String where) {
+        String code = newCode();
+        ItemStack ns = it.clone();
+        ItemMeta nm = ns.getItemMeta();
+        nm.getPersistentDataContainer().set(kCode, PersistentDataType.STRING, code);
+        ns.setItemMeta(nm);
+        GsStore.Rec r = new GsStore.Rec();
+        r.code = code;
+        r.tipo = tipo;
+        r.nome = plainName(ns);
+        r.origine = origine;
+        r.creatoDa = "sconosciuto";
+        r.creato = System.currentTimeMillis();
+        store.items.put(code, r);
+        record(code, "CODICE_ASSEGNATO", holder, holderName == null || holderName.isEmpty() ? "sistema" : holderName, "Codice assegnato: " + where);
+        return ns;
+    }
+
+    /** true se e' un oggetto del plugin (riconosciuto dal marchio) tracciabile ma in pila di piu' pezzi senza codice. */
+    boolean isUncodedStack(ItemStack it) {
+        String tipo = tipoOf(it);
+        return it != null && it.getAmount() > 1 && codeOf(it) == null && tipo != null && tracked(tipo);
+    }
+
+    /**
+     * /gsearch cerca con un oggetto del plugin che non ha codice (precedente a Global Search): gli da' il codice adesso, cosi' si puo' cercare.
+     * Solo pezzi singoli. Ritorna il codice, null se non e' un oggetto tracciabile.
+     */
+    String stampHeld(Player p) {
+        ItemStack hand = p.getInventory().getItemInMainHand();
+        String tipo = tipoOf(hand);
+        if (tipo == null || !tracked(tipo) || hand.getAmount() != 1) {
+            return null;
+        }
+        ItemStack ns = stampNew(hand, tipo, "codice assegnato con /gsearch cerca (oggetto senza codice)", p.getUniqueId(), p.getName(), "in mano a " + p.getName());
+        p.getInventory().setItemInMainHand(ns);
+        store.dirty = true;
+        return codeOf(ns);
+    }
+
+    // ------------------------------------------------------------------ copia in creativa: intercettata subito
+
+    /**
+     * Rotellina (clic centrale) in creativa su un oggetto con codice: il server di solito mette sul cursore una pila piena (64) con lo STESSO codice.
+     * Qui l'evento (InventoryClickEvent, azione CLONE_STACK) si ferma e al posto della pila si da' UN pezzo, gia' marcato come duplicato con il suo numero di copia.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onCloneStack(InventoryClickEvent e) {
+        if (e.getAction() != InventoryAction.CLONE_STACK || !(e.getWhoClicked() instanceof Player p) || !enabled()) {
+            return;
+        }
+        ItemStack src = e.getCurrentItem();
+        if (src == null || src.getType().isAir()) {
+            return;
+        }
+        String code = codeOf(src);
+        String tipo = tipoOf(src);   // solo oggetti riconoscibili dal loro marchio: un oggetto con solo il modello CMD puo' essere di un altro plugin
+        if (code == null && (tipo == null || !tracked(tipo))) {
+            return;   // non e' un oggetto tracciato: la rotellina fa quello che fa sempre
+        }
+        e.setCancelled(true);
+        ItemStack source = src.clone();
+        if (code == null) {
+            // oggetto del plugin senza codice: prima il codice all'originale, poi la copia e' un duplicato
+            ItemStack st = stampNew(src, tipo, "trovato senza codice (copiato in creativa)", p.getUniqueId(), p.getName(), "in mano a " + p.getName());
+            org.bukkit.inventory.Inventory ci = e.getClickedInventory();
+            if (ci != null) {
+                ci.setItem(e.getSlot(), st);
+            }
+            source = st;
+        }
+        ItemStack copy = creativeCopy(p, source, "rotellina");
+        if (copy == null) {
+            return;
+        }
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (p.getItemOnCursor().getType().isAir()) {
+                p.setItemOnCursor(copy);
+            } else {
+                for (ItemStack extra : p.getInventory().addItem(copy).values()) {
+                    p.getWorld().dropItem(p.getLocation(), extra);
+                }
+            }
+            runCensusSafe();
+        });
+    }
+
+    /**
+     * Creativa: il client mette (o butta) un oggetto con codice. Se e' una pila di piu' pezzi o se lo stesso pezzo e' gia' in un altro slot dell'inventario,
+     * e' una copia: diventa UN pezzo marcato duplicato (numero copia nuovo) PRIMA che entri nell'inventario o cada a terra.
+     * Nota: uno spostamento vero e proprio in creativa arriva come due eventi (slot vecchio svuotato, slot nuovo riempito) e non e' una copia.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onCreative(InventoryCreativeEvent e) {
+        if (!enabled() || !(e.getWhoClicked() instanceof Player p)) {
+            return;
+        }
+        ItemStack cur = e.getCursor();
+        if (cur == null || cur.getType().isAir()) {
+            return;
+        }
+        String code = codeOf(cur);
+        if (code == null) {
+            return;
+        }
+        ItemStack there = e.getCurrentItem();
+        boolean unchanged = there != null && code.equals(codeOf(there)) && dupOf(there) == dupOf(cur) && there.getAmount() == cur.getAmount();
+        if (unchanged) {
+            return;
+        }
+        boolean copy = cur.getAmount() > 1 || heldElsewhere(p, code, dupOf(cur));
+        if (!copy) {
+            Bukkit.getScheduler().runTask(plugin, this::runCensusSafe);   // spostamento vero: la scansione al tick dopo aggiorna dove sta
+            return;
+        }
+        ItemStack fixed = creativeCopy(p, cur, "creativa");
+        if (fixed != null) {
+            e.setCursor(fixed);
+            Bukkit.getScheduler().runTask(plugin, this::runCensusSafe);
+        }
+    }
+
+    private boolean heldElsewhere(Player p, String code, int dup) {
+        for (ItemStack it : p.getInventory().getContents()) {
+            if (it != null && !it.getType().isAir() && code.equals(codeOf(it)) && dupOf(it) == dup) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void runCensusSafe() {
+        try {
+            runCensus(true);
+        } catch (RuntimeException ex) {
+            plugin.getLogger().warning("GlobalSearch: scansione dopo copia in creativa fallita: " + ex);
+        }
+    }
+
+    /**
+     * Registra una copia fatta in creativa e ritorna il pezzo da dare: UN solo pezzo, stesso codice, gs_dup = nuovo numero di copia.
+     * Scrive la storia ("Copiato in creativa da X"), aggiunge la copia ai duplicati attivi e avvisa subito lo staff (messaggio + staffboard).
+     */
+    private ItemStack creativeCopy(Player p, ItemStack source, String how) {
+        String code = codeOf(source);
+        if (code == null) {
+            return null;
+        }
+        long now = System.currentTimeMillis();
+        GsStore.Rec r = store.rec(code);
+        if (r == null) {
+            r = new GsStore.Rec();
+            r.code = code;
+            r.tipo = tipoOf(source) == null ? "" : tipoOf(source);
+            r.nome = plainName(source);
+            r.origine = "codice non presente nel registro (copiato in creativa)";
+            r.creatoDa = "sconosciuto";
+            r.creato = now;
+            store.items.put(code, r);
+        }
+        int n = ++r.dupCount;
+        dupTotals.put(code, r.dupCount);
+        ItemStack copy = source.clone();
+        copy.setAmount(1);
+        ItemMeta m = copy.getItemMeta();
+        m.getPersistentDataContainer().set(kDup, PersistentDataType.INTEGER, n);
+        copy.setItemMeta(m);
+        String where = "nell'inventario di " + p.getName() + " (copiato in creativa)";
+        Loc loc = new Loc("INVENTARIO", "P:" + p.getUniqueId(), "P:" + p.getUniqueId() + ":creativa", where, p.getUniqueId(), p.getName(), x -> { }, () -> { });
+        GsStore.Dup d = newDup(r, n, new Sighting(code, r.tipo, 1, n, copy, loc), now);
+        record(code, "COPIA_CREATIVA", p.getUniqueId(), p.getName(), t("storia-copia-creativa", "holder", p.getName(), "n", String.valueOf(n), "dove", how));
+        store.dirty = true;
+        notifyDup(r, d, true);
+        return copy;
     }
 
     // ------------------------------------------------------------------ analisi: duplicati
@@ -770,6 +1087,7 @@ public final class GlobalSearch implements Listener {
             }
             for (Sighting s : fresh) {
                 int n = ++r.dupCount;
+                dupTotals.put(code, r.dupCount);
                 ItemStack marked = s.item.clone();
                 ItemMeta m = marked.getItemMeta();
                 m.getPersistentDataContainer().set(kDup, PersistentDataType.INTEGER, n);
@@ -889,12 +1207,21 @@ public final class GlobalSearch implements Listener {
     }
 
     private void notifyDup(GsStore.Rec r, GsStore.Dup d) {
+        notifyDup(r, d, false);
+    }
+
+    private void notifyDup(GsStore.Rec r, GsStore.Dup d, boolean creative) {
         String holder = d.holderNome.isEmpty() ? "nessun player" : d.holderNome;
-        String board = t("annuncio-duplicato", "nome", r.nome, "codice", r.code, "n", String.valueOf(d.n), "holder", holder, "dove", d.posDesc);
+        String board = creative
+                ? t("annuncio-copia-creativa", "nome", r.nome, "codice", r.code, "n", String.valueOf(d.n), "holder", holder)
+                : t("annuncio-duplicato", "nome", r.nome, "codice", r.code, "n", String.valueOf(d.n), "holder", holder, "dove", d.posDesc);
         if (plugin.getStaffBoard() != null) {
             plugin.getStaffBoard().postSystemAnnouncement("Global Search", board);
         }
-        Component msg = plugin.text(t("nuovo-duplicato", "nome", r.nome, "n", String.valueOf(d.n), "holder", holder, "dove", d.posDesc))
+        String text = creative
+                ? t("copia-creativa", "nome", r.nome, "n", String.valueOf(d.n), "holder", holder, "codice", r.code)
+                : t("nuovo-duplicato", "nome", r.nome, "n", String.valueOf(d.n), "holder", holder, "dove", d.posDesc);
+        Component msg = plugin.text(text)
                 .clickEvent(ClickEvent.runCommand("/gsearch codice " + r.code))
                 .hoverEvent(HoverEvent.showText(plugin.color("&7clicca per aprire la storia dell'oggetto")));
         for (Player p : Bukkit.getOnlinePlayers()) {
@@ -911,13 +1238,29 @@ public final class GlobalSearch implements Listener {
         return l == null ? List.of() : l;
     }
 
+    /** Copia dell'oggetto senza i segni di Global Search (codice e numero di copia): per le icone delle GUI. */
+    ItemStack withoutMarks(ItemStack it) {
+        ItemStack c = it.clone();
+        ItemMeta m = c.getItemMeta();
+        if (m != null) {
+            m.getPersistentDataContainer().remove(kCode);
+            m.getPersistentDataContainer().remove(kDup);
+            c.setItemMeta(m);
+        }
+        return c;
+    }
+
     List<GsStore.Dup> dups(String tipo, boolean onlyActive) {
         List<GsStore.Dup> out = new ArrayList<>();
         for (GsStore.Dup d : store.dups) {
             if (onlyActive && !"ATTIVO".equals(d.stato)) {
                 continue;
             }
-            if (tipo != null && !tipo.isEmpty() && !tipo.equals(d.tipo)) {
+            if ("ALTRI".equals(tipo)) {
+                if (d.tipo.equals(LANCIAPALLE) || d.tipo.equals(CHIAVE) || d.tipo.equals(BUONO) || d.tipo.equals(ASSEGNO)) {
+                    continue;
+                }
+            } else if (tipo != null && !tipo.isEmpty() && !tipo.equals(d.tipo)) {
                 continue;
             }
             out.add(d);

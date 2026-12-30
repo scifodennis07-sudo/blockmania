@@ -16,6 +16,10 @@
 
     <repositories>
         <repository>
+            <id>codemc-releases</id>
+            <url>https://repo.codemc.io/repository/maven-releases/</url>
+        </repository>
+        <repository>
             <id>papermc</id>
             <url>https://repo.papermc.io/repository/maven-public/</url>
         </repository>
@@ -44,6 +48,19 @@
                 <exclusion>
                     <groupId>club.minnced</groupId>
                     <artifactId>opus-java</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <!-- PacketEvents (Global Search: nome/lore/pallino visibili solo allo staff). Finisce dentro BlockMania.jar (shade + relocation).
+             Adventure NON si prende da qui: c'e' gia' nel server (se no rompe closeDialog() di Paper 1.21.8). Licenza GPL-3.0. -->
+        <dependency>
+            <groupId>com.github.retrooper</groupId>
+            <artifactId>packetevents-spigot</artifactId>
+            <version>2.9.5</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>net.kyori</groupId>
+                    <artifactId>*</artifactId>
                 </exclusion>
             </exclusions>
         </dependency>
@@ -119,6 +136,13 @@
                             </artifactSet>
                             <filters>
                                 <filter>
+                                    <!-- il plugin.yml di PacketEvents non deve finire nel nostro jar -->
+                                    <artifact>com.github.retrooper:packetevents-spigot</artifact>
+                                    <excludes>
+                                        <exclude>plugin.yml</exclude>
+                                    </excludes>
+                                </filter>
+                                <filter>
                                     <artifact>*:*</artifact>
                                     <excludes>
                                         <exclude>META-INF/*.SF</exclude>
@@ -158,6 +182,14 @@
                                 <relocation>
                                     <pattern>gnu.trove</pattern>
                                     <shadedPattern>it.blockmania.libs.trove</shadedPattern>
+                                </relocation>
+                                <relocation>
+                                    <pattern>com.github.retrooper.packetevents</pattern>
+                                    <shadedPattern>it.blockmania.libs.pe.api</shadedPattern>
+                                </relocation>
+                                <relocation>
+                                    <pattern>io.github.retrooper.packetevents</pattern>
+                                    <shadedPattern>it.blockmania.libs.pe.impl</shadedPattern>
                                 </relocation>
                                 <relocation>
                                     <pattern>org.apache.commons.collections4</pattern>

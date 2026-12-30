@@ -111,6 +111,10 @@ public final class GlobalSearchGui implements Listener, CommandExecutor, TabComp
             case "duplicati", "dup" -> openDups(p, null, () -> openMain(p));
             case "classifica", "top" -> openRanking(p, () -> openMain(p));
             case "sequestri" -> openSeized(p, () -> openMain(p));
+            case "vista", "view" -> {
+                Boolean on = gs.toggleView(p);
+                GuiMsg.send(plugin, p, on == null ? gs.t("vista-non-attiva") : gs.t(on ? "vista-on" : "vista-off"));
+            }
             default -> GuiMsg.send(plugin, p, gs.t("uso"));
         }
         return true;
@@ -120,7 +124,7 @@ public final class GlobalSearchGui implements Listener, CommandExecutor, TabComp
     public List<String> onTabComplete(CommandSender sender, Command cmd, String alias, String[] args) {
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            for (String s : List.of("cerca", "codice", "duplicati", "classifica", "sequestri", "scansiona")) {
+            for (String s : List.of("cerca", "codice", "duplicati", "classifica", "sequestri", "scansiona", "vista")) {
                 if (s.startsWith(args[0].toLowerCase(Locale.ROOT))) {
                     out.add(s);
                 }
@@ -140,6 +144,17 @@ public final class GlobalSearchGui implements Listener, CommandExecutor, TabComp
 
     private void search(Player p, ItemStack it, Runnable back) {
         String code = gs.codeOf(it);
+        if (code == null && p.getInventory().getItemInMainHand().equals(it)) {
+            // oggetto del plugin precedente a Global Search: gli do' il codice adesso (solo pezzi singoli) cosi' si puo' cercare
+            code = gs.stampHeld(p);
+            if (code != null) {
+                GuiMsg.send(plugin, p, gs.t("senza-codice-plugin", "codice", code));
+            }
+        }
+        if (code == null && gs.isUncodedStack(it)) {
+            GuiMsg.send(plugin, p, gs.t("senza-codice-pila", "n", String.valueOf(it.getAmount())));
+            return;
+        }
         if (code == null) {
             GuiMsg.send(plugin, p, gs.t("senza-codice"));
             return;
@@ -327,7 +342,7 @@ public final class GlobalSearchGui implements Listener, CommandExecutor, TabComp
     // ------------------------------------------------------------------ liste
 
     private ItemStack shown(ItemStack base, String name, List<String> lore) {
-        ItemStack st = base.clone();
+        ItemStack st = gs.withoutMarks(base);   // senza codice/duplicato: la vista staff sui pacchetti non deve riscriverlo una seconda volta
         st.setAmount(1);
         ItemMeta m = st.getItemMeta();
         m.displayName(plugin.text(name));
@@ -347,6 +362,11 @@ public final class GlobalSearchGui implements Listener, CommandExecutor, TabComp
             case GlobalSearch.CHIAVE -> Material.TRIPWIRE_HOOK;
             case GlobalSearch.BUONO -> Material.PAPER;
             case GlobalSearch.ASSEGNO -> Material.MAP;
+            case GlobalSearch.BACCHETTA -> Material.STICK;
+            case GlobalSearch.MACCHINETTA -> Material.FEATHER;
+            case GlobalSearch.BLOCCO -> Material.NOTE_BLOCK;
+            case GlobalSearch.MUNIZIONE -> Material.SNOWBALL;
+            case GlobalSearch.OGGETTO -> Material.PAPER;
             default -> Material.BARRIER;
         };
     }
@@ -508,7 +528,7 @@ public final class GlobalSearchGui implements Listener, CommandExecutor, TabComp
 
     public void openDups(Player p, String search, Runnable back) {
         List<GFilter> f = List.of(new GFilter("Attivi", ""), new GFilter("Lanciapalle", GlobalSearch.LANCIAPALLE), new GFilter("Chiavi", GlobalSearch.CHIAVE),
-                new GFilter("Buoni", GlobalSearch.BUONO), new GFilter("Assegni", GlobalSearch.ASSEGNO), new GFilter("Risolti", "RIS"));
+                new GFilter("Buoni", GlobalSearch.BUONO), new GFilter("Assegni", GlobalSearch.ASSEGNO), new GFilter("Altri", "ALTRI"), new GFilter("Risolti", "RIS"));
         gs.runCensus(false);
         Runnable again = () -> openDups(p, search, back);
         openList(p, "duplicati", f, key -> {
@@ -667,7 +687,7 @@ public final class GlobalSearchGui implements Listener, CommandExecutor, TabComp
                 case "SCAMBIO" -> Material.EMERALD;
                 case "BUTTATO" -> Material.DROPPER;
                 case "RACCOLTO" -> Material.HOPPER;
-                case "DUPLICATO" -> Material.RED_DYE;
+                case "DUPLICATO", "COPIA_CREATIVA" -> Material.RED_DYE;
                 case "SEQUESTRATO" -> Material.ENDER_CHEST;
                 case "ELIMINATO" -> Material.LAVA_BUCKET;
                 case "ACQUISTO" -> Material.GOLD_NUGGET;
