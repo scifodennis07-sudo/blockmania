@@ -208,8 +208,8 @@ public final class ProfilePopups {
         GnUi.glyph(g, "cp.vipinfo");
         cp().title(g, pop, gradeName(grade), 84);
         // 2.3.0: due righe corte subito sotto il titolo (il grado e' gia' nella barra); da quando CON L'ORA; durata: solo "PERMANENTE" oppure la scadenza con ora
-        cp().tinyC2(g, since > 0 ? "DAL " + dateTimeOf(since) : "DATA NON REGISTRATA", 189, GnCmdLayout.row(pop, "cap1"), 124, CmdPopups.DARK, null);
-        cp().tinyC2(g, perm ? "PERMANENTE" : "SCADE IL " + dateTimeOf(expiry), 189, GnCmdLayout.row(pop, "cap2"), 124, CmdPopups.DARK, null);
+        cp().tinyC2(g, since > 0 ? "DAL " + dateTimeOf(since) : "DATA NON REGISTRATA", 189, GnCmdLayout.row(pop, "cap1"), 150, CmdPopups.DARK, null);
+        cp().tinyC2(g, perm ? "PERMANENTE" : "SCADE IL " + dateTimeOf(expiry), 189, GnCmdLayout.row(pop, "cap2"), 150, CmdPopups.DARK, null);
         cp().tinyC2(g, "RICOMPENSE DEL GRADO", 189, GnCmdLayout.row(pop, "rict"), 124, CmdPopups.WHITE, "&#1c202e");
         CmdPopups.H h = cp().holder(g, bg);
         cp().bind(h, pop, "x", "&cindietro", "&eclicca per tornare ai gradi", () -> cp().leave(h, onBack));
@@ -248,8 +248,8 @@ public final class ProfilePopups {
             GnUi.glyph(g, "cpo.vipdurata.perm");
         }
         cp().title(g, pop, barTitle, 84);
-        cp().tinyC2(g, gradeName(grade) + ": DURATA IN GIORNI", 189, GnCmdLayout.row(pop, "cap1"), 124, CmdPopups.DARK, null);
-        cp().tinyC2(g, perm ? "PERMANENTE" : "SCADE IL " + endDate(days), 189, GnCmdLayout.row(pop, "cap2"), 124, CmdPopups.DARK, null);
+        cp().tinyC2(g, gradeName(grade) + ": DURATA IN GIORNI", 189, GnCmdLayout.row(pop, "cap1"), 150, CmdPopups.DARK, null);
+        cp().tinyC2(g, perm ? "PERMANENTE" : "SCADE IL " + endDate(days), 189, GnCmdLayout.row(pop, "cap2"), 150, CmdPopups.DARK, null);
         cp().numberInField(g, pop, days);
         CmdPopups.H h = cp().holder(g, bg);
         Consumer<Integer> redraw = nd -> vipDuration(p, bg, barTitle, grade, who, new Duration(false, nd), onOk, onBack);

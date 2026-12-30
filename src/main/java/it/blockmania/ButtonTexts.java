@@ -332,7 +332,7 @@ public final class ButtonTexts {
             return "Sceglie questa regola.";
         }
         if (low.equals("vip") || low.equals("mvp") || low.equals("deluxe") || low.equals("elite") || low.equals("royal")) {
-            return "Sceglie questo rank VIP.";
+            return null;   // la lore del grado dice gia' cosa fa il clic (una descrizione generica qui era ripetuta e sbagliata per i gradi bassi)
         }
         if (low.equals("youtuber") || low.equals("streamer") || low.equals("booster") || low.equals("partner")) {
             return "Assegna o toglie questo rank speciale.";
