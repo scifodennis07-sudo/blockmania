@@ -37,7 +37,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.IntSupplier;
 import java.util.function.ToIntFunction;
 
 /**
@@ -78,6 +77,8 @@ final class GsPacketView extends PacketListenerAbstract {
     private volatile String loreCode = "&7Codice: &f%codice%";
     private volatile boolean badge = true;
     private PacketEventsAPI<?> api;
+    private final java.util.concurrent.atomic.AtomicInteger errors = new java.util.concurrent.atomic.AtomicInteger();
+    private final java.util.concurrent.atomic.AtomicBoolean firstDone = new java.util.concurrent.atomic.AtomicBoolean();
 
     private GsPacketView(BlockMania plugin, String kCode, String kDup, ToIntFunction<String> dupTotal) {
         super(PacketListenerPriority.HIGH);
@@ -220,7 +221,10 @@ final class GsPacketView extends PacketListenerAbstract {
                 }
             }
         } catch (Throwable t) {
-            // mai rompere il traffico di un player per colpa della vista staff: il pacchetto passa com'e'
+            // mai rompere il traffico di un player per colpa della vista staff: il pacchetto passa com'e' (si scrivono solo i primi 3 errori)
+            if (errors.incrementAndGet() <= 3) {
+                plugin.getLogger().warning("GlobalSearch: vista staff, pacchetto in uscita non riscritto: " + t);
+            }
         }
     }
 
@@ -239,7 +243,9 @@ final class GsPacketView extends PacketListenerAbstract {
                 e.markForReEncode(true);
             }
         } catch (Throwable t) {
-            // pacchetto illeggibile: passa com'e'
+            if (errors.incrementAndGet() <= 3) {
+                plugin.getLogger().warning("GlobalSearch: vista staff, pacchetto in ingresso non ripristinato: " + t);
+            }
         }
     }
 
@@ -328,6 +334,9 @@ final class GsPacketView extends PacketListenerAbstract {
 
         ncd.setTag(MARK, mark);
         out.setComponent(ComponentTypes.CUSTOM_DATA, ncd);
+        if (firstDone.compareAndSet(false, true)) {
+            plugin.getLogger().info("GlobalSearch: prima riscrittura per lo staff riuscita (codice " + code + (dup > 0 ? ", copia n. " + dup : "") + ").");
+        }
         return out;
     }
 
