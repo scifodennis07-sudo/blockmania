@@ -112,7 +112,7 @@ public final class Background {
             }
         }
 
-        panelOn = c.getBoolean("background.panel.enabled", true);
+        panelOn = c.getBoolean("background.panel.attivo", false);   // nome nuovo: il vecchio "enabled" nei config del server era true
         panelLeft = c.getString("background.panel.left.char", "\u4a80");
         panelCenter = c.getString("background.panel.center.char", "\u4a81");
         panelRight = c.getString("background.panel.right.char", "\u4a82");

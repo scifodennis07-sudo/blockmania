@@ -2416,7 +2416,7 @@ background:
   # SFONDO UNICO delle bossbar con la barra di caricamento: UN solo riquadro alto dietro al testo E alla barra (pezzi nel font
   # minecraft:bossbar del pack: bg_pannello_sx / _cx / _dx). false = come prima (sfondo basso solo dietro al testo).
   panel:
-    enabled: true
+    attivo: false              # false = un riquadro per ogni voce (come prima); true = sfondo unico alto (solo se lo chiede Dennis)
     padding: 3                 # pixel in piu' ai due lati del testo (la barra da 182 px sta dentro senza margine extra)
     left:
       char: "\u4a80"
