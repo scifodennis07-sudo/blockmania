@@ -1,5 +1,6 @@
 // Test LOGICO senza grafica: node logic.js <scenario.json> <out.json> [nomeBot]
 const mineflayer = require('mineflayer')
+const { Vec3 } = require('vec3')
 const fs = require('fs')
 const scen = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))
 const outFile = process.argv[3] || 'logic-result.json'
@@ -43,6 +44,27 @@ async function run() {
     const onOpen = w => { opened = describe(w) }
     bot.on('windowOpen', onOpen)
     try {
+      if (st.swingtest) {
+        // macchinetta: piazzandola il server deve mandare UNA animazione del braccio (swingMainHand) al giocatore
+        bot.chat('/bm shop ammo ' + name); await sleep(1500)
+        bot.setQuickBarSlot(0); await sleep(500)
+        const held = bot.heldItem
+        r.notes.push('in mano: ' + (held ? held.name + ' x' + held.count : 'niente'))
+        for (let k = 0; k < (st.times || 2); k++) {
+          let swings = 0
+          const onSwing = e => { if (e && bot.entity && e.id === bot.entity.id) swings++ }
+          bot.on('entitySwingArm', onSwing)
+          const before = Object.values(bot.entities).filter(e => e.name === 'armor_stand').length
+          const base = bot.blockAt(bot.entity.position.offset(1 + 2 * k, -1, 0))
+          await bot.activateBlock(base, new Vec3(0, 1, 0)).catch(e => r.notes.push('activateBlock: ' + e.message))
+          await sleep(1500)
+          bot.removeListener('entitySwingArm', onSwing)
+          const after = Object.values(bot.entities).filter(e => e.name === 'armor_stand').length
+          r.notes.push('piazzamento ' + (k + 1) + ': swing ricevuti dal server = ' + swings + ', armor stand visibili ' + before + ' -> ' + after)
+          if (swings !== 1) { r.ok = false; r.notes.push('ATTESO 1 swing, ricevuti ' + swings) }
+          if (after <= before) { r.ok = false; r.notes.push('la macchinetta non e\' comparsa') }
+        }
+      }
       if (st.cmd) bot.chat(st.cmd)
       if (st.key === 'Escape' && bot.currentWindow) bot.closeWindow(bot.currentWindow)
       if (/^[1-9]$/.test(st.key || '')) bot.setQuickBarSlot(Number(st.key) - 1)
