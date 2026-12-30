@@ -286,9 +286,14 @@ public final class ShopManager implements Listener {
         if (h != null) {
             h.display().remove();
         }
-        Map<Integer, ItemStack> left = p.getInventory().addItem(createShopItem(type));
-        for (ItemStack extra : left.values()) {
-            p.getWorld().dropItem(p.getLocation(), extra);
+        ItemStack shopItem = createShopItem(type);
+        java.util.List<ItemStack> parts = plugin.getGlobalSearch() == null ? java.util.List.of(shopItem)
+                : plugin.getGlobalSearch().issue(shopItem, "macchinetta ritirata", p, p.getUniqueId());   // Global Search: un codice per macchinetta
+        for (ItemStack part : parts) {
+            Map<Integer, ItemStack> left = p.getInventory().addItem(part);
+            for (ItemStack extra : left.values()) {
+                p.getWorld().dropItem(p.getLocation(), extra);
+            }
         }
         plugin.send(p, "shop-removed", "%shop%", type);
     }
