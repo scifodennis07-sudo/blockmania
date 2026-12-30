@@ -31,7 +31,7 @@ Testi: `globalsearch.testi.<chiave>` nel config sovrascrive i default italiani (
   cursore (SetCursorItem), oggetti a terra e cornici (EntityMetadata). L'oggetto vero sul server NON cambia. I player normali ricevono i pacchetti identici.
   - Ogni oggetto con codice: riga di lore `Codice: BM-XXXXXXXX` (in fondo).
   - Se e' un duplicato: pillola rossa "DUPLICATO" davanti al nome (glifo del font `blockmania:gsview` del pack), riga `Duplicato N volte: questa e' la copia numero N`,
-    pallino rosso con "!" sull'icona (flag 0 di `custom_model_data` -> overlay del pack su stick, feather, glass_pane).
+    pallino rosso con "!" sull'icona (flag 15 di `custom_model_data` -> overlay del pack su stick, feather, glass_pane).
   - Il pallino c'e' solo dove il pack e' stato avvolto (stick = chiavi, buoni, assegni, bacchetta, lanciapalle; feather = macchinette; glass_pane). Per altri materiali compaiono
     pillola e lore ma non il pallino (vedi docs del pack `GLOBAL_SEARCH_VISTA.md`).
 - In creativa il client rimanda al server l'oggetto come lo vede (con le righe aggiunte): l'oggetto riscritto porta un marchio `bm_gsv` in custom_data e il pacchetto
