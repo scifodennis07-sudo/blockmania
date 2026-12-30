@@ -868,7 +868,7 @@ public final class GlobalSearch implements Listener {
      */
     String stampHeld(Player p) {
         ItemStack hand = p.getInventory().getItemInMainHand();
-        String tipo = classify(hand);
+        String tipo = tipoOf(hand);
         if (tipo == null || !tracked(tipo) || hand.getAmount() != 1) {
             return null;
         }
@@ -894,7 +894,7 @@ public final class GlobalSearch implements Listener {
             return;
         }
         String code = codeOf(src);
-        String tipo = classify(src);
+        String tipo = tipoOf(src);   // solo oggetti riconoscibili dal loro marchio: un oggetto con solo il modello CMD puo' essere di un altro plugin
         if (code == null && (tipo == null || !tracked(tipo))) {
             return;   // non e' un oggetto tracciato: la rotellina fa quello che fa sempre
         }
