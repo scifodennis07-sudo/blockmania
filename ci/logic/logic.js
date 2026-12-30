@@ -8,7 +8,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
 const bot = mineflayer.createBot({ host: '127.0.0.1', port: 25565, username: name, version: '1.21.8', auth: 'offline' })
 const R = []
 let chat = [], kicked = null
-bot.on('messagestr', m => { chat.push(m); console.log('CHAT', m) })
+const TINY_FROM = 'ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ'
+const untiny = t => [...t].map(c => { const i = [...TINY_FROM].indexOf(c); return i >= 0 ? 'abcdefghijklmnopqrstuvwxyz'[i] : c }).join('')
+bot.on('messagestr', m => { chat.push(untiny(m)); console.log('CHAT', m) })
 bot.on('kicked', r => { kicked = String(r); console.log('KICK', kicked) })
 bot.on('error', e => console.log('ERR', e.message))
 function check(n, ok, info) { R.push({ name: n, ok, info: info || '' }); console.log((ok ? 'OK   ' : 'FAIL ') + n + (info ? ' :: ' + info : '')) }
@@ -68,7 +70,7 @@ async function run() {
         bot.chat('/gsearch cerca')
         await sleep(3500)
         const joined = chat.join('\n')
-        check('/gsearch cerca sulla copia in mano NON dice "senza codice"', !/non ha un codice/.test(joined) && /Global Search/.test(joined), joined.slice(0, 300))
+        check('/gsearch cerca sulla copia in mano NON dice "senza codice"', !/non ha un codice/i.test(joined) && /global search/i.test(joined), joined.slice(0, 300))
         check('/gsearch cerca mostra duplicati >= 1', /duplicati: ?[1-9]/.test(joined), joined.slice(0, 300))
         if (bot.currentWindow) { try { bot.closeWindow(bot.currentWindow) } catch (e) {} }
       } else check('posto in hotbar per la copia', false)
