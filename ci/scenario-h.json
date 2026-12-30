@@ -1,0 +1,86 @@
+{
+ "player": "Tester",
+ "steps": [
+  {
+   "name": "spawn",
+   "wait": 3
+  },
+  {
+   "name": "dai_lanciapalle",
+   "cmd": "/adminmania items get lanciapalle",
+   "wait": 2
+  },
+  {
+   "name": "dai_duplicato_finto",
+   "actions": [
+    {
+     "do": "con",
+     "text": "give Tester minecraft:stick[custom_data={PublicBukkitValues:{\"blockmania:launcher\":\"lanciapalle\",\"blockmania:gs_code\":\"BM-FAKE0001\",\"blockmania:gs_dup\":2}},custom_model_data={floats:[5900.0f]},custom_name='{\"text\":\"Lanciapalle prova\"}'] 1",
+     "wait": 1.5
+    }
+   ],
+   "wait": 1
+  },
+  {
+   "name": "hotbar_icone",
+   "actions": [
+    {
+     "do": "shot",
+     "name": "hotbar_icone"
+    }
+   ],
+   "wait": 0.5
+  },
+  {
+   "name": "seleziona_duplicato",
+   "key": "2",
+   "wait": 1.2,
+   "actions": [
+    {
+     "do": "shot",
+     "name": "nome_selezionato"
+    }
+   ]
+  },
+  {
+   "name": "inventario",
+   "key": "e",
+   "wait": 1.5,
+   "actions": [
+    {
+     "do": "move",
+     "x": 453,
+     "y": 516,
+     "dur": 0.6
+    },
+    {
+     "do": "sleep",
+     "s": 1.2
+    },
+    {
+     "do": "shot",
+     "name": "tooltip_duplicato_hotbar2"
+    },
+    {
+     "do": "move",
+     "x": 435,
+     "y": 516,
+     "dur": 0.4
+    },
+    {
+     "do": "sleep",
+     "s": 1.2
+    },
+    {
+     "do": "shot",
+     "name": "tooltip_originale_hotbar1"
+    }
+   ]
+  },
+  {
+   "name": "chiudi",
+   "key": "Escape",
+   "wait": 1
+  }
+ ]
+}

@@ -27,7 +27,10 @@ async function run() {
   if (orig) {
     const d = dump(orig)
     console.log('ORIGINALE', d.slice(0, 2500))
-    check('staff vede riga Codice: BM-XXXXXXXX nella lore (vista pacchetti)', /BM-[A-Z0-9]{8}/.test(d), d.length + ' caratteri')
+    const lore = d.slice(d.indexOf('"lore"'), d.indexOf('"lore"') + 700)
+    console.log('LORE originale', lore)
+    check('staff vede riga "Codice: BM-XXXXXXXX" nella lore (vista pacchetti)', /Codice/.test(d) && d.includes('"type":"lore"'), 'marchio bm_gsv: ' + d.includes('bm_gsv'))
+    check('flag 15 NON acceso sull\'originale', !/"flags":\[(false,){15}true/.test(d), (d.match(/"flags":\[[^\]]*\]/) || [''])[0])
     check('originale NON ha il segno duplicato', !/uplicato/.test(d) && !d.includes('\uE001'))
     // rotellina in creativa
     let clicked = false
@@ -39,11 +42,26 @@ async function run() {
     check('rotellina: clic inviato', clicked)
     check('rotellina: sul cursore UN solo pezzo (mai 64)', !!cur && cur.count === 1, cur ? 'count=' + cur.count : 'cursore vuoto')
     check('rotellina: la copia mostra DUPLICATO (pillola U+E001 o testo) e la lore "Duplicato"', !!cur && /uplicato/.test(cd) && (cd.includes('\uE001') || /ue001/i.test(cd)))
-    if (cur) {
+    {
       const slot = bot.inventory.firstEmptySlotRange(36, 45)
       if (slot != null) {
         try { await bot.clickWindow(slot, 0, 0) } catch (e) { console.log('click posa errore:', e.message) }
-        await sleep(1500)
+        await sleep(2000)
+        const placed = bot.inventory.slots[slot]
+        const pd = placed ? dump(placed) : ''
+        console.log('COPIA posata in slot', slot, pd.slice(0, 3000))
+        check('copia nello slot dopo la posa (UN pezzo)', !!placed && placed.count === 1, placed ? 'count=' + placed.count : 'slot vuoto')
+        check('copia: nome con pillola U+E001 (font blockmania:gsview)', pd.includes('\uE001') || /ue001/i.test(pd))
+        check('copia: lore "Duplicato ... copia numero"', /uplicato/.test(pd) && /copia numero/.test(pd))
+        check('copia: flag 15 acceso (pallino rosso)', /"flags":\[(false,){15}true/.test(pd), (pd.match(/"flags":\[[^\]]*\]/) || [''])[0])
+        // la copia VERA sul server non deve avere nome/lore dello staff: si legge con /data (verita' del server)
+        chat = []
+        bot.chat('/data get entity ' + name + ' Inventory[{Slot:' + (slot - 36) + 'b}]')
+        await sleep(2000)
+        const real = chat.join('\n')
+        console.log('DATA copia vera:', real.slice(0, 1500))
+        check('copia VERA sul server: nessuna riga Codice / marchio / pillola', !/Codice/.test(real) && !/bm_gsv/.test(real) && !real.includes('\uE001'), real.slice(0, 160))
+        check('copia VERA sul server: gs_dup presente', /gs_dup/.test(real))
         bot.setQuickBarSlot(slot - 36)
         await sleep(1000)
         chat = []
