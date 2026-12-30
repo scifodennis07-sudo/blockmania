@@ -49,7 +49,7 @@ public final class ProfilePopups {
         return switch (rank) {
             case "youtuber" -> "&#c6412f";
             case "streamer" -> "&#6743ba";
-            case "booster" -> "&#d75293";
+            case "booster" -> "&#d2639c";
             case "partner" -> "&#31a39c";
             default -> "&f";
         };
@@ -292,7 +292,7 @@ public final class ProfilePopups {
                 GnUi.glyph(g, "cpo.rankspec." + r.id());
             }
         }
-        cp().title(g, pop, "RANK SPECIALI", 84);
+        cp().title(g, pop, "SPECIALI", 84);
         cp().tinyC2(g, "CLICCA: ASSEGNA O TOGLI", 189, GnCmdLayout.row(pop, "cap"), 124, CmdPopups.DARK, null);
         cp().tinyC2(g, on == 0 ? "NESSUN RANK ATTIVO" : on == 1 ? "1 RANK ATTIVO" : on + " RANK ATTIVI", 189, GnCmdLayout.row(pop, "stato"), 124, CmdPopups.DARK, null);
         CmdPopups.H h = cp().holder(g, bg);

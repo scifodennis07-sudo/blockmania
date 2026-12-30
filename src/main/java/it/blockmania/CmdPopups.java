@@ -346,7 +346,7 @@ public final class CmdPopups implements Listener {
 
     /** Come title, ma con la larghezza massima (px) a scelta: i popup del profilo hanno titoli lunghi ("AGGIUNGI VIP", "RANK SPECIALI"); la barra e' larga 90 px. */
     void title(GuiTitle g, String popup, String text, int max) {
-        tinyC2(g, text, 189, GnCmdLayout.row(popup, "title"), max, WHITE, SH_TITLE);
+        tinyC2(g, fitTitle(text, Math.min(max, 70)), 189, GnCmdLayout.row(popup, "title"), max, WHITE, SH_TITLE);
     }
 
     void leave(H h, Runnable r) {
