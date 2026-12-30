@@ -82,6 +82,13 @@
    "name": "t_toast-alto-err",
    "pre": [
     {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
+    {
      "do": "closeall"
     },
     {
@@ -266,6 +273,13 @@
   {
    "name": "t_toast-basso-err",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -452,6 +466,13 @@
    "name": "t_toast-basso-lungo",
    "pre": [
     {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
+    {
      "do": "closeall"
     },
     {
@@ -637,6 +658,13 @@
    "name": "a_alert-err",
    "pre": [
     {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
+    {
      "do": "closeall"
     },
     {
@@ -806,7 +834,7 @@
     },
     {
      "do": "sleep",
-     "s": 1.6
+     "s": 0.6
     }
    ],
    "wait": 0,
@@ -821,6 +849,13 @@
   {
    "name": "a_alert-ok",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -991,7 +1026,7 @@
     },
     {
      "do": "sleep",
-     "s": 1.6
+     "s": 0.6
     }
    ],
    "wait": 0,
@@ -1006,6 +1041,13 @@
   {
    "name": "a_alert-warn",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -1176,7 +1218,7 @@
     },
     {
      "do": "sleep",
-     "s": 1.6
+     "s": 0.6
     }
    ],
    "wait": 0,
@@ -1191,6 +1233,13 @@
   {
    "name": "a_alert-info",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -1361,7 +1410,7 @@
     },
     {
      "do": "sleep",
-     "s": 1.6
+     "s": 0.6
     }
    ],
    "wait": 0,
@@ -1376,6 +1425,13 @@
   {
    "name": "n_cmd5",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -1571,6 +1627,13 @@
   {
    "name": "vipinfo",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },

@@ -82,6 +82,13 @@
    "name": "n_completo",
    "pre": [
     {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
+    {
      "do": "closeall"
     },
     {
@@ -268,6 +275,11 @@
      "after": 2.0
     },
     {
+     "do": "hover",
+     "n": 0,
+     "hover": 0.5
+    },
+    {
      "do": "shot",
      "name": "n_completo_ext"
     }
@@ -276,6 +288,13 @@
   {
    "name": "n_cmd5",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -463,6 +482,11 @@
      "after": 2.0
     },
     {
+     "do": "hover",
+     "n": 0,
+     "hover": 0.5
+    },
+    {
      "do": "shot",
      "name": "n_cmd5_ext"
     },
@@ -516,6 +540,13 @@
   {
    "name": "n_liv",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -703,6 +734,11 @@
      "after": 2.0
     },
     {
+     "do": "hover",
+     "n": 0,
+     "hover": 0.5
+    },
+    {
      "do": "shot",
      "name": "n_liv_ext"
     }
@@ -711,6 +747,13 @@
   {
    "name": "n_colpo",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -898,6 +941,11 @@
      "after": 2.0
     },
     {
+     "do": "hover",
+     "n": 0,
+     "hover": 0.5
+    },
+    {
      "do": "shot",
      "name": "n_colpo_ext"
     }
@@ -906,6 +954,13 @@
   {
    "name": "n_ridotto",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -1093,6 +1148,11 @@
      "after": 2.0
     },
     {
+     "do": "hover",
+     "n": 0,
+     "hover": 0.5
+    },
+    {
      "do": "shot",
      "name": "n_ridotto_ext"
     }
@@ -1101,6 +1161,13 @@
   {
    "name": "n_cmdstam",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -1288,6 +1355,11 @@
      "after": 2.0
     },
     {
+     "do": "hover",
+     "n": 0,
+     "hover": 0.5
+    },
+    {
      "do": "shot",
      "name": "n_cmdstam_ext"
     }
@@ -1296,6 +1368,13 @@
   {
    "name": "n_cmdset",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -1483,6 +1562,11 @@
      "after": 2.0
     },
     {
+     "do": "hover",
+     "n": 0,
+     "hover": 0.5
+    },
+    {
      "do": "shot",
      "name": "n_cmdset_ext"
     }
@@ -1491,6 +1575,13 @@
   {
    "name": "n_cmdsolo",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -1678,6 +1769,11 @@
      "after": 2.0
     },
     {
+     "do": "hover",
+     "n": 0,
+     "hover": 0.5
+    },
+    {
      "do": "shot",
      "name": "n_cmdsolo_ext"
     }
@@ -1686,6 +1782,13 @@
   {
    "name": "n_passv",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -1873,6 +1976,11 @@
      "after": 2.0
     },
     {
+     "do": "hover",
+     "n": 0,
+     "hover": 0.5
+    },
+    {
      "do": "shot",
      "name": "n_passv_ext"
     }
@@ -1881,6 +1989,13 @@
   {
    "name": "vipinfo",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -2103,6 +2218,13 @@
    "name": "viprankmod",
    "pre": [
     {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
+    {
      "do": "closeall"
     },
     {
@@ -2324,6 +2446,13 @@
    "name": "viprank",
    "pre": [
     {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
+    {
      "do": "closeall"
     },
     {
@@ -2517,6 +2646,13 @@
   {
    "name": "vipdurataperm",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -2721,6 +2857,13 @@
    "name": "vipdurata",
    "pre": [
     {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
+    {
      "do": "closeall"
     },
     {
@@ -2905,6 +3048,13 @@
   {
    "name": "rankspec",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -3118,6 +3268,13 @@
    "name": "t_toast-alto-err",
    "pre": [
     {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
+    {
      "do": "closeall"
     },
     {
@@ -3302,6 +3459,13 @@
   {
    "name": "t_toast-alto-lungo",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -3488,6 +3652,13 @@
    "name": "t_toast-alto-ok",
    "pre": [
     {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
+    {
      "do": "closeall"
     },
     {
@@ -3672,6 +3843,13 @@
   {
    "name": "t_toast-alto-warn",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -3858,6 +4036,13 @@
    "name": "t_toast-alto-info",
    "pre": [
     {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
+    {
      "do": "closeall"
     },
     {
@@ -4043,6 +4228,13 @@
    "name": "a_alert-err",
    "pre": [
     {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
+    {
      "do": "closeall"
     },
     {
@@ -4212,7 +4404,7 @@
     },
     {
      "do": "sleep",
-     "s": 1.6
+     "s": 0.6
     }
    ],
    "wait": 0,
@@ -4227,6 +4419,13 @@
   {
    "name": "a_alert-ok",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -4397,7 +4596,7 @@
     },
     {
      "do": "sleep",
-     "s": 1.6
+     "s": 0.6
     }
    ],
    "wait": 0,
@@ -4412,6 +4611,13 @@
   {
    "name": "a_alert-warn",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -4582,7 +4788,7 @@
     },
     {
      "do": "sleep",
-     "s": 1.6
+     "s": 0.6
     }
    ],
    "wait": 0,
@@ -4597,6 +4803,13 @@
   {
    "name": "a_alert-info",
    "pre": [
+    {
+     "do": "reset",
+     "slots": [
+      1,
+      10
+     ]
+    },
     {
      "do": "closeall"
     },
@@ -4767,7 +4980,7 @@
     },
     {
      "do": "sleep",
-     "s": 1.6
+     "s": 0.6
     }
    ],
    "wait": 0,

@@ -19,7 +19,7 @@ def S(n, **k): return dict(do="slot", n=n, hover=k.pop("hover", 0.5), after=k.po
 def Hv(n, **k): return dict(do="hover", n=n, hover=k.pop("hover", 1.0), **k)
 CLR = [CON('tellraw Tester {"text":" "}', 0.04) for _ in range(30)]
 def prep(cmd, wait=3.0):
-    return [dict(do="closeall"), CON("execute as Tester at @s run tp @s 0.5 -60 8.5 180 12"), SL(1.0)] + CLR + [dict(do="cmd", text=cmd, wait=0.5, open=False), SL(wait)]
+    return [dict(do="reset", slots=[1, 10]), dict(do="closeall"), CON("execute as Tester at @s run tp @s 0.5 -60 8.5 180 12"), SL(1.0)] + CLR + [dict(do="cmd", text=cmd, wait=0.5, open=False), SL(wait)]
 
 def build(w, h, steps_fn, out):
     steps = [setup]; steps_fn(steps)
@@ -37,7 +37,7 @@ IDS = {"completo": ("give", "remove", "set", "full", "infinite", "reset"), "cmd5
 def numeri(steps):
     for test, pop in POPS:
         first = next(i for i in IDS[pop] if i in NUM_FIRST)
-        acts = [SH("n_%s_base" % pop), S(slot(pop, first), after=2.0), SH("n_%s_ext" % pop)]
+        acts = [SH("n_%s_base" % pop), S(slot(pop, first), after=2.0), Hv(0, hover=0.5), SH("n_%s_ext" % pop)]
         if pop == "cmd5":
             acts += [Hv(slot(pop + "_n", "num"), hover=1.2), SH("n_cmd5_tip_num"), Hv(slot(pop + "_n", "ok"), hover=1.2), SH("n_cmd5_tip_ok"),
                      Hv(slot(pop + "_n", "back"), hover=1.2), SH("n_cmd5_tip_back"), Hv(slot(pop + "_n", "m10"), hover=1.0), SH("n_cmd5_tip_m10"),
@@ -62,8 +62,8 @@ def toast(steps, names, wait=2.0):
 
 def alert(steps):
     for n in ("alert-err", "alert-ok", "alert-warn", "alert-info"):
-        steps.append(dict(name="a_" + n, pre=[dict(do="closeall"), CON("execute as Tester at @s run tp @s 0.5 -60 8.5 180 12"), SL(1.0)] + CLR
-                          + [dict(do="cmd", text="/bm guitest " + n, wait=0.5, open=False), SL(1.6)], wait=0, post=[], actions=[SH("a_" + n)]))
+        steps.append(dict(name="a_" + n, pre=[dict(do="reset", slots=[1, 10]), dict(do="closeall"), CON("execute as Tester at @s run tp @s 0.5 -60 8.5 180 12"), SL(1.0)] + CLR
+                          + [dict(do="cmd", text="/bm guitest " + n, wait=0.5, open=False), SL(0.6)], wait=0, post=[], actions=[SH("a_" + n)]))
 
 def f1080(steps):
     numeri(steps); vip(steps)
