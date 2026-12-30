@@ -332,7 +332,7 @@ public final class ButtonTexts {
             return "Sceglie questa regola.";
         }
         if (low.equals("vip") || low.equals("mvp") || low.equals("deluxe") || low.equals("elite") || low.equals("royal")) {
-            return "Sceglie questo rank VIP.";
+            return null;   // la lore del grado dice gia' cosa fa il clic (una descrizione generica qui era ripetuta e sbagliata per i gradi bassi)
         }
         if (low.equals("youtuber") || low.equals("streamer") || low.equals("booster") || low.equals("partner")) {
             return "Assegna o toglie questo rank speciale.";
@@ -364,9 +364,8 @@ public final class ButtonTexts {
             if (lp.equals(dp)) {
                 return in;   // la descrizione c'e' gia'
             }
-            if (lp.startsWith("clicca per ") || lp.startsWith("clic per ")) {
-                continue;    // l'istruzione "clicca per ..." e' coperta dalla descrizione
-            }
+            // 2.3.0: l'istruzione "clicca per ..." NON si toglie piu': la descrizione dice COSA fa il tasto, la riga col mouse (icona) dice COME si usa.
+            // Prima si perdeva e nei tooltip dei popup mancava l'icona del mouse.
             if (lp.isEmpty() && !any) {
                 continue;    // niente righe vuote subito dopo la descrizione (ne mettiamo una noi)
             }

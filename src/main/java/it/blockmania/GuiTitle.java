@@ -161,8 +161,23 @@ public final class GuiTitle {
     }
 
     public Component build() {
-        rememberEnd(result, cursor + drift);
+        // sui popup il riquadro del toast risultava ~7 px a sinistra del centro: il titolo dichiara 7 px in meno nel conto del toast
+        rememberEnd(result, cursor + drift - (usesPopupFont(result) ? 7 : 0));
         return result;
+    }
+
+    /** Vero se il titolo contiene glifi dei popup (font minecraft:gn_cp_*). */
+    static boolean usesPopupFont(Component c) {
+        Key k = c.font();
+        if (k != null && k.value().startsWith("gn_cp_")) {
+            return true;
+        }
+        for (Component ch : c.children()) {
+            if (usesPopupFont(ch)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Porta il cursore (solo il conto, non scrive niente) a x: serve al toast, che si scrive DOPO il titolo originale. */

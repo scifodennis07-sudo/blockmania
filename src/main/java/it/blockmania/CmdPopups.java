@@ -346,7 +346,7 @@ public final class CmdPopups implements Listener {
 
     /** Come title, ma con la larghezza massima (px) a scelta: i popup del profilo hanno titoli lunghi ("AGGIUNGI VIP", "RANK SPECIALI"); la barra e' larga 90 px. */
     void title(GuiTitle g, String popup, String text, int max) {
-        tinyC2(g, text, 189, GnCmdLayout.row(popup, "title"), max, WHITE, SH_TITLE);
+        tinyC2(g, fitTitle(text, Math.min(max, 70)), 189, GnCmdLayout.row(popup, "title"), max, WHITE, SH_TITLE);
     }
 
     void leave(H h, Runnable r) {
@@ -898,6 +898,12 @@ public final class CmdPopups implements Listener {
         return String.join(" ", rest);
     }
 
+    /** Riga di stato dei popup numero: quella dichiarata dal popup comandi ("ORA 1070/1070"), altrimenti "NOME ORA n/m" ricavata dal testo della barra. */
+    static String statusLine(CmdSpec sp, String barText) {
+        String st = GnUi.safe(sp.status);
+        return st.isBlank() ? captionOf(barText, sp.title) : st;
+    }
+
     private static String rangeText(long min, long max) {
         return max >= Integer.MAX_VALUE ? "DA " + min + " IN SU" : "DA " + min + " A " + max;
     }
@@ -915,9 +921,15 @@ public final class CmdPopups implements Listener {
         GnUi.glyph(g, "cp." + pop);
         GnUi.glyph(g, "cpo." + base + "." + s.sel);
         title(g, pop, sp.title);
+        // 2.3.0: la riga di stato ("ORA 1070/1070") resta SEMPRE visibile: sopra i tasti (cap1) se c'e' una riga libera, altrimenti nella fascia sotto INDIETRO / CONFERMA (capb)
+        String line = statusLine(sp, barText);
         int capY = rowOr(pop, "cap1", -1);
         if (capY >= 0) {
-            tinyC2(g, captionOf(barText, sp.title), 189, capY, 118, DARK, null);
+            tinyC2(g, line, 189, capY, 118, DARK, null);
+        }
+        int capB = rowOr(pop, "capb", -1);
+        if (capB >= 0) {
+            tinyC2(g, line, 189, capB, 124, DARK, null);
         }
         numberInField(g, pop, value);
         H h = holder(g, sp.bg, "ext");
@@ -950,7 +962,7 @@ public final class CmdPopups implements Listener {
         bind(h, pop, "m1", "&c-1", null, () -> redraw.accept(Math.max(min, value - 1)));
         bind(h, pop, "p1", "&a+1", null, () -> redraw.accept(Math.min(max, addSat(value, 1))));
         bind(h, pop, "p10", "&a+10", null, () -> redraw.accept(Math.min(max, addSat(value, 10))));
-        bind(h, pop, "num", "&f" + value, List.of("&7" + rangeText(min, max).toLowerCase(Locale.ROOT), "&7" + captionOf(barText, sp.title).toLowerCase(Locale.ROOT), "", "&eclicca per scrivere il numero"),
+        bind(h, pop, "num", "&f" + value, List.of("&7" + rangeText(min, max).toLowerCase(Locale.ROOT), "&7" + statusLine(sp, barText).toLowerCase(Locale.ROOT), "", "&eclicca per scrivere il numero"),
                 () -> drawWrite(p, sp.bg, min, max, String.valueOf(value), v -> redraw.accept(v), () -> redraw.accept(value)));
         bind(h, pop, "ok", "&aconferma", "&eclicca per confermare", () -> leave(h, () -> onOk.accept(value)));
         show(p, h);
@@ -1348,17 +1360,17 @@ public final class CmdPopups implements Listener {
                 }
                 ruleList(p, bg, "BAN", rules, r -> GuiMsg.send(plugin, p, "&7test: regola " + r.code()), () -> p.closeInventory());
             }
-            case "comandi", "ridotto", "cmd5", "cmdstam", "cmdset" -> {
+            case "comandi", "ridotto", "cmd5", "cmdstam", "cmdset", "cmdsolo", "liv", "colpo", "passv", "dailyv" -> {
                 CmdSpec sp = new CmdSpec();
                 sp.bg = bgOf(bg);
                 sp.title = "STANDARDBALL";   // titolo lungo: deve stare intero nella barra (abbreviato se serve)
-                sp.status = "ORA 12/20";
+                sp.status = "ORA 1070/1070";   // 2.3.0: come nel gioco (potenziamenti con massimo): la riga deve restare visibile anche dopo AGGIUNGI / RIMUOVI / IMPOSTA
                 sp.cmds = name.equals("comandi") ? KNOWN : CMD_POPS.get(name);
                 UserProfilePowers ui = plugin.getProfileUi();
                 sp.onBack = () -> p.closeInventory();
                 sp.onPick = cmd -> Bukkit.getScheduler().runTask(plugin, () -> {
                     if (cmd.equals("give") || cmd.equals("remove") || cmd.equals("set")) {
-                        ui.askNumber(p, "test", cmdName(cmd) + " STANDARD 12/20", 1, 20,
+                        ui.askNumber(p, "test", cmdName(cmd) + " STANDARD 1070/1070", 1, 1070,
                                 v -> GuiMsg.send(plugin, p, "&7test: " + cmd + " " + v), () -> { });
                     } else {
                         ui.confirm(p, (cmd.equals("full") ? "Portare al massimo" : cmd.equals("infinite") ? "Rendere infinito" : "Azzerare")
@@ -1366,6 +1378,37 @@ public final class CmdPopups implements Listener {
                     }
                 });
                 commands(p, sp);
+            }
+            case "toast-alto-err", "toast-alto-ok", "toast-alto-warn", "toast-alto-info", "toast-alto-lungo", "toast-basso-err", "toast-basso-lungo" -> {
+                // 2.3.0 prova del TOAST: popup comandi + un messaggio dopo 1 secondo (alto / basso = config gui-toast.posizione, solo in memoria)
+                String[] t = name.split("-");
+                plugin.getConfig().set("gui-toast.posizione", t[1]);
+                CmdSpec sp = new CmdSpec();
+                sp.bg = bgOf(bg);
+                sp.title = "STANDARDBALL";
+                sp.status = "ORA 1070/1070";
+                sp.cmds = CMD_POPS.get("ridotto");
+                sp.onBack = () -> p.closeInventory();
+                sp.onPick = cmd -> { };
+                commands(p, sp);
+                String msg = switch (t[2]) {
+                    case "err" -> "&cNon hai il permesso per questa azione.";
+                    case "ok" -> "&aRank VIP assegnato a " + p.getName() + ".";
+                    case "warn" -> "&eAttenzione: il grado e' gia' attivo.";
+                    case "lungo" -> "&cImpossibile completare l'azione: il player e' offline e i dati salvati non sono ancora stati letti, riprova tra qualche istante oppure controlla la cronologia.";
+                    default -> "&7Messaggio di prova del toast.";
+                };
+                Bukkit.getScheduler().runTaskLater(plugin, () -> GuiMsg.send(plugin, p, msg), 20L);
+            }
+            case "alert-err", "alert-ok", "alert-warn", "alert-info" -> {   // senza GUI: action bar con icona (deve essere a colori naturali)
+                p.closeInventory();
+                String type = switch (name) {
+                    case "alert-err" -> "error";
+                    case "alert-ok" -> "success";
+                    case "alert-warn" -> "warning";
+                    default -> "info";
+                };
+                Bukkit.getScheduler().runTaskLater(plugin, () -> plugin.feedback(p, type, null, "Messaggio di prova dell'avviso.", false), 10L);
             }
             case "ordine", "ordinepass" -> plugin.getRewards().testOrdine(p, name.equals("ordine") ? "broken" : "pass");   // 10 livelli raggiunti, nessuno ritirato (ordine dei ritiri)
             case "gradovip", "gradomvp", "gradodeluxe", "gradoelite", "gradoroyal", "gradonessuno" -> {   // dà il grado vero a chi lo chiama e apre il suo profilo pagina 2
@@ -1376,7 +1419,7 @@ public final class CmdPopups implements Listener {
             case "qty", "qtyvar" -> plugin.getItemsGui().testQty(p, name.equals("qtyvar"));
             default -> {
                 if (!plugin.getProfilePopups().test(p, name)) {
-                    GuiMsg.send(plugin, p, "&7popup di prova: ban mute warn ban0 mute0 warn0 warn4 regole ordine ordinepass gradovip gradomvp gradodeluxe gradoelite gradoroyal gradonessuno comandi ridotto cmd5 cmdstam cmdset qty qtyvar " + String.join(" ", ProfilePopups.TESTS));
+                    GuiMsg.send(plugin, p, "&7popup di prova: ban mute warn ban0 mute0 warn0 warn4 regole ordine ordinepass gradovip gradomvp gradodeluxe gradoelite gradoroyal gradonessuno comandi ridotto cmd5 cmdstam cmdset cmdsolo liv colpo passv dailyv toast-alto-err toast-basso-err alert-err qty qtyvar " + String.join(" ", ProfilePopups.TESTS));
                 }
             }
         }

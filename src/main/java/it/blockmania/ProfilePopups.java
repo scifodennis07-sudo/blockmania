@@ -44,13 +44,13 @@ public final class ProfilePopups {
         return grade == null ? "PLAYER" : grade.toUpperCase(Locale.ROOT);
     }
 
-    /** Colore del rank speciale (toni sobri, gli stessi di pex e barre del profilo: pack tools/colori_gradi.py, tono medio). */
+    /** Colore del rank speciale (vivi ma non fosforescenti, 2.3.0: gli stessi di pex e barre del profilo, pack tools/colori_gradi.py, tono medio). */
     static String specialColor(String rank) {
         return switch (rank) {
-            case "youtuber" -> "&#a94c40";
-            case "streamer" -> "&#75639f";
-            case "booster" -> "&#b87a98";
-            case "partner" -> "&#468b87";
+            case "youtuber" -> "&#c6412f";
+            case "streamer" -> "&#6743ba";
+            case "booster" -> "&#d2639c";
+            case "partner" -> "&#31a39c";
             default -> "&f";
         };
     }
@@ -67,6 +67,16 @@ public final class ProfilePopups {
 
     private static String dateOf(long ms) {
         return DATE.format(Instant.ofEpochMilli(ms));
+    }
+
+    /** Data CON ORA (dd/MM/yyyy HH:mm, fuso di Roma): "da quando" e scadenze dei gradi. */
+    private static String dateTimeOf(long ms) {
+        return DATE_TIME.format(Instant.ofEpochMilli(ms));
+    }
+
+    /** Riga azione del mouse di un tooltip: icona (bianca) + verbo giallo, es. "[sinistro] scegli". */
+    private static String mouse(String icon, String verb) {
+        return "&f" + icon + "&e " + verb;
     }
 
     /** "dd/MM/yyyy" tra days giorni a partire da adesso. */
@@ -164,13 +174,16 @@ public final class ProfilePopups {
             lore.add("");
             Runnable action;
             if (idx < curIdx) {
-                lore.add("&7grado piu' basso dell'attuale");
+                lore.add("&7Grado piu' basso di quello attuale: non si puo' scegliere.");
+                lore.add("&7Per scendere si toglie il VIP.");
                 action = null;
             } else if (idx == curIdx) {
-                lore.add("&eclicca per le informazioni");
+                lore.add(mouse(KeyIcons.LEFT, "informazioni"));
+                lore.add("&7Mostra da quando e' attivo, la durata e il tasto TOGLI VIP.");
                 action = () -> cp().leave(h, onCurrent);
             } else {
-                lore.add(current == null ? "&eclicca per scegliere" : "&eclicca per salire a " + gradeName(grade));
+                lore.add(mouse(KeyIcons.LEFT, current == null ? "scegli" : "sali a " + gradeName(grade)));
+                lore.add(current == null ? "&7Sceglie questo grado, poi si decide la durata." : "&7Passa a questo grado, poi si decide la durata.");
                 action = () -> cp().leave(h, () -> onPick.accept(grade));
             }
             cp().bind(h, pop, grade, color + grade, lore, action);
@@ -191,16 +204,17 @@ public final class ProfilePopups {
         bg.draw.accept(g);
         GnUi.glyph(g, "cp.vipinfo");
         cp().title(g, pop, gradeName(grade), 84);
-        cp().tinyC2(g, since > 0 ? gradeName(grade) + " DAL " + dateOf(since) : gradeName(grade) + " DA DATA SCONOSCIUTA", 189, GnCmdLayout.row(pop, "cap1"), 124, CmdPopups.DARK, null);
-        cp().tinyC2(g, perm ? "PERMANENTE: NESSUNA SCADENZA" : "SCADE IL " + dateOf(expiry), 189, GnCmdLayout.row(pop, "cap2"), 124, CmdPopups.DARK, null);
+        // 2.3.0: due righe corte subito sotto il titolo (il grado e' gia' nella barra); da quando CON L'ORA; durata: solo "PERMANENTE" oppure la scadenza con ora
+        cp().tinyC2(g, since > 0 ? "DAL " + dateTimeOf(since) : "DATA NON REGISTRATA", 189, GnCmdLayout.row(pop, "cap1"), 150, CmdPopups.DARK, null);
+        cp().tinyC2(g, perm ? "PERMANENTE" : "SCADE IL " + dateTimeOf(expiry), 189, GnCmdLayout.row(pop, "cap2"), 150, CmdPopups.DARK, null);
         cp().tinyC2(g, "RICOMPENSE DEL GRADO", 189, GnCmdLayout.row(pop, "rict"), 124, CmdPopups.WHITE, "&#1c202e");
         CmdPopups.H h = cp().holder(g, bg);
         cp().bind(h, pop, "x", "&cindietro", "&eclicca per tornare ai gradi", () -> cp().leave(h, onBack));
         cp().bind(h, pop, "info", "&einformazioni", List.of("&7di: &f" + who, "&7grado: " + gradeColor(grade) + gradeName(grade),
-                "&7da: &f" + (since > 0 ? DATE_TIME.format(Instant.ofEpochMilli(since)) : "non registrato"),
-                "&7scadenza: &f" + (perm ? "permanente" : DATE_TIME.format(Instant.ofEpochMilli(expiry)))), null);
+                "&7da: &f" + (since > 0 ? dateTimeOf(since) : "non registrato"),
+                perm ? "&7durata: &fPermanente" : "&7scade: &f" + dateTimeOf(expiry)), null);
         cp().bind(h, pop, "ric", gradeColor(grade) + "ricompense " + grade, rewardLines(grade), null);
-        cp().bind(h, pop, "togli", "&ctogli vip", List.of("&7toglie il grado " + gradeName(grade), "", "&eclicca per togliere (poi la conferma)"),
+        cp().bind(h, pop, "togli", "&ctogli vip", List.of(mouse(KeyIcons.LEFT, "togli il VIP"), "&7Toglie il grado " + gradeName(grade) + ", ma prima chiede la conferma."),
                 () -> cp().leave(h, onRemove));
         cp().show(p, h);
     }
@@ -230,8 +244,8 @@ public final class ProfilePopups {
             GnUi.glyph(g, "cpo.vipdurata.perm");
         }
         cp().title(g, pop, barTitle, 84);
-        cp().tinyC2(g, gradeName(grade) + ": DURATA IN GIORNI", 189, GnCmdLayout.row(pop, "cap1"), 124, CmdPopups.DARK, null);
-        cp().tinyC2(g, perm ? "SENZA SCADENZA" : "SCADE IL " + endDate(days), 189, GnCmdLayout.row(pop, "cap2"), 124, CmdPopups.DARK, null);
+        cp().tinyC2(g, gradeName(grade) + ": DURATA IN GIORNI", 189, GnCmdLayout.row(pop, "cap1"), 150, CmdPopups.DARK, null);
+        cp().tinyC2(g, perm ? "PERMANENTE" : "SCADE IL " + endDate(days), 189, GnCmdLayout.row(pop, "cap2"), 150, CmdPopups.DARK, null);
         cp().numberInField(g, pop, days);
         CmdPopups.H h = cp().holder(g, bg);
         Consumer<Integer> redraw = nd -> vipDuration(p, bg, barTitle, grade, who, new Duration(false, nd), onOk, onBack);
@@ -245,9 +259,9 @@ public final class ProfilePopups {
         cp().bind(h, pop, "num", "&f" + days + " giorni", List.of("&7da 1 a " + MAX_DAYS + " giorni", "", "&eclicca per scrivere il numero"),
                 () -> cp().drawWrite(p, bg, 1, MAX_DAYS, String.valueOf(days), v -> redraw.accept((int) v), () -> vipDuration(p, bg, barTitle, grade, who, d, onOk, onBack)));
         cp().bind(h, pop, "perm", perm ? "&bpermanente: attivo" : "&bpermanente",
-                List.of("&7nessuna scadenza", "", perm ? "&eclicca per usare i giorni" : "&eclicca per scegliere"),
+                List.of("&7durata: &fPermanente", "", mouse(KeyIcons.LEFT, perm ? "usa i giorni" : "scegli permanente")),
                 () -> vipDuration(p, bg, barTitle, grade, who, new Duration(!perm, days), onOk, onBack));
-        cp().bind(h, pop, "ok", "&aconferma", List.of("&7" + gradeName(grade) + ": &f" + (perm ? "permanente" : days + " giorni"), "", "&eclicca per confermare"),
+        cp().bind(h, pop, "ok", "&aconferma", List.of("&7" + gradeName(grade) + ": &f" + (perm ? "Permanente" : days + " giorni"), "", "&eclicca per confermare"),
                 () -> cp().leave(h, () -> onOk.accept(new Duration(perm, days))));
         cp().show(p, h);
     }
@@ -273,7 +287,7 @@ public final class ProfilePopups {
                 GnUi.glyph(g, "cpo.rankspec." + r.id());
             }
         }
-        cp().title(g, pop, "RANK SPECIALI", 84);
+        cp().title(g, pop, "SPECIALI", 84);
         cp().tinyC2(g, "CLICCA: ASSEGNA O TOGLI", 189, GnCmdLayout.row(pop, "cap"), 124, CmdPopups.DARK, null);
         cp().tinyC2(g, on == 0 ? "NESSUN RANK ATTIVO" : on == 1 ? "1 RANK ATTIVO" : on + " RANK ATTIVI", 189, GnCmdLayout.row(pop, "stato"), 124, CmdPopups.DARK, null);
         CmdPopups.H h = cp().holder(g, bg);

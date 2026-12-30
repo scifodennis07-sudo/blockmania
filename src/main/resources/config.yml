@@ -99,6 +99,9 @@ gui-messages:
 # Dura gui-messages.seconds. Senza GUI aperta: action bar.
 gui-toast:
   enabled: true        # false = come prima (bossbar in alto)
+  # posizione del riquadro: alto = tutto SOPRA il titolo della GUI (schermi grandi, es. 1920x1080); basso = sulla targhetta del titolo, per schermi piccoli
+  # (1280x720 con scala GUI 3: sopra la GUI restano solo 9 px e il riquadro in alto uscirebbe dallo schermo). Stessa grafica, cambia solo l'altezza.
+  posizione: alto
 
 # ----------------------------------------------------------------------
 #  NUMERI DISEGNATI (nel pack, in font/default.json)
