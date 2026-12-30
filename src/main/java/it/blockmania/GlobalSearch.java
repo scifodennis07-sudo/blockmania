@@ -158,15 +158,15 @@ public final class GlobalSearch implements Listener {
         l("risultato-stato", "&7stato: &f%stato% &8| &7copie viste: &f%copie% &8| &7duplicati: &f%dup%");
         l("risultato-posizione", "&7- &f%dove% &8(da %da%)");
         l("risultato-nessuna", "&7Nessuna copia vista in questo momento (player offline o chunk non caricati).");
-        l("nuovo-duplicato", "&c[Global Search] &fDuplicato: &e%nome% &7(copia n. %n%) &fin possesso di &e%holder% &7- %dove%");
-        l("annuncio-duplicato", "DUPLICATO RILEVATO: %nome% (codice %codice%), copia numero %n%, di %holder% - %dove%.");
+        l("nuovo-duplicato", "&c[Global Search] &fÈ stato duplicato un oggetto. &eClicca per vedere l'oggetto.");
+        l("annuncio-duplicato", "È stato duplicato un oggetto: %nome% (copia n. %n%, di %holder%). Clicca per vedere l'oggetto.");
         l("lore-duplicato", "&cDuplicato %tot% volte: questa e' la copia numero %n%");
         l("lore-codice", "&7Codice: &f%codice%");
         l("vista-on", "&aVista staff sugli oggetti: ACCESA. Vedi codice e segno DUPLICATO sugli oggetti veri.");
         l("vista-off", "&eVista staff sugli oggetti: SPENTA. Vedi gli oggetti come i player.");
         l("vista-non-attiva", "&cLa vista sui pacchetti non e' attiva su questo server (config globalsearch.packet-view o libreria non partita): vedi codice e DUPLICATO solo nelle GUI di /gsearch.");
-        l("copia-creativa", "&c[Global Search] &f%holder% ha copiato in creativa &e%nome% &7(copia n. %n%) &f- codice %codice%");
-        l("annuncio-copia-creativa", "COPIA IN CREATIVA: %nome% (codice %codice%), copia numero %n%, fatta da %holder%.");
+        l("copia-creativa", "&c[Global Search] &fÈ stato duplicato un oggetto. &eClicca per vedere l'oggetto.");
+        l("annuncio-copia-creativa", "È stato duplicato un oggetto: %nome% (copia n. %n%, fatta in creativa da %holder%). Clicca per vedere l'oggetto.");
         l("storia-copia-creativa", "Copiato in creativa da %holder% (copia numero %n%, %dove%)");
         l("senza-codice-pila", "&eQuesta e' una pila di %n% pezzi del plugin senza codice: i codici sono uno per pezzo, quindi una pila senza codice puo' essere una copia fatta in creativa. Metti un pezzo solo in mano e riprova (con /gsearch cerca ricevera' il codice).");
         l("senza-codice-plugin", "&eQuesto oggetto e' del plugin ma non aveva un codice: gliel'ho dato adesso (&f%codice%&e).");
@@ -1228,7 +1228,7 @@ public final class GlobalSearch implements Listener {
                 : t("nuovo-duplicato", "nome", r.nome, "n", String.valueOf(d.n), "holder", holder, "dove", d.posDesc);
         Component msg = plugin.text(text)
                 .clickEvent(ClickEvent.runCommand("/gsearch codice " + r.code))
-                .hoverEvent(HoverEvent.showText(plugin.color("&7clicca per aprire la storia dell'oggetto")));
+                .hoverEvent(HoverEvent.showText(plugin.color("&e" + r.nome + " &7(copia n. " + d.n + ")\n&7di &f" + holder + "\n&7clicca per vedere l'oggetto")));
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (isStaff(p)) {
                 p.sendMessage(msg);
