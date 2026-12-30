@@ -64,6 +64,26 @@ async function run() {
         console.log('DATA copia vera:', real.slice(0, 1500))
         check('copia VERA sul server: nessuna riga Codice / marchio / pillola', !/Codice/.test(real) && !/bm_gsv/.test(real) && !real.includes('\uE001'), real.slice(0, 160))
         check('copia VERA sul server: gs_dup presente', /gs_dup/.test(real))
+        // creativa: il client rimanda al server la pila da 64 con le righe dello staff (marchio bm_gsv): il server deve vedere UN pezzo, copia n. 2, senza righe dello staff
+        try {
+          const Item = require('prismarine-item')(bot.registry)
+          const slot2 = bot.inventory.firstEmptySlotRange(36, 45)
+          if (slot2 != null && placed) {
+            const c64 = new Item(placed.type, 64)
+            c64.components = placed.components
+            c64.removedComponents = placed.removedComponents
+            await bot.creative.setInventorySlot(slot2, c64)
+            await sleep(2000)
+            chat = []
+            bot.chat('/data get entity ' + name + ' Inventory[{Slot:' + (slot2 - 36) + 'b}]')
+            await sleep(2000)
+            const r2 = chat.join('\n')
+            console.log('DATA creativa 64:', r2.slice(0, 1500))
+            check('creativa 64: sul server UN pezzo (Count 1)', /(count|Count): ?1b/.test(r2) || /Count: ?1\b/.test(r2), r2.slice(0, 120))
+            check('creativa 64: copia n. 2 marcata', /gs_dup": ?2/.test(r2) || /gs_dup.{0,6}2/.test(r2))
+            check('creativa 64: nessun segno dello staff salvato nell\'oggetto vero', !/Codice/.test(r2) && !/bm_gsv/.test(r2) && !r2.includes('\uE001'))
+          } else check('creativa 64: slot libero e copia disponibili', false, 'slot2=' + slot2)
+        } catch (e) { check('creativa 64: prova eseguita', false, e.message) }
         bot.setQuickBarSlot(slot - 36)
         await sleep(1000)
         chat = []
