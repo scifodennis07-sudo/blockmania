@@ -353,6 +353,8 @@ public final class ShopManager implements Listener {
         at.setYaw(yaw);
         spawn(at, type);
         playPlaceSound(at, type);
+        // 2.3.0: animazione del braccio come quando piazzi un blocco (l'evento e' annullato: il server non la manda da solo)
+        player.swingMainHand();
         if (player.getGameMode() != GameMode.CREATIVE) {
             item.setAmount(item.getAmount() - 1);
         }

@@ -16,10 +16,10 @@ import java.util.TreeMap;
  */
 public final class Background {
 
-    /** Icone dei blocchi nella bossbar: livelli 1..21, carattere = U+4A00 + livello, avanzamento 17 (16 px + 1). */
+    /** Icone dei blocchi nella bossbar: livelli 1..21, carattere = U+4A00 + livello, avanzamento 14 (13 px + 1; 2.3.0: prima 16 px, ora 13 px ridisegnati a mano nel pack). */
     public static final int BLOCK_ICONS = 21;
     public static final char BLOCK_ICON_BASE = '\u4a00';
-    public static final int BLOCK_ICON_ADV = 17;
+    public static final int BLOCK_ICON_ADV = 14;
 
     private final BlockMania plugin;
 
@@ -103,7 +103,7 @@ public final class Background {
             }
         }
 
-        // icone dei BLOCCHI 1..21 per la bossbar (texture 16x16 del blocco, 1 pixel = 1 pixel, U+4A01..4A15, avanzamento 17)
+        // icone dei BLOCCHI 1..21 per la bossbar (13x13 ridisegnati a mano, 1 pixel = 1 pixel, U+4A01..4A15, avanzamento 14)
         for (int n = 1; n <= BLOCK_ICONS; n++) {
             String name = "blocco_" + n;
             if (!iconChars.containsKey(name)) {

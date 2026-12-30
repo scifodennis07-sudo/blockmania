@@ -1647,7 +1647,7 @@ shops:
       #   %count% quante shell di quel livello  %level% il livello
       #   %coins% quanto vale UNA shell di quel livello  %group_total% valore di tutte quelle del livello
       group-format: "&fx%count% &7lv%level% &e%coins% coin"        # per i livelli senza icona (oltre il 21)
-      # livelli 1..21: "x220 [blocco] = 100 [coin]". %block_icon% = texture 16x16 del blocco di quel livello (pack: font bossbar U+4A01..4A15)
+      # livelli 1..21: "x220 [blocco] = 100 [coin]". %block_icon% = icona 13x13 del blocco di quel livello (pack: font bossbar U+4A01..4A15)
       group-format-blocco: "&fx%count% %block_icon% &7= &e%coins% {icon:coin}"
       block-icon: true         # false = sempre group-format (testo "lv")
       title: ""                # riquadro iniziale facoltativo, ad esempio "&7vendita" (vuoto = nessuno)
