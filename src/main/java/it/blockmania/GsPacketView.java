@@ -47,7 +47,7 @@ import java.util.function.ToIntFunction;
  * <ul>
  *   <li>una riga di lore "Codice: BM-XXXXXXXX" (sempre);</li>
  *   <li>se l'oggetto e' un duplicato: la pillola rossa "DUPLICATO" davanti al nome (glifo del pack, font blockmania:gsview), la riga
- *       "Duplicato N volte: questa e' la copia numero N" e il flag 0 di custom_model_data, che nel pack accende il pallino rosso con "!".</li>
+ *       "Duplicato N volte: questa e' la copia numero N" e il flag 15 di custom_model_data, che nel pack accende il pallino rosso con "!".</li>
  * </ul>
  * I player normali non ricevono nessuna modifica: il pacchetto passa com'e'. L'oggetto vero sul server non cambia mai.
  *
@@ -62,6 +62,11 @@ final class GsPacketView extends PacketListenerAbstract {
 
     /** Marchio in custom_data dell'oggetto riscritto (serve a rimetterlo com'era quando torna dal client in creativa). */
     static final String MARK = "bm_gsv";
+    /**
+     * Posizione del flag di custom_model_data che accende il pallino rosso nel pack. NON la 0: il lanciapalle usa gia' i flag bassi per le pose/mira.
+     * Il pack legge lo stesso indice (assets/minecraft/items/*.json, condizione gs_badge).
+     */
+    static final int BADGE_FLAG = 15;
     /** Glifo della pillola DUPLICATO nel font del pack (assets/blockmania/font/gsview.json). */
     static final String PILL_CHAR = "\uE001";
 
@@ -311,23 +316,19 @@ final class GsPacketView extends PacketListenerAbstract {
         out.setComponent(ComponentTypes.LORE, new ItemLore(lines));
         mark.setTag("l", new NBTInt(added));
 
-        // pallino rosso: flag 0 di custom_model_data (il pack lo trasforma nell'overlay)
+        // pallino rosso: flag BADGE_FLAG di custom_model_data (il pack lo trasforma nell'overlay); gli altri flag restano com'erano
         if (dup > 0 && badge) {
             Optional<ItemCustomModelData> cm = out.getComponent(ComponentTypes.CUSTOM_MODEL_DATA_LISTS);
             ItemCustomModelData n;
             if (cm == null || cm.isEmpty()) {
-                n = new ItemCustomModelData(new ArrayList<>(), new ArrayList<>(List.of(true)), new ArrayList<>(), new ArrayList<>());
+                n = new ItemCustomModelData(new ArrayList<>(), withBadge(new ArrayList<>()), new ArrayList<>(), new ArrayList<>());
                 mark.setTag("cm", new NBTByte((byte) 0));
             } else {
                 ItemCustomModelData o = cm.get();
-                List<Boolean> flags = new ArrayList<>(o.getFlags());
-                if (flags.isEmpty()) {
-                    flags.add(true);
-                } else {
-                    flags.set(0, true);
-                }
-                n = new ItemCustomModelData(new ArrayList<>(o.getFloats()), flags, new ArrayList<>(o.getStrings()), new ArrayList<>(o.getColors()));
+                n = new ItemCustomModelData(new ArrayList<>(o.getFloats()), withBadge(new ArrayList<>(o.getFlags())), new ArrayList<>(o.getStrings()),
+                        new ArrayList<>(o.getColors()));
                 mark.setTag("cm", new NBTByte((byte) 1));
+                mark.setTag("fc", new NBTInt(o.getFlags().size()));
             }
             out.setComponent(ComponentTypes.CUSTOM_MODEL_DATA_LISTS, n);
         }
@@ -384,15 +385,27 @@ final class GsPacketView extends PacketListenerAbstract {
                 out.unsetComponent(ComponentTypes.CUSTOM_MODEL_DATA_LISTS);
             } else {
                 Optional<ItemCustomModelData> o = out.getComponent(ComponentTypes.CUSTOM_MODEL_DATA_LISTS);
+                Number fc = mark.getNumberTagValueOrNull("fc");
                 if (o != null && o.isPresent()) {
                     ItemCustomModelData d = o.get();
+                    List<Boolean> flags = new ArrayList<>(d.getFlags());
+                    int keep = fc == null ? 0 : Math.max(0, Math.min(fc.intValue(), flags.size()));
+                    flags = new ArrayList<>(flags.subList(0, keep));
                     out.setComponent(ComponentTypes.CUSTOM_MODEL_DATA_LISTS,
-                            new ItemCustomModelData(new ArrayList<>(d.getFloats()), new ArrayList<>(), new ArrayList<>(d.getStrings()), new ArrayList<>(d.getColors())));
+                            new ItemCustomModelData(new ArrayList<>(d.getFloats()), flags, new ArrayList<>(d.getStrings()), new ArrayList<>(d.getColors())));
                 }
             }
         }
         out.setComponent(ComponentTypes.CUSTOM_DATA, ncd);
         return out;
+    }
+
+    private static List<Boolean> withBadge(List<Boolean> flags) {
+        while (flags.size() <= BADGE_FLAG) {
+            flags.add(false);
+        }
+        flags.set(BADGE_FLAG, true);
+        return flags;
     }
 
     private static Component line(String legacy) {
