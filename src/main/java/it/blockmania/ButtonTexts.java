@@ -78,6 +78,10 @@ public final class ButtonTexts {
         l("dai", "Consegna al player la quantità scelta.");
         l("prendi", "Prende la quantità scelta e la mette nel tuo inventario.");
         l("cronologia", "Apre la lista delle azioni già fatte.");
+        l("duplicati", "Apre la lista di tutti i duplicati in circolazione.");
+        l("oggetti tolti", "Apre la lista degli oggetti confiscati, sequestrati o eliminati dallo staff.");
+        l("cerca", "Cerca nel server tutti gli oggetti dell'elenco e dice chi li ha e dove.");
+        l("trovati", "Mostra gli oggetti già ritrovati o confiscati, oppure torna all'elenco da cercare.");
         l("resetta", "Azzera dati del player: scegli cosa.");
         l("reset player", "Azzera tutto del player tranne le sanzioni.");
         l("reset sanzioni", "Azzera mute, ban, warn e cronologia.");

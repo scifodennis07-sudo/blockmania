@@ -268,7 +268,7 @@ public final class GlobalSearchGui implements Listener, CommandExecutor, TabComp
                 () -> cp.leave(h, () -> openSeized(p, same)));
         cp.bind(h, pop, "cerca", "&bcerca", List.of("&7cerca tutti gli oggetti dell'elenco", "&7e dice chi li ha e dove", "", "&eclicca per cercare"),
                 () -> cp.leave(h, () -> runSearch(p)));
-        cp.bind(h, pop, "trovati", found ? "&atrovati &7(aperti)" : "&atrovati", List.of("&7gli oggetti già ritrovati o confiscati", "&7restano qui finché non li togli", "",
+        cp.bind(h, pop, "trovati", "&atrovati", List.of("&7gli oggetti già ritrovati o confiscati", "&7restano qui finché non li togli", "",
                 found ? "&eclicca per tornare a CERCA" : "&eclicca per vederli"), () -> cp.leave(h, () -> openMain(p, !found)));
         h.onBottom = it -> {
             h.chosen = true;
