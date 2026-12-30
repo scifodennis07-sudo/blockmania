@@ -13,20 +13,24 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerAnimationEvent;
+import org.bukkit.event.player.PlayerAnimationType;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
-import org.bukkit.persistence.PersistentDataType;
+import com.destroystokyo.paper.profile.PlayerProfile;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.RayTraceResult;
+import org.bukkit.util.Vector;
 import org.bukkit.util.Transformation;
 import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
@@ -84,13 +88,24 @@ public final class Leaderboard implements Listener {
         long lastClick;
         final List<Entity> parts = new ArrayList<>();
         ItemDisplay bg;
+        final List<Zone> zones = new ArrayList<>();
+    }
+
+    private record Zone(double px, double py, double w, double h, String action) {
+    }
+
+    private record Hit(Board board, Zone zone) {
     }
 
     private final BlockMania plugin;
     private final File file;
     private YamlConfiguration data;
     private final Map<String, Board> boards = new LinkedHashMap<>();
-    private final NamespacedKey kAction;
+    private final Map<UUID, ItemDisplay> hovers = new HashMap<>();
+    private final Map<UUID, String> hoverKey = new HashMap<>();
+    private final Map<UUID, Long> lastUse = new HashMap<>();
+    private BukkitTask hoverTask;
+    private final Map<UUID, PlayerProfile> profiles = new java.util.concurrent.ConcurrentHashMap<>();
     private BukkitTask task;
     private long cacheAt;
     private final Map<String, List<Row>> cache = new HashMap<>();
@@ -99,7 +114,6 @@ public final class Leaderboard implements Listener {
         this.plugin = plugin;
         this.file = new File(plugin.getDataFolder(), "leaderboard.yml");
         this.data = YamlConfiguration.loadConfiguration(file);
-        this.kAction = new NamespacedKey(plugin, "lb_action");
     }
 
     // ------------------------------------------------------------------ avvio / stop
@@ -107,12 +121,21 @@ public final class Leaderboard implements Listener {
     public void start() {
         Bukkit.getScheduler().runTaskLater(plugin, this::loadBoards, 40L);
         task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 400L, 400L);
+        hoverTask = Bukkit.getScheduler().runTaskTimer(plugin, this::hoverTick, 40L, 2L);
     }
 
     public void stop() {
         if (task != null) {
             task.cancel();
         }
+        if (hoverTask != null) {
+            hoverTask.cancel();
+        }
+        for (ItemDisplay h : hovers.values()) {
+            h.remove();
+        }
+        hovers.clear();
+        hoverKey.clear();
         for (Board b : boards.values()) {
             clear(b);
         }
@@ -286,6 +309,7 @@ public final class Leaderboard implements Listener {
             e.remove();
         }
         b.parts.clear();
+        b.zones.clear();
         if (b.bg != null) {
             b.bg.remove();
             b.bg = null;
@@ -436,15 +460,11 @@ public final class Leaderboard implements Listener {
         float sc = (float) (size * u);
         ItemStack st;
         if (head != null) {
-            st = new ItemStack(Material.PLAYER_HEAD);
-            SkullMeta m = (SkullMeta) st.getItemMeta();
-            OfflinePlayer op = Bukkit.getOfflinePlayer(head);
-            m.setOwningPlayer(op);
-            st.setItemMeta(m);
+            st = headStack(head);
         } else {
             st = modelItem(model);
         }
-        b.parts.add(b.center.getWorld().spawn(l, ItemDisplay.class, d -> {
+        ItemDisplay disp = b.center.getWorld().spawn(l, ItemDisplay.class, d -> {
             d.setItemStack(st);
             d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.GUI);
             d.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(),
@@ -452,50 +472,181 @@ public final class Leaderboard implements Listener {
             d.setBrightness(new Display.Brightness(15, 15));
             d.setViewRange(1.0f);
             tag(d, b);
-        }));
+        });
+        b.parts.add(disp);
+        if (head != null && !profiles.containsKey(head)) {
+            // la skin vera si scarica fuori dal tick e poi si mette sulla testa
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+                try {
+                    OfflinePlayer op = Bukkit.getOfflinePlayer(head);
+                    PlayerProfile pp = Bukkit.createProfile(head, op.getName());
+                    pp.complete(true);
+                    profiles.put(head, pp);
+                    Bukkit.getScheduler().runTask(plugin, () -> {
+                        if (disp.isValid()) {
+                            disp.setItemStack(headStack(head));
+                        }
+                    });
+                } catch (RuntimeException ex) {
+                    profiles.put(head, Bukkit.createProfile(head));
+                }
+            });
+        }
+    }
+
+    private ItemStack headStack(UUID id) {
+        ItemStack st = new ItemStack(Material.PLAYER_HEAD);
+        SkullMeta m = (SkullMeta) st.getItemMeta();
+        PlayerProfile pp = profiles.get(id);
+        if (pp != null) {
+            m.setPlayerProfile(pp);
+        } else {
+            m.setOwningPlayer(Bukkit.getOfflinePlayer(id));
+        }
+        st.setItemMeta(m);
+        return st;
     }
 
     private void zone(Board b, double px, double py, double wpx, double hpx, String action, double u) {
-        Location l = at(b, px + wpx / 2.0, py + hpx, 0.03);
-        float wb = (float) (wpx * u);
-        float hb = (float) (hpx * u);
-        b.parts.add(b.center.getWorld().spawn(l, Interaction.class, e -> {
-            e.setInteractionWidth(wb);
-            e.setInteractionHeight(hb);
-            e.setResponsive(true);
-            e.getPersistentDataContainer().set(kAction, PersistentDataType.STRING, b.id + ":" + action);
-            tag(e, b);
-        }));
+        b.zones.add(new Zone(px, py, wpx, hpx, action));
     }
 
     // ------------------------------------------------------------------ click
 
+    /** Dove sta guardando il giocatore sul tabellone (anche da lontano): tabellone + zona (puo' essere null). */
+    private Hit aim(Player p) {
+        Location eye = p.getEyeLocation();
+        Vector dir = eye.getDirection();
+        Hit best = null;
+        double bestT = 60;
+        for (Board b : boards.values()) {
+            if (!b.center.getWorld().equals(p.getWorld())) {
+                continue;
+            }
+            double rad = Math.toRadians(b.yaw);
+            Vector f = new Vector(-Math.sin(rad), 0, Math.cos(rad));
+            Vector r = new Vector(Math.cos(rad), 0, Math.sin(rad));
+            double dn = dir.dot(f);
+            if (dn >= -0.0001) {
+                continue;
+            }
+            Vector toC = b.center.toVector().subtract(eye.toVector());
+            double t = toC.dot(f) / dn;
+            if (t <= 0 || t >= bestT) {
+                continue;
+            }
+            Vector pt = eye.toVector().add(dir.clone().multiply(t)).subtract(b.center.toVector());
+            double u = b.width / (double) W;
+            double px = W / 2.0 + pt.dot(r) / u;
+            double py = H / 2.0 - pt.getY() / u;
+            if (px < 0 || px >= W || py < 0 || py >= H) {
+                continue;
+            }
+            Zone z = null;
+            for (Zone zz : b.zones) {
+                if (px >= zz.px && px < zz.px + zz.w && py >= zz.py && py < zz.py + zz.h) {
+                    z = zz;
+                    break;
+                }
+            }
+            bestT = t;
+            best = new Hit(b, z);
+        }
+        return best;
+    }
+
+    private boolean debounce(Player p) {
+        long now = System.currentTimeMillis();
+        Long last = lastUse.get(p.getUniqueId());
+        if (last != null && now - last < 200) {
+            return false;
+        }
+        lastUse.put(p.getUniqueId(), now);
+        return true;
+    }
+
+    /** Clic sinistro (anche in aria, da lontano). */
     @EventHandler
-    public void onRight(PlayerInteractEntityEvent e) {
-        if (e.getRightClicked() instanceof Interaction i) {
-            click(e.getPlayer(), i);
+    public void onSwing(PlayerAnimationEvent e) {
+        if (e.getAnimationType() != PlayerAnimationType.ARM_SWING || boards.isEmpty()) {
+            return;
+        }
+        Hit h = aim(e.getPlayer());
+        if (h != null && h.zone != null && debounce(e.getPlayer())) {
+            click(e.getPlayer(), h.board, h.zone.action);
         }
     }
 
+    /** Clic destro (il client lo manda solo se hai qualcosa in mano o miri un blocco). */
     @EventHandler
-    public void onLeft(EntityDamageByEntityEvent e) {
-        if (e.getEntity() instanceof Interaction i && e.getDamager() instanceof Player p) {
+    public void onUse(PlayerInteractEvent e) {
+        if (e.getHand() != EquipmentSlot.HAND || boards.isEmpty()
+                || (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK)) {
+            return;
+        }
+        Hit h = aim(e.getPlayer());
+        if (h != null && h.zone != null && debounce(e.getPlayer())) {
             e.setCancelled(true);
-            click(p, i);
+            click(e.getPlayer(), h.board, h.zone.action);
         }
     }
 
-    private void click(Player p, Interaction i) {
-        String a = i.getPersistentDataContainer().get(kAction, PersistentDataType.STRING);
-        if (a == null) {
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) {
+        ItemDisplay h = hovers.remove(e.getPlayer().getUniqueId());
+        if (h != null) {
+            h.remove();
+        }
+        hoverKey.remove(e.getPlayer().getUniqueId());
+        lastUse.remove(e.getPlayer().getUniqueId());
+    }
+
+    /** Evidenzia il tasto che stai guardando (solo tu lo vedi). */
+    private void hoverTick() {
+        if (boards.isEmpty()) {
             return;
         }
-        String[] parts = a.split(":", 2);
-        Board b = boards.get(parts[0]);
-        if (b == null || parts.length < 2) {
-            return;
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            Hit h = aim(p);
+            UUID id = p.getUniqueId();
+            if (h == null || h.zone == null) {
+                ItemDisplay old = hovers.remove(id);
+                if (old != null) {
+                    old.remove();
+                }
+                hoverKey.remove(id);
+                continue;
+            }
+            String key = h.board.id + ":" + h.zone.action + ":" + h.board.cat + h.board.per + h.board.page;
+            if (key.equals(hoverKey.get(id)) && hovers.get(id) != null && hovers.get(id).isValid()) {
+                continue;
+            }
+            ItemDisplay old = hovers.remove(id);
+            if (old != null) {
+                old.remove();
+            }
+            Board b = h.board;
+            Zone z = h.zone;
+            double u = b.width / (double) W;
+            Location l = at(b, z.px + z.w / 2.0, z.py + z.h / 2.0, 0.02);
+            l.setYaw(b.yaw);
+            ItemDisplay d = b.center.getWorld().spawn(l, ItemDisplay.class, x -> {
+                x.setVisibleByDefault(false);
+                x.setPersistent(false);
+                x.setItemStack(modelItem("lb_hover"));
+                x.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
+                x.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(),
+                        new Vector3f((float) (z.w * u), (float) (z.h * u), 1f), new AxisAngle4f()));
+                x.setBrightness(new Display.Brightness(15, 15));
+                x.setViewRange(1.5f);
+            });
+            p.showEntity(plugin, d);
+            hovers.put(id, d);
+            hoverKey.put(id, key);
         }
-        String act = parts[1];
+    }
+
+    private void click(Player p, Board b, String act) {
         if (act.startsWith("cat")) {
             b.cat = Integer.parseInt(act.substring(3));
             b.page = 0;
