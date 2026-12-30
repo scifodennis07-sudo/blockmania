@@ -168,6 +168,7 @@ public final class GlobalSearch implements Listener {
         l("copia-creativa", "&c[Global Search] &f%holder% ha copiato in creativa &e%nome% &7(copia n. %n%) &f- codice %codice%");
         l("annuncio-copia-creativa", "COPIA IN CREATIVA: %nome% (codice %codice%), copia numero %n%, fatta da %holder%.");
         l("storia-copia-creativa", "Copiato in creativa da %holder% (copia numero %n%, %dove%)");
+        l("senza-codice-pila", "&eQuesta e' una pila di %n% pezzi del plugin senza codice: i codici sono uno per pezzo, quindi una pila senza codice puo' essere una copia fatta in creativa. Metti un pezzo solo in mano e riprova (con /gsearch cerca ricevera' il codice).");
         l("senza-codice-plugin", "&eQuesto oggetto e' del plugin ma non aveva un codice: gliel'ho dato adesso (&f%codice%&e).");
         l("azione-ok-sequestro", "&aCopia sequestrata: &f%nome% &7(codice %codice%) tolta a %holder%.");
         l("azione-ok-elimina", "&aCopia eliminata: &f%nome% &7(codice %codice%) tolta a %holder%.");
@@ -860,6 +861,12 @@ public final class GlobalSearch implements Listener {
         store.items.put(code, r);
         record(code, "CODICE_ASSEGNATO", holder, holderName == null || holderName.isEmpty() ? "sistema" : holderName, "Codice assegnato: " + where);
         return ns;
+    }
+
+    /** true se e' un oggetto del plugin (riconosciuto dal marchio) tracciabile ma in pila di piu' pezzi senza codice. */
+    boolean isUncodedStack(ItemStack it) {
+        String tipo = tipoOf(it);
+        return it != null && it.getAmount() > 1 && codeOf(it) == null && tipo != null && tracked(tipo);
     }
 
     /**

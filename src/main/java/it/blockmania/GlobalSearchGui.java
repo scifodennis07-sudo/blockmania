@@ -151,6 +151,10 @@ public final class GlobalSearchGui implements Listener, CommandExecutor, TabComp
                 GuiMsg.send(plugin, p, gs.t("senza-codice-plugin", "codice", code));
             }
         }
+        if (code == null && gs.isUncodedStack(it)) {
+            GuiMsg.send(plugin, p, gs.t("senza-codice-pila", "n", String.valueOf(it.getAmount())));
+            return;
+        }
         if (code == null) {
             GuiMsg.send(plugin, p, gs.t("senza-codice"));
             return;
