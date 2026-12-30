@@ -1334,7 +1334,14 @@ public final class CmdPopups implements Listener {
                 v.status = () -> base.equals("warn") ? "" : none ? "NESSUN " + v.kind + " ATTIVO" : "ATTIVO 12 GIORNI";
                 v.remainingMs = () -> none ? 0L : 12 * DAY_MS;
                 v.warns = () -> name.equals("warn0") ? 0 : name.equals("warn4") ? 4 : 3;
-                v.add = () -> GuiMsg.send(plugin, p, "&7test: aggiungi " + name);
+                v.add = () -> {   // come nel gioco vero: la scelta regola si apre SOPRA il popup sanzioni (CONFERMA di AGGIUNGI)
+                    List<Rules.Rule> fake = new ArrayList<>();
+                    for (int i = 0; i < 40; i++) {
+                        fake.add(new Rules.Rule((i / 8 + 1) + "." + (i % 8 + 1), "Regola di prova " + (i + 1), "", Rules.Type.BAN,
+                                (i + 1) * DAY_MS, null, "test", 0L, null, "", 0L));
+                    }
+                    ruleList(p, bg, v.kind, fake, r -> GuiMsg.send(plugin, p, "&7test: " + name + " regola " + r.code()), () -> p.closeInventory());
+                };
                 v.remove = () -> GuiMsg.send(plugin, p, "&7test: rimuovi " + name);
                 v.reduce = ms -> GuiMsg.send(plugin, p, "&7test: riduci " + name + " di " + ms + " ms");
                 v.history = () -> GuiMsg.send(plugin, p, "&7test: cronologia");
