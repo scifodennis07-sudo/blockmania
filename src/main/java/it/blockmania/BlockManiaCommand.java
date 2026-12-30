@@ -185,6 +185,7 @@ public final class BlockManiaCommand implements TabExecutor {
             }
             case "tutorial" -> plugin.getTutorial().handle(sender, java.util.Arrays.copyOfRange(args, 1, args.length));
             case "bossbar" -> bossbar(sender, args);
+            case "leaderboard", "classifica" -> plugin.getLeaderboard().command(sender, args);
             case "afk" -> {
                 if (sender instanceof Player p && p.hasPermission("blockmania.use")) {
                     plugin.getRewards().toggleAfk(p);
@@ -1202,6 +1203,11 @@ public final class BlockManiaCommand implements TabExecutor {
         List<String> result = new ArrayList<>();
         if (args.length == 1) {
             result.addAll(List.of("help", "ricompense", "afk", "tutorial", "bossbar"));
+            if (sender.hasPermission("blockmania.admin")) {
+                result.add("leaderboard");
+            }
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("leaderboard")) {
+            result.addAll(List.of("place", "remove", "list", "refresh"));
         } else if (args.length == 3 && args[0].equalsIgnoreCase("bossbar") && args[1].equalsIgnoreCase("set")) {
             result.addAll(List.of("staff", "player", "default"));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("bossbar")) {
