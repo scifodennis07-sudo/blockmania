@@ -797,7 +797,7 @@ public final class UserProfileGui implements Listener {
         List<String> vl = new ArrayList<>();
         vl.add("&7grado: &f" + ProfilePopups.gradeName(vip));
         if (vip != null) {
-            vl.add("&7scadenza: &f" + (exp > 0 ? DATE.format(Instant.ofEpochMilli(exp)) : "permanente"));
+            vl.add(exp > 0 ? "&7scadenza: &f" + DATE.format(Instant.ofEpochMilli(exp)) : "&7durata: &fPermanente");
         }
         setAll(h, S_U_GRADE, pane(vip == null ? "&fPLAYER" : ProfilePopups.gradeColor(vip) + ProfilePopups.gradeName(vip), vl), null);
 
@@ -809,7 +809,8 @@ public final class UserProfileGui implements Listener {
             List<String> lines = new ArrayList<>();
             for (String id : ranks) {
                 long ex = sr.rankExpiry(target, id);
-                lines.add(rankColor(id) + id.toUpperCase(java.util.Locale.ROOT) + "&7: &f" + (ex > 0 ? DATE.format(Instant.ofEpochMilli(ex)) : "permanente"));
+                // rank speciale senza scadenza (il caso normale): solo il nome, "permanente" non si scrive (si capisce da solo)
+                lines.add(rankColor(id) + id.toUpperCase(java.util.Locale.ROOT) + (ex > 0 ? "&7: &fscade il " + DATE.format(Instant.ofEpochMilli(ex)) : ""));
             }
             setAll(h, S_U_RANKS, pane("&7rank speciali: &f" + ranks.size(), lines), null);
         }
@@ -840,7 +841,7 @@ public final class UserProfileGui implements Listener {
         List<String> vl = new ArrayList<>();
         vl.add("&7grado: &f" + ProfilePopups.gradeName(vip));
         if (vip != null) {
-            vl.add("&7scadenza: &f" + (exp > 0 ? DATE.format(Instant.ofEpochMilli(exp)) : "permanente"));
+            vl.add(exp > 0 ? "&7scadenza: &f" + DATE.format(Instant.ofEpochMilli(exp)) : "&7durata: &fPermanente");
         }
         vl.add("");
         vl.add("&7modifica: &fpagina 3");
@@ -853,10 +854,13 @@ public final class UserProfileGui implements Listener {
             if (off + i < n) {
                 String id = ranks.get(off + i);
                 long ex = sr.rankExpiry(target, id);
-                setAll(h, S_RANK_CARDS[i], pane(rankColor(id) + id.toUpperCase(java.util.Locale.ROOT),
-                        List.of("&7rank speciale: &f" + id.toUpperCase(java.util.Locale.ROOT),
-                                "&7scadenza: &f" + (ex > 0 ? DATE.format(Instant.ofEpochMilli(ex)) : "permanente"),
-                                "&7rank: &f" + (off + i + 1) + "&8/&f" + n)), null);
+                List<String> card = new ArrayList<>();
+                card.add("&7rank speciale: &f" + id.toUpperCase(java.util.Locale.ROOT));
+                if (ex > 0) {
+                    card.add("&7scade il: &f" + DATE.format(Instant.ofEpochMilli(ex)));   // senza scadenza non si scrive nulla ("permanente" si capisce da solo)
+                }
+                card.add("&7rank: &f" + (off + i + 1) + "&8/&f" + n);
+                setAll(h, S_RANK_CARDS[i], pane(rankColor(id) + id.toUpperCase(java.util.Locale.ROOT), card), null);
             } else {
                 setAll(h, S_RANK_CARDS[i], pane(n == 0 && i == 0 ? "&8nessun rank speciale" : "&8casella vuota",
                         List.of("&7modifica: &fpagina 3")), null);

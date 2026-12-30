@@ -31,13 +31,14 @@ import java.util.regex.Pattern;
  * originale invariato e DOPO di lui il toast (cosi' si disegna sopra al titolo: la targhetta del titolo non lo copre). La fine del
  * titolo originale la registra GuiTitle.build() (GuiTitle.endOf). Se il titolo non e' fatto con GuiTitle il toast va davanti
  * (disegno di riserva). La GUI non si chiude ne' si riapre (nessun InventoryCloseEvent), il cursore del mouse non si muove.
- * Font: tools/genera_font_toast.py del pack (TOP / PASSO / livelli uguali). Se l'invio del titolo non funziona (reflection) si
+ * Font: tools/genera_font_toast.py del pack (TOP_ALTO / TOP_BASSO / PASSO / livelli uguali). Se l'invio del titolo non funziona (reflection) si
  * torna al comportamento di prima (bossbar) e si scrive un solo avviso nel log.
  */
 public final class GuiToast {
 
     /** Uguali a tools/genera_font_toast.py del pack. */
-    static final int TOP = -9;   // il riquadro a una riga sta tutto SOPRA la targhetta del titolo della GUI (quelli a piu' righe scendono un po')
+    static final int TOP_ALTO = -17;   // 2.3.0: il riquadro a una riga sta tutto SOPRA la targhetta del titolo della GUI, con 2 px d'aria (quelli a piu' righe scendono un po'); font gm_*
+    static final int TOP_BASSO = 0;    // schermi piccoli (1280x720 a scala GUI 3: solo 9 px sopra la GUI): il riquadro sta sulla targhetta ma resta dentro lo schermo; font gl_*
     static final int PASSO = 7;
     static final int ROWS = 3;
     static final int LEVELS = 4;
@@ -252,6 +253,15 @@ public final class GuiToast {
 
     // ---------------------------------------------------------------- disegno
 
+    /**
+     * Famiglia di font del riquadro: "gm" = in ALTO, sopra la targhetta del titolo (predefinito, per 1920x1080 e simili); "gl" = in BASSO, per schermi piccoli
+     * (config gui-toast.posizione: basso). Stessi PNG, cambia solo l'altezza (tools/genera_font_toast.py del pack).
+     */
+    private String family() {
+        String pos = plugin.getConfig().getString("gui-toast.posizione", "alto");
+        return pos != null && pos.equalsIgnoreCase("basso") ? "gl" : "gm";
+    }
+
     private Component render(State s, int level) {
         GuiTitle g = new GuiTitle(plugin);
         if (s.end != null) {
@@ -275,12 +285,12 @@ public final class GuiToast {
             sb.append((char) (left + 1)).append(m1);
         }
         sb.append((char) (left + 2));
-        g.at(x + GnUi.IMG, sb.toString(), "minecraft:gm_b" + rows, pieces + 13);
+        String fam = family();
+        g.at(x + GnUi.IMG, sb.toString(), "minecraft:" + fam + "_b" + rows, pieces + 13);
         if (!s.iconChar.isEmpty()) {
             char ic = (char) (s.iconChar.charAt(0) + 0x100 * level);
-            g.at(x + 6 + GnUi.IMG, "&f" + ic, "minecraft:gm_i" + rows, s.iconWidth);
+            g.at(x + 6 + GnUi.IMG, "&f" + ic, "minecraft:" + fam + "_i" + rows, s.iconWidth);   // icona SEMPRE bianca: colori veri del PNG, mai tinta
         }
-        String shadow = GuiTitle.shadowCode(plugin);
         // sfumatura CONTINUA su tutto il messaggio (tutte le righe): ogni lettera prende il suo punto della sfumatura del colore
         int[] grad = s.color.length() == 2 && s.color.charAt(0) == '&' ? plugin.paletteGradient(s.color.charAt(1)) : null;
         int total = 0;
@@ -289,7 +299,7 @@ public final class GuiToast {
         }
         int[] seen = {0};
         for (int r = 0; r < rows && r < s.lines.size(); r++) {
-            text(g, s.lines.get(r), x + 6 + indent, "minecraft:gm_t" + r, s.color, shadow, level, grad, seen, total);
+            text(g, s.lines.get(r), x + 6 + indent, "minecraft:" + fam + "_t" + r, s.color, level, grad, seen, total);
         }
         if (s.end == null) {
             g.atComponent(0, Component.empty(), 0);   // disegno di riserva (davanti al titolo): il cursore torna all'inizio
@@ -305,16 +315,15 @@ public final class GuiToast {
         return sb.toString();
     }
 
-    private static void text(GuiTitle g, String line, int x, String font, String color, String shadow, int level, int[] grad, int[] seen, int total) {
+    /** Testo PULITO (2.3.0): niente ombra. Prima sotto ogni lettera c'era una copia grigia spostata di 1 px che sullo sfondo scuro faceva un alone sporco. */
+    private static void text(GuiTitle g, String line, int x, String font, String color, int level, int[] grad, int[] seen, int total) {
         int main = 0xf500 + 0x200 * level;
-        int shade = 0xf600 + 0x200 * level;
         int off = 0;
         for (String w : line.split(" ")) {
             if (w.isEmpty()) {
                 continue;
             }
             int wa = GnUi.tinyAdvance(w);
-            g.at(x + off + 1 + GnUi.IMG, shadow + letters(w, shade), font, wa);
             String L = letters(w, main);
             if (grad == null) {
                 g.at(x + off + GnUi.IMG, color + L, font, wa);

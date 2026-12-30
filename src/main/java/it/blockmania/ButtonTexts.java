@@ -364,9 +364,8 @@ public final class ButtonTexts {
             if (lp.equals(dp)) {
                 return in;   // la descrizione c'e' gia'
             }
-            if (lp.startsWith("clicca per ") || lp.startsWith("clic per ")) {
-                continue;    // l'istruzione "clicca per ..." e' coperta dalla descrizione
-            }
+            // 2.3.0: l'istruzione "clicca per ..." NON si toglie piu': la descrizione dice COSA fa il tasto, la riga col mouse (icona) dice COME si usa.
+            // Prima si perdeva e nei tooltip dei popup mancava l'icona del mouse.
             if (lp.isEmpty() && !any) {
                 continue;    // niente righe vuote subito dopo la descrizione (ne mettiamo una noi)
             }

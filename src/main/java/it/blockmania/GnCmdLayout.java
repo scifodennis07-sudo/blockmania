@@ -75,6 +75,7 @@ final class GnCmdLayout {
         y("completo_n", "title", 37);
         y("completo_n", "num", 55);
         y("completo_n", "numt", 56);
+        y("completo_n", "capb", 140);
         r("cmd5", "x", 32, 32, 18, 18, 1);
         r("cmd5", "bar", 50, 32, 90, 18);
         r("cmd5", "info", 140, 32, 18, 18, 7);
@@ -106,6 +107,7 @@ final class GnCmdLayout {
         y("cmd5_n", "title", 37);
         y("cmd5_n", "num", 55);
         y("cmd5_n", "numt", 56);
+        y("cmd5_n", "capb", 140);
         r("ridotto", "x", 32, 32, 18, 18, 1);
         r("ridotto", "bar", 50, 32, 90, 18);
         r("ridotto", "info", 140, 32, 18, 18, 7);
@@ -191,6 +193,7 @@ final class GnCmdLayout {
         y("cmdset_n", "title", 55);
         y("cmdset_n", "num", 73);
         y("cmdset_n", "numt", 74);
+        y("cmdset_n", "capb", 122);
         r("cmdsolo", "x", 32, 50, 18, 18, 10);
         r("cmdsolo", "bar", 50, 50, 90, 18);
         r("cmdsolo", "info", 140, 50, 18, 18, 16);
@@ -214,6 +217,7 @@ final class GnCmdLayout {
         y("cmdsolo_n", "title", 55);
         y("cmdsolo_n", "num", 73);
         y("cmdsolo_n", "numt", 74);
+        y("cmdsolo_n", "capb", 122);
         r("liv", "x", 32, 32, 18, 18, 1);
         r("liv", "bar", 50, 32, 90, 18);
         r("liv", "info", 140, 32, 18, 18, 7);
@@ -245,6 +249,7 @@ final class GnCmdLayout {
         y("liv_n", "title", 37);
         y("liv_n", "num", 55);
         y("liv_n", "numt", 56);
+        y("liv_n", "capb", 140);
         r("passv", "x", 32, 32, 18, 18, 1);
         r("passv", "bar", 50, 32, 90, 18);
         r("passv", "info", 140, 32, 18, 18, 7);
@@ -316,6 +321,7 @@ final class GnCmdLayout {
         y("colpo_n", "title", 37);
         y("colpo_n", "num", 55);
         y("colpo_n", "numt", 56);
+        y("colpo_n", "capb", 140);
         r("sanzioni", "x", 32, 32, 18, 18, 1);
         r("sanzioni", "bar", 50, 32, 90, 18);
         r("sanzioni", "info", 140, 32, 18, 18, 7);
@@ -632,8 +638,8 @@ final class GnCmdLayout {
         r("vipinfo", "togli", 32, 104, 126, 18, 37, 38, 39, 40, 41, 42, 43);
         r("vipinfo", "back", 68, 122, 54, 18, 48, 49, 50);
         y("vipinfo", "title", 37);
-        y("vipinfo", "cap1", 56);
-        y("vipinfo", "cap2", 71);
+        y("vipinfo", "cap1", 53);
+        y("vipinfo", "cap2", 60);
         y("vipinfo", "rict", 92);
         r("rankspec", "x", 32, 32, 18, 18, 1);
         r("rankspec", "bar", 50, 32, 90, 18);

@@ -1444,6 +1444,15 @@ public final class BlockMania extends JavaPlugin {
         }
         int n = text.length();
         for (int i = 0; i < n; i++) {
+            if (background != null && background.isIcon(text.charAt(i))) {
+                // 2.3.0: anche con la sfumatura della palette (rosso, verde, giallo...) le icone restano a colore NATURALE (bianco = colori veri del PNG), mai tinte
+                Component icon = styled(String.valueOf(text.charAt(i)), TextColor.color(255, 255, 255), new boolean[5]);
+                if (!getConfig().getBoolean("background.icon-shadow", true)) {
+                    icon = icon.shadowColor(ShadowColor.none());
+                }
+                out.add(icon);
+                continue;
+            }
             double t = n > 1 ? (double) i / (n - 1) : 0;
             int r = (int) Math.round(gradient[0] + (gradient[3] - gradient[0]) * t);
             int g = (int) Math.round(gradient[1] + (gradient[4] - gradient[1]) * t);
