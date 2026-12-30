@@ -484,6 +484,14 @@ public final class AmmoManager {
         bars.keySet().removeIf(id -> Bukkit.getPlayer(id) == null);
     }
 
+    /** Rilegge il grado attuale e rimette da zero la bossbar principale (player o staff). Usato da /bm bossbar. */
+    public void reloadMain(Player player) {
+        bars.remove(player.getUniqueId());
+        plugin.getBars().dropStaff(player);
+        plugin.getBars().remove(player, BarStack.MAIN);
+        refreshMain(player);
+    }
+
     /** Aggiorna (o crea) subito la bossbar principale di un giocatore. */
     public void refreshMain(Player player) {
         FileConfiguration c = plugin.getConfig();

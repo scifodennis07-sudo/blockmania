@@ -19,7 +19,7 @@ import java.util.function.Function;
 
 /**
  * Popup lista della cronologia del profilo (movimenti, sanzioni, acquisti), sistema nuovo velo + popup + overlay (CmdPopups, popup "cronolista"
- * di tools/popup_griglia.py): griglia 7x3 di celle-slot (oggetti veri o icone), X e INDIETRO, tasto blu FILTRO (sinistro = filtro precedente,
+ * di tools/popup_griglia.py): griglia 7x3 di celle-slot normali (oggetti veri o icone), solo la X in alto (niente INDIETRO), tasto blu FILTRO (sinistro = filtro precedente,
  * destro = successivo, shift+destro = cerca), frecce pagina in basso con N/M. Le icone delle righe sono i glifi gia' nel pack (font ico_r1..3).
  * Non e' live: i dati sono quelli del momento dell'apertura (o del cambio filtro / pagina).
  */
@@ -276,7 +276,6 @@ public final class ProfileLists {
         };
         String backName = s.onBack != null ? "&cindietro" : "&cchiudi";
         cp.bind(h, POP, "x", backName, "&eclicca per tornare indietro", () -> cp.leave(h, back));
-        cp.bind(h, POP, "back", backName, "&eclicca per tornare indietro", () -> cp.leave(h, back));
         List<String> fl = new ArrayList<>();
         for (int i = 0; i < s.filters.size(); i++) {
             fl.add(i == s.filterIdx ? "&a» " + s.filters.get(i).label() : "&8" + s.filters.get(i).label());

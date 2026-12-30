@@ -472,15 +472,14 @@ public final class CmdPopups implements Listener {
         H h = holder(g, v.bg, "sanct");
         String kindLow = v.kind.toLowerCase(Locale.ROOT);
         Runnable redraw = () -> drawSanctions(p, v, st);
-        bind(h, pop, "x", "&cindietro", "&eclicca per tornare al profilo", () -> leave(h, v.back));
-        // RIDUCI e' il popup esteso: INDIETRO richiude l'estensione (torna alla scelta dei comandi), la X torna al profilo
+        // RIDUCI e' il popup esteso: la X richiude l'estensione (torna alla scelta dei comandi); altrimenti torna al profilo (niente tasto INDIETRO in basso)
         if (rid) {
-            bind(h, pop, "back", "&cindietro", "&eclicca per tornare alla scelta del comando", () -> {
+            bind(h, pop, "x", "&cindietro", "&eclicca per tornare alla scelta del comando", () -> {
                 st.sel = null;
                 redraw.run();
             });
         } else {
-            bind(h, pop, "back", "&cindietro", "&eclicca per tornare al profilo", () -> leave(h, v.back));
+            bind(h, pop, "x", "&cindietro", "&eclicca per tornare al profilo", () -> leave(h, v.back));
         }
         bind(h, pop, "info", "&bcronologia", "&eclicca per vedere la cronologia " + kindLow, v.history == null ? null : () -> leave(h, v.history));
         if (canAdd) {
@@ -824,7 +823,6 @@ public final class CmdPopups implements Listener {
         h.session = s;
         s.again = () -> drawCommands(p, s);
         bind(h, pop, "x", "&cindietro", "&eclicca per tornare indietro", () -> leave(h, sp.onBack));
-        bind(h, pop, "back", "&cindietro", "&eclicca per tornare indietro", () -> leave(h, sp.onBack));
         bind(h, pop, "info", sp.history == null ? "&einformazioni" : "&bcronologia", sp.history == null ? "&7scegli un comando e premi conferma"
                 : "&eclicca per vedere la cronologia", sp.history == null ? null : () -> leave(h, sp.history));
         for (String id : ids) {   // solo i comandi disponibili hanno un tasto (1.99.1: niente tasti grigi)
@@ -926,8 +924,8 @@ public final class CmdPopups implements Listener {
         h.session = s;
         s.again = () -> drawCommands(p, s);
         Consumer<Long> redraw = v -> drawExt(p, s, barText, min, max, v, onOk);
-        bind(h, pop, "x", "&cindietro", "&eclicca per tornare indietro", () -> leave(h, sp.onBack));
-        bind(h, pop, "back", "&cindietro", "&eclicca per tornare ai comandi", () -> {
+        // niente INDIETRO in basso: la X torna alla scelta dei comandi (come faceva INDIETRO)
+        bind(h, pop, "x", "&cindietro", "&eclicca per tornare ai comandi", () -> {
             s.sel = null;
             drawCommands(p, s);
         });
@@ -981,7 +979,6 @@ public final class CmdPopups implements Listener {
         Runnable back = () -> s.again.run();
         Consumer<Long> redraw = v -> drawNumber(p, s, barText, min, max, v, onOk);
         bind(h, pop, "x", "&cindietro", "&eclicca per tornare ai comandi", back);
-        bind(h, pop, "back", "&cindietro", "&eclicca per tornare ai comandi", back);
         bind(h, pop, "info", "&einformazioni", List.of("&7valori: &f" + rangeText(min, max).toLowerCase(Locale.ROOT), "&7clicca il numero per scriverlo"), null);
         bind(h, pop, "m10", "&c-10", null, () -> redraw.accept(Math.max(min, value - 10)));
         bind(h, pop, "m1", "&c-1", null, () -> redraw.accept(Math.max(min, value - 1)));
@@ -1022,7 +1019,6 @@ public final class CmdPopups implements Listener {
         H h = holder(g, bg, "scrivi");
         Runnable back = () -> onBack.run();
         bind(h, pop, "x", "&cindietro", "&eclicca per tornare senza cambiare", () -> leave(h, back));
-        bind(h, pop, "back", "&cindietro", "&eclicca per tornare senza cambiare", () -> leave(h, back));
         bind(h, pop, "info", "&einformazioni", List.of("&7scrivi il numero con le cifre", "&7massimo: &f" + max), null);
         for (char d = '0'; d <= '9'; d++) {
             final char digit = d;
@@ -1090,7 +1086,6 @@ public final class CmdPopups implements Listener {
         h.session = s;
         Runnable back = () -> s.again.run();
         bind(h, pop, "x", "&cindietro", "&eclicca per tornare ai comandi", back);
-        bind(h, pop, "back", "&cindietro", "&eclicca per tornare ai comandi", back);
         bind(h, pop, "info", "&einformazioni", "&7" + GnUi.safe(text).toLowerCase(Locale.ROOT), null);
         bind(h, pop, "ok", "&aconferma", "&eclicca per confermare", () -> leave(h, onYes));
         show(p, h);
@@ -1133,7 +1128,6 @@ public final class CmdPopups implements Listener {
         confirmText(g, pop, text);
         H h = holder(g, bg, "conferma");
         bind(h, pop, "x", "&cindietro", "&eclicca per annullare", () -> leave(h, onNo));
-        bind(h, pop, "back", "&cindietro", "&eclicca per annullare", () -> leave(h, onNo));
         bind(h, pop, "info", "&einformazioni", "&7" + GnUi.safe(text).toLowerCase(Locale.ROOT), null);
         bind(h, pop, "ok", "&aconferma", "&eclicca per confermare", () -> leave(h, onYes));
         show(p, h);
@@ -1152,7 +1146,6 @@ public final class CmdPopups implements Listener {
         H h = holder(g, bg, "numero");
         Consumer<Long> redraw = nv -> number(p, bg, title, cap1, min, max, nv, onOk, onBack);
         bind(h, pop, "x", "&cindietro", "&eclicca per tornare indietro", () -> leave(h, onBack));
-        bind(h, pop, "back", "&cindietro", "&eclicca per tornare indietro", () -> leave(h, onBack));
         bind(h, pop, "info", "&einformazioni", List.of("&7valori: &f" + rangeText(min, max).toLowerCase(Locale.ROOT), "&7clicca il numero per scriverlo"), null);
         bind(h, pop, "m10", "&c-10", null, () -> redraw.accept(Math.max(min, v - 10)));
         bind(h, pop, "m1", "&c-1", null, () -> redraw.accept(Math.max(min, v - 1)));
@@ -1293,7 +1286,6 @@ public final class CmdPopups implements Listener {
         H h = holder(g, q.bg);
         Runnable back = () -> leave(h, q.onBack);
         bind(h, pop, "x", "&cindietro", "&eclicca per tornare agli oggetti", back);
-        bind(h, pop, "back", "&cindietro", "&eclicca per tornare agli oggetti", back);
         bind(h, pop, "info", "&einformazioni", List.of("&7scegli quanti ne vuoi (nessun limite)", "&7poi premi prendi"), null);
         // +1/-1/+10/-10 NON chiudono e NON consegnano mai: ridisegnano il popup col nuovo numero (solo PRENDI consegna)
         bind(h, pop, "m10", "&c-10", null, () -> drawQty(p, q, Math.max(1L, qty - 10), var));

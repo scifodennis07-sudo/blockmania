@@ -184,6 +184,7 @@ public final class BlockManiaCommand implements TabExecutor {
                 }
             }
             case "tutorial" -> plugin.getTutorial().handle(sender, java.util.Arrays.copyOfRange(args, 1, args.length));
+            case "bossbar" -> bossbar(sender, args);
             case "afk" -> {
                 if (sender instanceof Player p && p.hasPermission("blockmania.use")) {
                     plugin.getRewards().toggleAfk(p);
@@ -238,6 +239,48 @@ public final class BlockManiaCommand implements TabExecutor {
 
     // ---------- /blockmania help ----------
 
+    /** /bm bossbar [nome]: rilegge il grado e rimette la boss bar giusta (player o grado staff). Con un nome: solo staff, a un altro online. */
+    private void bossbar(CommandSender sender, String[] args) {
+        Player target;
+        if (args.length > 1) {
+            boolean staff = sender instanceof org.bukkit.command.ConsoleCommandSender
+                    || (admin != null && admin.level(sender) > 0);
+            if (!staff) {
+                sender.sendMessage(plugin.text("&cSolo lo staff può ricaricare la boss bar di un altro giocatore."));
+                return;
+            }
+            target = Bukkit.getPlayerExact(args[1]);
+            if (target == null) {
+                sender.sendMessage(plugin.text("&cIl giocatore &f" + args[1] + " &cnon è online."));
+                return;
+            }
+        } else if (sender instanceof Player p) {
+            target = p;
+        } else {
+            sender.sendMessage("Da console scrivi: /bm bossbar <nome>");
+            return;
+        }
+        plugin.getAmmo().reloadMain(target);
+        String ruolo;
+        if (target.isOp()) {
+            ruolo = null;
+        } else if (BarStack.staffMode(plugin, target)) {
+            String r = plugin.getStaffRoles().roleOf(target.getUniqueId());
+            ruolo = r == null ? "STAFF" : plugin.getStaffRoles().label(r).toUpperCase(Locale.ROOT);
+        } else {
+            ruolo = "PLAYER";
+        }
+        String msg = ruolo == null ? "Sei OP: la boss bar resta Founder."
+                : "Boss bar aggiornata: ora sei " + ruolo + ".";
+        if (target != sender) {
+            sender.sendMessage(plugin.text("&aBoss bar di &f" + target.getName() + " &aaggiornata."
+                    + (ruolo == null ? " &7(è OP: resta Founder)" : " &7(ora è " + ruolo + ")")));
+            target.sendMessage(plugin.text("&a" + msg));
+        } else {
+            sender.sendMessage(plugin.text("&a" + msg));
+        }
+    }
+
     private void help(CommandSender sender) {
         var c = plugin.getConfig();
         sender.sendMessage(plugin.text(c.getString("help.header", "&6&lblockmania")));
@@ -245,7 +288,7 @@ public final class BlockManiaCommand implements TabExecutor {
         ConfigurationSection commands = c.getConfigurationSection("help.commands");
         if (commands != null) {
             for (String key : commands.getKeys(false)) {
-                if (!List.of("help", "ricompense", "afk", "tutorial").contains(key)) {
+                if (!List.of("help", "ricompense", "afk", "tutorial", "bossbar").contains(key)) {
                     continue;
                 }
                 String path = "help.commands." + key;
@@ -1127,7 +1170,13 @@ public final class BlockManiaCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> result = new ArrayList<>();
         if (args.length == 1) {
-            result.addAll(List.of("help", "ricompense", "afk", "tutorial"));
+            result.addAll(List.of("help", "ricompense", "afk", "tutorial", "bossbar"));
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("bossbar")) {
+            if (admin != null && admin.level(sender) > 0) {
+                for (Player op : Bukkit.getOnlinePlayers()) {
+                    result.add(op.getName());
+                }
+            }
         } else if (args.length == 2 && args[0].equalsIgnoreCase("tutorial")) {
             result.add("skip");
             result.add("staff");
@@ -1169,6 +1218,7 @@ public final class BlockManiaCommand implements TabExecutor {
                 result.add("ricompense");
                 result.add("tutorial");
                 result.add("afk");
+                result.add("bossbar");
             }
             if (canGet) {
                 result.add("get");

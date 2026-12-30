@@ -444,7 +444,6 @@ public final class GlobalSearchGui implements Listener, CommandExecutor, TabComp
             }
         };
         cp.bind(h, POP, "x", "&cindietro", "&eclicca per tornare indietro", () -> cp.leave(h, back));
-        cp.bind(h, POP, "back", "&cindietro", "&eclicca per tornare indietro", () -> cp.leave(h, back));
         List<String> fl = new ArrayList<>();
         for (int i = 0; i < s.filters.size(); i++) {
             fl.add(i == s.filterIdx ? "&a» " + s.filters.get(i).label() : "&8" + s.filters.get(i).label());

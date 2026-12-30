@@ -51,8 +51,7 @@ final class GnCmdLayout {
         r("completo", "full", 104, 86, 54, 18, 32, 33, 34);
         r("completo", "infinite", 32, 104, 54, 18, 37, 38, 39);
         r("completo", "reset", 104, 104, 54, 18, 41, 42, 43);
-        r("completo", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("completo", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("completo", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("completo", "title", 37);
         y("completo", "cap1", 53);
         y("completo", "cap2", 60);
@@ -70,8 +69,7 @@ final class GnCmdLayout {
         r("completo_n", "num", 68, 50, 54, 18, 12, 13, 14);
         r("completo_n", "p1", 122, 50, 18, 18, 15);
         r("completo_n", "p10", 140, 50, 18, 18, 16);
-        r("completo_n", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("completo_n", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("completo_n", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("completo_n", "title", 37);
         y("completo_n", "num", 55);
         y("completo_n", "numt", 56);
@@ -83,8 +81,7 @@ final class GnCmdLayout {
         r("cmd5", "set", 32, 86, 54, 18, 28, 29, 30);
         r("cmd5", "full", 104, 86, 54, 18, 32, 33, 34);
         r("cmd5", "reset", 68, 104, 54, 18, 39, 40, 41);
-        r("cmd5", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("cmd5", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("cmd5", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("cmd5", "title", 37);
         y("cmd5", "cap1", 53);
         y("cmd5", "cap2", 60);
@@ -101,8 +98,7 @@ final class GnCmdLayout {
         r("cmd5_n", "num", 68, 50, 54, 18, 12, 13, 14);
         r("cmd5_n", "p1", 122, 50, 18, 18, 15);
         r("cmd5_n", "p10", 140, 50, 18, 18, 16);
-        r("cmd5_n", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("cmd5_n", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("cmd5_n", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("cmd5_n", "title", 37);
         y("cmd5_n", "num", 55);
         y("cmd5_n", "numt", 56);
@@ -113,8 +109,7 @@ final class GnCmdLayout {
         r("ridotto", "remove", 104, 68, 54, 18, 23, 24, 25);
         r("ridotto", "set", 32, 86, 54, 18, 28, 29, 30);
         r("ridotto", "reset", 104, 86, 54, 18, 32, 33, 34);
-        r("ridotto", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("ridotto", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("ridotto", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("ridotto", "title", 37);
         y("ridotto", "cap1", 56);
         y("ridotto", "cap2", 110);
@@ -130,8 +125,7 @@ final class GnCmdLayout {
         r("ridotto_n", "num", 68, 104, 54, 18, 39, 40, 41);
         r("ridotto_n", "p1", 122, 104, 18, 18, 42);
         r("ridotto_n", "p10", 140, 104, 18, 18, 43);
-        r("ridotto_n", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("ridotto_n", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("ridotto_n", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("ridotto_n", "title", 37);
         y("ridotto_n", "cap1", 56);
         y("ridotto_n", "num", 109);
@@ -143,8 +137,7 @@ final class GnCmdLayout {
         r("cmdstam", "full", 104, 68, 54, 18, 23, 24, 25);
         r("cmdstam", "infinite", 32, 86, 54, 18, 28, 29, 30);
         r("cmdstam", "reset", 104, 86, 54, 18, 32, 33, 34);
-        r("cmdstam", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("cmdstam", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("cmdstam", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("cmdstam", "title", 37);
         y("cmdstam", "cap1", 56);
         y("cmdstam", "cap2", 110);
@@ -160,8 +153,7 @@ final class GnCmdLayout {
         r("cmdstam_n", "num", 68, 104, 54, 18, 39, 40, 41);
         r("cmdstam_n", "p1", 122, 104, 18, 18, 42);
         r("cmdstam_n", "p10", 140, 104, 18, 18, 43);
-        r("cmdstam_n", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("cmdstam_n", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("cmdstam_n", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("cmdstam_n", "title", 37);
         y("cmdstam_n", "cap1", 56);
         y("cmdstam_n", "num", 109);
@@ -171,8 +163,7 @@ final class GnCmdLayout {
         r("cmdset", "info", 140, 50, 18, 18, 16);
         r("cmdset", "set", 32, 86, 54, 18, 28, 29, 30);
         r("cmdset", "reset", 104, 86, 54, 18, 32, 33, 34);
-        r("cmdset", "back", 32, 104, 54, 18, 37, 38, 39);
-        r("cmdset", "ok", 104, 104, 54, 18, 41, 42, 43);
+        r("cmdset", "ok", 68, 104, 54, 18, 39, 40, 41);
         y("cmdset", "title", 55);
         y("cmdset", "cap1", 71);
         y("cmdset", "cap2", 78);
@@ -186,8 +177,7 @@ final class GnCmdLayout {
         r("cmdset_n", "num", 68, 68, 54, 18, 21, 22, 23);
         r("cmdset_n", "p1", 122, 68, 18, 18, 24);
         r("cmdset_n", "p10", 140, 68, 18, 18, 25);
-        r("cmdset_n", "back", 32, 104, 54, 18, 37, 38, 39);
-        r("cmdset_n", "ok", 104, 104, 54, 18, 41, 42, 43);
+        r("cmdset_n", "ok", 68, 104, 54, 18, 39, 40, 41);
         y("cmdset_n", "title", 55);
         y("cmdset_n", "num", 73);
         y("cmdset_n", "numt", 74);
@@ -195,8 +185,7 @@ final class GnCmdLayout {
         r("cmdsolo", "bar", 50, 50, 90, 18);
         r("cmdsolo", "info", 140, 50, 18, 18, 16);
         r("cmdsolo", "set", 68, 86, 54, 18, 30, 31, 32);
-        r("cmdsolo", "back", 32, 104, 54, 18, 37, 38, 39);
-        r("cmdsolo", "ok", 104, 104, 54, 18, 41, 42, 43);
+        r("cmdsolo", "ok", 68, 104, 54, 18, 39, 40, 41);
         y("cmdsolo", "title", 55);
         y("cmdsolo", "cap1", 71);
         y("cmdsolo", "cap2", 78);
@@ -209,8 +198,7 @@ final class GnCmdLayout {
         r("cmdsolo_n", "num", 68, 68, 54, 18, 21, 22, 23);
         r("cmdsolo_n", "p1", 122, 68, 18, 18, 24);
         r("cmdsolo_n", "p10", 140, 68, 18, 18, 25);
-        r("cmdsolo_n", "back", 32, 104, 54, 18, 37, 38, 39);
-        r("cmdsolo_n", "ok", 104, 104, 54, 18, 41, 42, 43);
+        r("cmdsolo_n", "ok", 68, 104, 54, 18, 39, 40, 41);
         y("cmdsolo_n", "title", 55);
         y("cmdsolo_n", "num", 73);
         y("cmdsolo_n", "numt", 74);
@@ -222,8 +210,7 @@ final class GnCmdLayout {
         r("liv", "set", 32, 86, 54, 18, 28, 29, 30);
         r("liv", "infinite", 104, 86, 54, 18, 32, 33, 34);
         r("liv", "reset", 68, 104, 54, 18, 39, 40, 41);
-        r("liv", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("liv", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("liv", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("liv", "title", 37);
         y("liv", "cap1", 53);
         y("liv", "cap2", 60);
@@ -240,8 +227,7 @@ final class GnCmdLayout {
         r("liv_n", "num", 68, 50, 54, 18, 12, 13, 14);
         r("liv_n", "p1", 122, 50, 18, 18, 15);
         r("liv_n", "p10", 140, 50, 18, 18, 16);
-        r("liv_n", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("liv_n", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("liv_n", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("liv_n", "title", 37);
         y("liv_n", "num", 55);
         y("liv_n", "numt", 56);
@@ -251,8 +237,7 @@ final class GnCmdLayout {
         r("passv", "unlock", 32, 68, 54, 18, 19, 20, 21);
         r("passv", "set", 104, 68, 54, 18, 23, 24, 25);
         r("passv", "reset", 68, 86, 54, 18, 30, 31, 32);
-        r("passv", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("passv", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("passv", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("passv", "title", 37);
         y("passv", "cap1", 56);
         y("passv", "cap2", 110);
@@ -267,8 +252,7 @@ final class GnCmdLayout {
         r("passv_n", "num", 68, 104, 54, 18, 39, 40, 41);
         r("passv_n", "p1", 122, 104, 18, 18, 42);
         r("passv_n", "p10", 140, 104, 18, 18, 43);
-        r("passv_n", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("passv_n", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("passv_n", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("passv_n", "title", 37);
         y("passv_n", "cap1", 56);
         y("passv_n", "num", 109);
@@ -278,8 +262,7 @@ final class GnCmdLayout {
         r("dailyv", "info", 140, 50, 18, 18, 16);
         r("dailyv", "unlock", 32, 86, 54, 18, 28, 29, 30);
         r("dailyv", "reset", 104, 86, 54, 18, 32, 33, 34);
-        r("dailyv", "back", 32, 104, 54, 18, 37, 38, 39);
-        r("dailyv", "ok", 104, 104, 54, 18, 41, 42, 43);
+        r("dailyv", "ok", 68, 104, 54, 18, 39, 40, 41);
         y("dailyv", "title", 55);
         y("dailyv", "cap1", 71);
         y("dailyv", "cap2", 78);
@@ -292,8 +275,7 @@ final class GnCmdLayout {
         r("colpo", "full", 104, 86, 54, 18, 32, 33, 34);
         r("colpo", "reset", 32, 104, 54, 18, 37, 38, 39);
         r("colpo", "slots", 104, 104, 54, 18, 41, 42, 43);
-        r("colpo", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("colpo", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("colpo", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("colpo", "title", 37);
         y("colpo", "cap1", 53);
         y("colpo", "cap2", 60);
@@ -311,8 +293,7 @@ final class GnCmdLayout {
         r("colpo_n", "num", 68, 50, 54, 18, 12, 13, 14);
         r("colpo_n", "p1", 122, 50, 18, 18, 15);
         r("colpo_n", "p10", 140, 50, 18, 18, 16);
-        r("colpo_n", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("colpo_n", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("colpo_n", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("colpo_n", "title", 37);
         y("colpo_n", "num", 55);
         y("colpo_n", "numt", 56);
@@ -322,8 +303,7 @@ final class GnCmdLayout {
         r("sanzioni", "add", 32, 68, 54, 18, 19, 20, 21);
         r("sanzioni", "remove", 104, 68, 54, 18, 23, 24, 25);
         r("sanzioni", "riduci", 32, 86, 126, 18, 28, 29, 30, 31, 32, 33, 34);
-        r("sanzioni", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("sanzioni", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("sanzioni", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("sanzioni", "title", 37);
         y("sanzioni", "stato", 56);
         y("sanzioni", "cap", 110);
@@ -331,8 +311,7 @@ final class GnCmdLayout {
         r("sanzioni_a", "bar", 50, 50, 90, 18);
         r("sanzioni_a", "info", 140, 50, 18, 18, 16);
         r("sanzioni_a", "add", 68, 86, 54, 18, 30, 31, 32);
-        r("sanzioni_a", "back", 32, 104, 54, 18, 37, 38, 39);
-        r("sanzioni_a", "ok", 104, 104, 54, 18, 41, 42, 43);
+        r("sanzioni_a", "ok", 68, 104, 54, 18, 39, 40, 41);
         y("sanzioni_a", "title", 55);
         y("sanzioni_a", "stato", 71);
         y("sanzioni_a", "cap", 78);
@@ -350,8 +329,7 @@ final class GnCmdLayout {
         r("riduci", "num", 68, 104, 54, 18, 39, 40, 41);
         r("riduci", "p1", 122, 104, 18, 18, 42);
         r("riduci", "p10", 140, 104, 18, 18, 43);
-        r("riduci", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("riduci", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("riduci", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("riduci", "title", 34);
         y("riduci", "stato", 39);
         y("riduci", "num", 109);
@@ -367,8 +345,7 @@ final class GnCmdLayout {
         r("cmdnum", "num", 68, 86, 54, 18, 30, 31, 32);
         r("cmdnum", "p1", 122, 86, 18, 18, 33);
         r("cmdnum", "p10", 140, 86, 18, 18, 34);
-        r("cmdnum", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("cmdnum", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("cmdnum", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("cmdnum", "title", 37);
         y("cmdnum", "rng", 74);
         y("cmdnum", "cap", 110);
@@ -383,8 +360,7 @@ final class GnCmdLayout {
         r("warn", "t1", 68, 86, 18, 18, 30);
         r("warn", "t2", 104, 86, 18, 18, 32);
         r("warn", "t3", 140, 86, 18, 18, 34);
-        r("warn", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("warn", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("warn", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("warn", "title", 37);
         y("warn", "cap1", 56);
         y("warn", "cap2", 110);
@@ -396,8 +372,7 @@ final class GnCmdLayout {
         r("warn_a", "t1", 68, 86, 18, 18, 30);
         r("warn_a", "t2", 104, 86, 18, 18, 32);
         r("warn_a", "t3", 140, 86, 18, 18, 34);
-        r("warn_a", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("warn_a", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("warn_a", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("warn_a", "title", 37);
         y("warn_a", "cap1", 56);
         y("warn_a", "cap2", 110);
@@ -409,8 +384,7 @@ final class GnCmdLayout {
         r("warn_r", "t1", 68, 86, 18, 18, 30);
         r("warn_r", "t2", 104, 86, 18, 18, 32);
         r("warn_r", "t3", 140, 86, 18, 18, 34);
-        r("warn_r", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("warn_r", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("warn_r", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("warn_r", "title", 37);
         y("warn_r", "cap1", 56);
         y("warn_r", "cap2", 110);
@@ -422,8 +396,7 @@ final class GnCmdLayout {
         r("numero", "num", 68, 86, 54, 18, 30, 31, 32);
         r("numero", "p1", 122, 86, 18, 18, 33);
         r("numero", "p10", 140, 86, 18, 18, 34);
-        r("numero", "back", 32, 104, 54, 18, 37, 38, 39);
-        r("numero", "ok", 104, 104, 54, 18, 41, 42, 43);
+        r("numero", "ok", 68, 104, 54, 18, 39, 40, 41);
         y("numero", "title", 55);
         y("numero", "cap1", 71);
         y("numero", "cap2", 78);
@@ -432,8 +405,7 @@ final class GnCmdLayout {
         r("conferma", "x", 32, 50, 18, 18, 10);
         r("conferma", "bar", 50, 50, 90, 18);
         r("conferma", "info", 140, 50, 18, 18, 16);
-        r("conferma", "back", 32, 104, 54, 18, 37, 38, 39);
-        r("conferma", "ok", 104, 104, 54, 18, 41, 42, 43);
+        r("conferma", "ok", 68, 104, 54, 18, 39, 40, 41);
         y("conferma", "title", 55);
         // testo del popup conferma: 2 righe vicine (passo 7 come il testo normale; prima 74 e 92 = spazio enorme in mezzo).
         // l2 da sola (messaggio di una riga) sta in mezzo all'area tra la barra e i pulsanti
@@ -485,8 +457,7 @@ final class GnCmdLayout {
         r("scrivi", "k0", 104, 86, 18, 18, 32);
         r("scrivi", "del", 122, 68, 36, 18, 24, 25);
         r("scrivi", "clr", 122, 86, 36, 18, 33, 34);
-        r("scrivi", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("scrivi", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("scrivi", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("scrivi", "title", 37);
         y("scrivi", "num", 55);
         y("scrivi", "cap", 110);
@@ -499,8 +470,7 @@ final class GnCmdLayout {
         r("qty", "num", 68, 104, 54, 18, 39, 40, 41);
         r("qty", "p1", 122, 104, 18, 18, 42);
         r("qty", "p10", 140, 104, 18, 18, 43);
-        r("qty", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("qty", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("qty", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("qty", "title", 37);
         y("qty", "nome", 56);
         y("qty", "sub", 92);
@@ -517,8 +487,7 @@ final class GnCmdLayout {
         r("qtyvar", "num", 68, 104, 54, 18, 39, 40, 41);
         r("qtyvar", "p1", 122, 104, 18, 18, 42);
         r("qtyvar", "p10", 140, 104, 18, 18, 43);
-        r("qtyvar", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("qtyvar", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("qtyvar", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("qtyvar", "title", 37);
         y("qtyvar", "nome", 56);
         y("qtyvar", "sub", 92);
@@ -536,8 +505,7 @@ final class GnCmdLayout {
         r("chiavi", "num", 68, 104, 54, 18, 39, 40, 41);
         r("chiavi", "p1", 122, 104, 18, 18, 42);
         r("chiavi", "p10", 140, 104, 18, 18, 43);
-        r("chiavi", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("chiavi", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("chiavi", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("chiavi", "title", 37);
         y("chiavi", "cap1", 56);
         y("chiavi", "cap2", 92);
@@ -558,8 +526,7 @@ final class GnCmdLayout {
         r("assegni", "num", 68, 104, 54, 18, 39, 40, 41);
         r("assegni", "p1", 122, 104, 18, 18, 42);
         r("assegni", "p10", 140, 104, 18, 18, 43);
-        r("assegni", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("assegni", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("assegni", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("assegni", "title", 37);
         y("assegni", "cap1", 56);
         y("assegni", "cap2", 92);
@@ -577,8 +544,7 @@ final class GnCmdLayout {
         r("buoni", "dur1", 104, 86, 54, 18, 32, 33, 34);
         r("buoni", "dur2", 32, 104, 54, 18, 37, 38, 39);
         r("buoni", "dur3", 104, 104, 54, 18, 41, 42, 43);
-        r("buoni", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("buoni", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("buoni", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("buoni", "title", 37);
         y("buoni", "cap1", 56);
         r("reset", "x", 32, 50, 18, 18, 10);
@@ -586,7 +552,6 @@ final class GnCmdLayout {
         r("reset", "info", 140, 50, 18, 18, 16);
         r("reset", "player", 32, 86, 54, 18, 28, 29, 30);
         r("reset", "sanc", 104, 86, 54, 18, 32, 33, 34);
-        r("reset", "back", 68, 104, 54, 18, 39, 40, 41);
         y("reset", "title", 55);
         y("reset", "cap", 74);
         r("cronologia", "x", 32, 32, 18, 18, 1);
@@ -595,7 +560,6 @@ final class GnCmdLayout {
         r("cronologia", "moves", 32, 68, 126, 18, 19, 20, 21, 22, 23, 24, 25);
         r("cronologia", "sanc", 32, 86, 126, 18, 28, 29, 30, 31, 32, 33, 34);
         r("cronologia", "buys", 32, 104, 126, 18, 37, 38, 39, 40, 41, 42, 43);
-        r("cronologia", "back", 68, 122, 54, 18, 48, 49, 50);
         y("cronologia", "title", 37);
         y("cronologia", "cap", 56);
         r("viprank", "x", 32, 32, 18, 18, 1);
@@ -606,7 +570,6 @@ final class GnCmdLayout {
         r("viprank", "deluxe", 32, 86, 54, 18, 28, 29, 30);
         r("viprank", "elite", 104, 86, 54, 18, 32, 33, 34);
         r("viprank", "royal", 32, 104, 126, 18, 37, 38, 39, 40, 41, 42, 43);
-        r("viprank", "back", 68, 122, 54, 18, 48, 49, 50);
         y("viprank", "title", 37);
         y("viprank", "cap", 56);
         r("vipdurata", "x", 32, 32, 18, 18, 1);
@@ -618,8 +581,7 @@ final class GnCmdLayout {
         r("vipdurata", "p1", 122, 68, 18, 18, 24);
         r("vipdurata", "p10", 140, 68, 18, 18, 25);
         r("vipdurata", "perm", 32, 86, 126, 18, 28, 29, 30, 31, 32, 33, 34);
-        r("vipdurata", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("vipdurata", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("vipdurata", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("vipdurata", "title", 37);
         y("vipdurata", "cap1", 56);
         y("vipdurata", "num", 73);
@@ -630,7 +592,6 @@ final class GnCmdLayout {
         r("vipinfo", "info", 140, 32, 18, 18, 7);
         r("vipinfo", "ric", 32, 86, 126, 18, 28, 29, 30, 31, 32, 33, 34);
         r("vipinfo", "togli", 32, 104, 126, 18, 37, 38, 39, 40, 41, 42, 43);
-        r("vipinfo", "back", 68, 122, 54, 18, 48, 49, 50);
         y("vipinfo", "title", 37);
         y("vipinfo", "cap1", 56);
         y("vipinfo", "cap2", 71);
@@ -642,7 +603,6 @@ final class GnCmdLayout {
         r("rankspec", "streamer", 104, 68, 54, 18, 23, 24, 25);
         r("rankspec", "booster", 32, 86, 54, 18, 28, 29, 30);
         r("rankspec", "partner", 104, 86, 54, 18, 32, 33, 34);
-        r("rankspec", "back", 68, 122, 54, 18, 48, 49, 50);
         y("rankspec", "title", 37);
         y("rankspec", "cap", 56);
         y("rankspec", "stato", 110);
@@ -673,7 +633,6 @@ final class GnCmdLayout {
         r("cronolista", "prev", 50, 104, 18, 18, 38);
         r("cronolista", "pagbar", 68, 104, 54, 18, 39, 40, 41);
         r("cronolista", "next", 122, 104, 18, 18, 42);
-        r("cronolista", "back", 68, 122, 54, 18, 48, 49, 50);
         y("cronolista", "title", 37);
         y("cronolista", "pag", 109);
         r("ruoli", "x", 32, 32, 18, 18, 1);
@@ -682,8 +641,7 @@ final class GnCmdLayout {
         r("ruoli", "prev", 32, 68, 18, 18, 19);
         r("ruoli", "grado", 50, 68, 90, 18, 20, 21, 22, 23, 24);
         r("ruoli", "next", 140, 68, 18, 18, 25);
-        r("ruoli", "back", 32, 122, 54, 18, 46, 47, 48);
-        r("ruoli", "ok", 104, 122, 54, 18, 50, 51, 52);
+        r("ruoli", "ok", 68, 122, 54, 18, 48, 49, 50);
         y("ruoli", "title", 37);
         y("ruoli", "cap1", 56);
         y("ruoli", "barn", 74);

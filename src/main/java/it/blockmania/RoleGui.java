@@ -90,7 +90,6 @@ public final class RoleGui {
         cp.tinyC2(g, (special ? (has ? "TOGLIE " : "AGGIUNGE ") : "ASSEGNA ") + name, 189, GnCmdLayout.row(POP, "cap2"), 124, CmdPopups.DARK, null);
         CmdPopups.H h = cp.holder(g, s.bg);
         cp.bind(h, POP, "x", "&cindietro", "&eclicca per tornare indietro", () -> cp.leave(h, s.onBack));
-        cp.bind(h, POP, "back", "&cindietro", "&eclicca per tornare indietro", () -> cp.leave(h, s.onBack));
         cp.bind(h, POP, "info", "&einformazioni", List.of("&7di: &f" + UserProfilePowers.nameOf(s.target), "&7usa le frecce per scegliere il grado",
                 "&7conferma per assegnarlo"), null);
         List<String> barLore = new ArrayList<>(List.of("&7ruolo: &f" + name + (special ? " &8(speciale)" : ""),
