@@ -1109,8 +1109,23 @@ public final class StaffBoard implements Listener {
             List<String> l = new ArrayList<>();
             l.add("&7da: &f" + clean(a.byName()));
             l.add("&7quando: &f" + DATE.format(Instant.ofEpochMilli(a.ts())));
-            l.add("&f" + clean(a.text()));
-            rows.add(new Entry(icon("task_testo", "&eannuncio &7- &f" + clean(a.byName()), l), null, null));
+            String gsCode = null;
+            String shown = a.text();
+            if (shown != null && shown.startsWith("GSCODE:") && shown.indexOf('|') > 7) {
+                gsCode = shown.substring(7, shown.indexOf('|'));
+                shown = shown.substring(shown.indexOf('|') + 1);
+            }
+            l.add("&f" + clean(shown));
+            if (gsCode != null) {
+                l.add("");
+                l.add("&eclicca per vedere l'oggetto");
+            }
+            final String code = gsCode;
+            rows.add(new Entry(icon("task_testo", "&eannuncio &7- &f" + clean(a.byName()), l),
+                    code == null ? null : () -> {
+                        p.closeInventory();
+                        p.performCommand("gsearch codice " + code);
+                    }, null));
         }
         String bar = "annunci staff";
         ItemStack blue = admin ? pane("&bnuovo annuncio", List.of("&7lo vedono tutti gli staffer", "", "&eclicca per scriverlo")) : null;

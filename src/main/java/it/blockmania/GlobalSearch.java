@@ -103,6 +103,8 @@ public final class GlobalSearch implements Listener {
         final String holderName;
         final Consumer<ItemStack> replace;
         final Runnable remove;
+        /** 2.3.1 "Vai": porta lo staff li' (apre l'inventario del player / teletrasporta e apre il contenitore). null = non disponibile. */
+        Consumer<Player> go;
 
         Loc(String kind, String holderKey, String key, String where, UUID holder, String holderName, Consumer<ItemStack> replace, Runnable remove) {
             this.kind = kind;
@@ -158,15 +160,17 @@ public final class GlobalSearch implements Listener {
         l("risultato-stato", "&7stato: &f%stato% &8| &7copie viste: &f%copie% &8| &7duplicati: &f%dup%");
         l("risultato-posizione", "&7- &f%dove% &8(da %da%)");
         l("risultato-nessuna", "&7Nessuna copia vista in questo momento (player offline o chunk non caricati).");
-        l("nuovo-duplicato", "&c[Global Search] &fDuplicato: &e%nome% &7(copia n. %n%) &fin possesso di &e%holder% &7- %dove%");
-        l("annuncio-duplicato", "DUPLICATO RILEVATO: %nome% (codice %codice%), copia numero %n%, di %holder% - %dove%.");
+        l("nuovo-duplicato", "&c[Global Search] &fÈ stato duplicato un oggetto. &eClicca per vedere l'oggetto.");
+        l("nuovo-duplicato-hover", "&e%nome% &7(copia n. %n%)\n&7ce l'ha: &f%holder%\n&7dove: &f%dove%\n&eclicca per vedere l'oggetto");
+        l("annuncio-duplicato", "È stato duplicato un oggetto: %nome%. Clicca per vedere l'oggetto.");
         l("lore-duplicato", "&cDuplicato %tot% volte: questa e' la copia numero %n%");
         l("lore-codice", "&7Codice: &f%codice%");
         l("vista-on", "&aVista staff sugli oggetti: ACCESA. Vedi codice e segno DUPLICATO sugli oggetti veri.");
         l("vista-off", "&eVista staff sugli oggetti: SPENTA. Vedi gli oggetti come i player.");
         l("vista-non-attiva", "&cLa vista sui pacchetti non e' attiva su questo server (config globalsearch.packet-view o libreria non partita): vedi codice e DUPLICATO solo nelle GUI di /gsearch.");
-        l("copia-creativa", "&c[Global Search] &f%holder% ha copiato in creativa &e%nome% &7(copia n. %n%) &f- codice %codice%");
-        l("annuncio-copia-creativa", "COPIA IN CREATIVA: %nome% (codice %codice%), copia numero %n%, fatta da %holder%.");
+        l("copia-creativa", "&c[Global Search] &fÈ stato duplicato un oggetto. &eClicca per vedere l'oggetto.");
+        l("copia-creativa-hover", "&e%nome% &7(copia n. %n%)\n&7copiato in creativa da: &f%holder%\n&eclicca per vedere l'oggetto");
+        l("annuncio-copia-creativa", "È stato duplicato un oggetto: %nome%. Clicca per vedere l'oggetto.");
         l("storia-copia-creativa", "Copiato in creativa da %holder% (copia numero %n%, %dove%)");
         l("senza-codice-pila", "&eQuesta e' una pila di %n% pezzi del plugin senza codice: i codici sono uno per pezzo, quindi una pila senza codice puo' essere una copia fatta in creativa. Metti un pezzo solo in mano e riprova (con /gsearch cerca ricevera' il codice).");
         l("senza-codice-plugin", "&eQuesto oggetto e' del plugin ma non aveva un codice: gliel'ho dato adesso (&f%codice%&e).");
@@ -678,7 +682,9 @@ public final class GlobalSearch implements Listener {
             String kind = i < 36 ? (i == held ? "MANO" : "INVENTARIO") : i < 40 ? "ARMATURA" : "SECONDA_MANO";
             String where = (kind.equals("MANO") ? "in mano di " : kind.equals("ARMATURA") ? "addosso (armatura) a " : kind.equals("SECONDA_MANO") ? "nella seconda mano di "
                     : "nell'inventario di ") + p.getName();
-            see(c, it, new Loc(kind, hk, hk + ":" + i, where, p.getUniqueId(), p.getName(), n -> pi.setItem(slot, n), () -> pi.setItem(slot, null)));
+            Loc pl = new Loc(kind, hk, hk + ":" + i, where, p.getUniqueId(), p.getName(), n -> pi.setItem(slot, n), () -> pi.setItem(slot, null));
+            pl.go = goPlayer(p.getUniqueId(), false);
+            see(c, it, pl);
         }
         ItemStack cur = p.getItemOnCursor();
         if (cur != null && !cur.getType().isAir()) {
@@ -693,8 +699,10 @@ public final class GlobalSearch implements Listener {
                 continue;
             }
             final int slot = i;
-            see(c, it, new Loc("ENDERCHEST", ek, ek + ":" + i, "nell'enderchest di " + p.getName(), p.getUniqueId(), p.getName(),
-                    n -> ender.setItem(slot, n), () -> ender.setItem(slot, null)));
+            Loc el = new Loc("ENDERCHEST", ek, ek + ":" + i, "nell'enderchest di " + p.getName(), p.getUniqueId(), p.getName(),
+                    n -> ender.setItem(slot, n), () -> ender.setItem(slot, null));
+            el.go = goPlayer(p.getUniqueId(), true);
+            see(c, it, el);
         }
     }
 
@@ -727,7 +735,7 @@ public final class GlobalSearch implements Listener {
                     String where = "in un contenitore (" + st.getType().name().toLowerCase(Locale.ROOT).replace('_', ' ') + ") a "
                             + w.getName() + " " + st.getX() + " " + st.getY() + " " + st.getZ();
                     String hk = "C:" + w.getName() + ":" + st.getX() + ":" + st.getY() + ":" + st.getZ();
-                    scanInventory(c, inv, "CHEST", hk, where);
+                    scanInventory(c, inv, "CHEST", hk, where, goBlock(w.getName(), st.getX(), st.getY(), st.getZ()));
                 }
             } catch (RuntimeException ex) {
                 // chunk che cambia mentre lo si legge: lo si salta fino alla prossima scansione
@@ -743,14 +751,86 @@ public final class GlobalSearch implements Listener {
     }
 
     private void scanInventory(Census c, Inventory inv, String kind, String hk, String where) {
+        scanInventory(c, inv, kind, hk, where, null);
+    }
+
+    private void scanInventory(Census c, Inventory inv, String kind, String hk, String where, Consumer<Player> go) {
         for (int i = 0; i < inv.getSize(); i++) {
             ItemStack it = inv.getItem(i);
             if (it == null || it.getType().isAir()) {
                 continue;
             }
             final int slot = i;
-            see(c, it, new Loc(kind, hk, hk + ":" + i, where, null, "", n -> inv.setItem(slot, n), () -> inv.setItem(slot, null)));
+            Loc lc = new Loc(kind, hk, hk + ":" + i, where, null, "", n -> inv.setItem(slot, n), () -> inv.setItem(slot, null));
+            lc.go = go;
+            see(c, it, lc);
         }
+    }
+
+    /** "Vai" verso l'inventario / enderchest di un player online: lo apre allo staff. */
+    private Consumer<Player> goPlayer(UUID id, boolean ender) {
+        return staff -> {
+            Player t = Bukkit.getPlayer(id);
+            if (t == null) {
+                GuiMsg.send(plugin, staff, "&cIl player non è online: non posso aprire il suo inventario.");
+                return;
+            }
+            staff.openInventory(ender ? t.getEnderChest() : t.getInventory());
+        };
+    }
+
+    /** "Vai" verso un contenitore del mondo: teletrasporta lo staff accanto e lo apre. */
+    private Consumer<Player> goBlock(String world, int x, int y, int z) {
+        return staff -> {
+            World ww = Bukkit.getWorld(world);
+            if (ww == null) {
+                GuiMsg.send(plugin, staff, "&cIl mondo non c'è più: non posso andare lì.");
+                return;
+            }
+            Location bl = new Location(ww, x, y, z);
+            staff.teleport(bl.clone().add(0.5, 1.0, 0.5));
+            BlockState bs = bl.getBlock().getState();
+            if (bs instanceof Container ct) {
+                staff.openInventory(ct.getInventory());
+            } else {
+                GuiMsg.send(plugin, staff, "&cIl contenitore non c'è più (ti ho portato nel punto).");
+            }
+        };
+    }
+
+    /** Elimina DEFINITIVAMENTE dall'inventario dello staff l'oggetto col codice dato (gia' confiscato). Ritorna false se non lo ha. */
+    public boolean deleteHeld(Player staff, String code) {
+        PlayerInventory inv = staff.getInventory();
+        for (int i = 0; i < inv.getSize(); i++) {
+            ItemStack it = inv.getItem(i);
+            if (it == null || it.getType().isAir() || !code.equals(codeOf(it))) {
+                continue;
+            }
+            ItemStack removed = it.clone();
+            inv.setItem(i, null);
+            GsStore.Rec r = store.rec(code);
+            GsStore.Seq q = new GsStore.Seq();
+            q.id = store.nextSeqId();
+            q.ts = System.currentTimeMillis();
+            q.code = code;
+            q.nome = r == null ? code : r.nome;
+            q.staff = staff.getName();
+            q.motivo = "eliminato definitivamente dopo la confisca";
+            q.stato = "ELIMINATO";
+            q.holderNome = staff.getName();
+            q.b64 = Base64.getEncoder().encodeToString(removed.serializeAsBytes());
+            store.seqs.add(q);
+            if (r != null) {
+                r.stato = "ELIMINATO";
+                r.posKey = "";
+                r.posDesc = "eliminato";
+            }
+            record(code, "ELIMINATO", staff.getUniqueId(), staff.getName(), "Eliminato definitivamente da " + staff.getName() + " (era stato confiscato)");
+            store.dirty = true;
+            store.save();
+            return true;
+        }
+        return false;
     }
 
     private void scanEntity(Census c, Entity e) {
@@ -1216,14 +1296,16 @@ public final class GlobalSearch implements Listener {
                 ? t("annuncio-copia-creativa", "nome", r.nome, "codice", r.code, "n", String.valueOf(d.n), "holder", holder)
                 : t("annuncio-duplicato", "nome", r.nome, "codice", r.code, "n", String.valueOf(d.n), "holder", holder, "dove", d.posDesc);
         if (plugin.getStaffBoard() != null) {
-            plugin.getStaffBoard().postSystemAnnouncement("Global Search", board);
+            plugin.getStaffBoard().postSystemAnnouncement("Global Search", "GSCODE:" + r.code + "|" + board);
         }
         String text = creative
                 ? t("copia-creativa", "nome", r.nome, "n", String.valueOf(d.n), "holder", holder, "codice", r.code)
                 : t("nuovo-duplicato", "nome", r.nome, "n", String.valueOf(d.n), "holder", holder, "dove", d.posDesc);
         Component msg = plugin.text(text)
                 .clickEvent(ClickEvent.runCommand("/gsearch codice " + r.code))
-                .hoverEvent(HoverEvent.showText(plugin.color("&7clicca per aprire la storia dell'oggetto")));
+                .hoverEvent(HoverEvent.showText(plugin.text(creative
+                        ? t("copia-creativa-hover", "nome", r.nome, "n", String.valueOf(d.n), "holder", holder)
+                        : t("nuovo-duplicato-hover", "nome", r.nome, "n", String.valueOf(d.n), "holder", holder, "dove", d.posDesc))));
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (isStaff(p)) {
                 p.sendMessage(msg);

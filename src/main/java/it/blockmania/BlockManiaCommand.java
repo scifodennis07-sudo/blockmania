@@ -241,6 +241,10 @@ public final class BlockManiaCommand implements TabExecutor {
 
     /** /bm bossbar [nome]: rilegge il grado e rimette la boss bar giusta (player o grado staff). Con un nome: solo staff, a un altro online. */
     private void bossbar(CommandSender sender, String[] args) {
+        if (args.length > 1 && args[1].equalsIgnoreCase("set")) {
+            bossbarSet(sender, args);
+            return;
+        }
         Player target;
         if (args.length > 1) {
             boolean staff = sender instanceof org.bukkit.command.ConsoleCommandSender
@@ -279,6 +283,38 @@ public final class BlockManiaCommand implements TabExecutor {
         } else {
             sender.sendMessage(plugin.text("&a" + msg));
         }
+    }
+
+    /** /bm bossbar set <staff|player|default>: sceglie quale boss bar vedere (salvato per giocatore, resta dopo il riavvio). */
+    private void bossbarSet(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player p)) {
+            sender.sendMessage("Questo comando si usa in gioco.");
+            return;
+        }
+        String mode = args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : "";
+        if (!List.of("staff", "player", "default").contains(mode)) {
+            p.sendMessage(plugin.text("&7Uso: &f/bm bossbar set <staff | player | default>"));
+            return;
+        }
+        if (mode.equals("staff") && !BarStack.staffMode(plugin, p)) {
+            // staffMode puo' essere falso solo per la scelta "player" gia' salvata: la tolgo un attimo e controllo il grado vero
+            String old = BarStack.bossbarChoice(plugin, p);
+            BarStack.setBossbarChoice(plugin, p, null);
+            boolean davvero = BarStack.staffMode(plugin, p);
+            BarStack.setBossbarChoice(plugin, p, old);
+            if (!davvero) {
+                p.sendMessage(plugin.text("&cNon hai un grado staff: non puoi vedere la boss bar dello staff."));
+                return;
+            }
+        }
+        BarStack.setBossbarChoice(plugin, p, mode.equals("default") ? null : mode);
+        plugin.getAmmo().reloadMain(p);
+        String m = switch (mode) {
+            case "staff" -> "Boss bar impostata su STAFF: la vedrai anche se sei OP.";
+            case "player" -> "Boss bar impostata su PLAYER (miniera e livello): la vedrai anche se sei staff o OP.";
+            default -> "Boss bar automatica: scelta in base al tuo grado.";
+        };
+        p.sendMessage(plugin.text("&a" + m));
     }
 
     private void help(CommandSender sender) {
@@ -1171,7 +1207,10 @@ public final class BlockManiaCommand implements TabExecutor {
         List<String> result = new ArrayList<>();
         if (args.length == 1) {
             result.addAll(List.of("help", "ricompense", "afk", "tutorial", "bossbar"));
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("bossbar") && args[1].equalsIgnoreCase("set")) {
+            result.addAll(List.of("staff", "player", "default"));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("bossbar")) {
+            result.add("set");
             if (admin != null && admin.level(sender) > 0) {
                 for (Player op : Bukkit.getOnlinePlayers()) {
                     result.add(op.getName());

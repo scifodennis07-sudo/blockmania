@@ -74,10 +74,13 @@ public final class GlobalSearchGui implements Listener, CommandExecutor, TabComp
     private final BlockMania plugin;
     private final GlobalSearch gs;
     private final Map<UUID, ItemStack> probe = new HashMap<>();
+    private final Map<UUID, String[]> goTarget = new HashMap<>();
+    private final GsWatch watch;
 
     public GlobalSearchGui(BlockMania plugin, GlobalSearch gs) {
         this.plugin = plugin;
         this.gs = gs;
+        this.watch = new GsWatch(plugin.getDataFolder(), plugin.getLogger());
     }
 
     // ------------------------------------------------------------------ comando
@@ -108,6 +111,8 @@ public final class GlobalSearchGui implements Listener, CommandExecutor, TabComp
                     openResult(p, args[1].toUpperCase(Locale.ROOT), () -> openMain(p));
                 }
             }
+            case "trovati" -> openMain(p, true);
+            case "confisca" -> confiscaCmd(p, args);
             case "duplicati", "dup" -> openDups(p, null, () -> openMain(p));
             case "classifica", "top" -> openRanking(p, () -> openMain(p));
             case "sequestri" -> openSeized(p, () -> openMain(p));
@@ -124,7 +129,7 @@ public final class GlobalSearchGui implements Listener, CommandExecutor, TabComp
     public List<String> onTabComplete(CommandSender sender, Command cmd, String alias, String[] args) {
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            for (String s : List.of("cerca", "codice", "duplicati", "classifica", "sequestri", "scansiona", "vista")) {
+            for (String s : List.of("cerca", "codice", "duplicati", "trovati", "confisca", "classifica", "sequestri", "scansiona", "vista")) {
                 if (s.startsWith(args[0].toLowerCase(Locale.ROOT))) {
                     out.add(s);
                 }
@@ -133,13 +138,40 @@ public final class GlobalSearchGui implements Listener, CommandExecutor, TabComp
         return out;
     }
 
+    /** /gsearch confisca [codice]: sempre disponibile. Senza codice usa l'oggetto in mano. Confisca la prima copia trovata (non quella che hai tu). */
+    private void confiscaCmd(Player p, String[] args) {
+        String code = args.length > 1 ? args[1].toUpperCase(Locale.ROOT) : gs.codeOf(p.getInventory().getItemInMainHand());
+        if (code == null) {
+            GuiMsg.send(plugin, p, "&7Uso: &f/gsearch confisca <CODICE> &7(oppure con l'oggetto in mano)");
+            return;
+        }
+        GsStore.Rec r = gs.store().rec(code);
+        if (r == null) {
+            GuiMsg.send(plugin, p, gs.t("codice-sconosciuto", "codice", code));
+            return;
+        }
+        gs.runCensus(true);
+        for (GlobalSearch.Sighting s : gs.sightings(code)) {
+            if (s.loc.holder != null && s.loc.holder.equals(p.getUniqueId())) {
+                continue;
+            }
+            confisca(p, r, s, () -> { });
+            return;
+        }
+        GuiMsg.send(plugin, p, "&7Nessuna copia da confiscare: " + r.nome + " non è in giro (o ce l'hai già tu).");
+    }
+
     private void searchHand(Player p) {
         ItemStack it = p.getInventory().getItemInMainHand();
         if (it.getType().isAir()) {
             GuiMsg.send(plugin, p, gs.t("nessun-oggetto"));
             return;
         }
-        search(p, it, () -> openMain(p));
+        if (gs.codeOf(it) == null && !gs.isUncodedStack(it) && gs.stampHeld(p) != null) {
+            it = p.getInventory().getItemInMainHand();   // oggetto del plugin precedente a Global Search: ora ha il codice
+        }
+        addToList(p, it);
+        openMain(p, false);
     }
 
     private void search(Player p, ItemStack it, Runnable back) {
@@ -162,7 +194,7 @@ public final class GlobalSearchGui implements Listener, CommandExecutor, TabComp
         openResult(p, code, back);
     }
 
-    // ------------------------------------------------------------------ menu principale
+    // ------------------------------------------------------------------ menu principale (2.3.1: popup "gscerca")
 
     private ItemStack pane(String name, List<String> lore) {
         Material m = Material.matchMaterial(plugin.getConfig().getString("deposito.invisible.material", "GLASS_PANE"));
@@ -200,14 +232,6 @@ public final class GlobalSearchGui implements Listener, CommandExecutor, TabComp
         return stack;
     }
 
-    private Component mainTitle() {
-        GuiTitle t = new GuiTitle(plugin);
-        t.at(GnUi.IMG, "&f" + VaultGlyphs.BASE, VaultGlyphs.FONT, VaultGlyphs.BASE_ADV);
-        t.atComponent(t.cursor(), Component.empty(), -7);
-        UpgradeManager.barTitle(plugin, t, "GLOBAL SEARCH", "SEARCH");
-        return t.build();
-    }
-
     /** Sfondo dei popup aperti dal menu: la cornice del deposito (cursore reale). */
     private Consumer<GuiTitle> mainBg() {
         return g -> {
@@ -217,126 +241,214 @@ public final class GlobalSearchGui implements Listener, CommandExecutor, TabComp
     }
 
     public void openMain(Player p) {
-        MainHolder h = new MainHolder();
-        h.inv = Bukkit.createInventory(h, SIZE, mainTitle());
-        ItemStack blank = pane(null, List.of());
-        for (int i = 0; i < SIZE; i++) {
-            h.inv.setItem(i, blank);
+        openMain(p, false);
+    }
+
+    /** Popup centrato: DUPLICATI / TOLTI in alto, 3x7 celle (oggetti da cercare, oppure TROVATI), CERCA e TROVATI in basso. */
+    public void openMain(Player p, boolean found) {
+        final String pop = "gscerca";
+        CmdPopups cp = plugin.getCmdPopups();
+        CmdPopups.Bg bg = cp.bgOf(mainBg());
+        GuiTitle g = new GuiTitle(plugin);
+        bg.draw.accept(g);
+        GnUi.glyph(g, "cp." + pop);
+        if (found) {
+            GnUi.glyph(g, "cpo." + pop + ".trovati");
         }
-        ItemStack close = pane("&cchiudi", List.of());
-        h.inv.setItem(0, close);
-        h.inv.setItem(1, close);
-        ItemStack bar = pane("&fglobal search", List.of("&7duplicati attivi: &f" + gs.activeDups()));
-        for (int i = 2; i <= 6; i++) {
-            h.inv.setItem(i, bar);
-        }
-        ItemStack info = pane("&6informazioni", List.of("&7metti un oggetto nello slot e premi CERCA", "&7oppure: &f/gsearch cerca &7con l'oggetto in mano",
-                "&7ultima scansione: &f" + GlobalSearch.since(gs.lastCensusAt())));
-        h.inv.setItem(7, info);
-        h.inv.setItem(8, info);
-        int[][] zones = {{9, 10, 11, 18, 19, 20}, {12, 13, 14, 21, 22, 23}, {15, 16, 17, 24, 25, 26}};
-        String[] names = {"&ccopie (duplicati)", "&etop duplicati", "&9oggetti tolti"};
-        List<List<String>> lores = List.of(
-                List.of("&7tutti i duplicati in circolazione", "&7attivi: &f" + gs.activeDups(), "", "&eclicca per aprire"),
-                List.of("&7chi ha piu' duplicati addosso", "", "&eclicca per aprire"),
-                List.of("&7sequestrati ed eliminati dallo staff", "", "&eclicca per aprire"));
-        Material[] mats = {Material.RED_DYE, Material.GOLD_INGOT, Material.ENDER_CHEST};
-        for (int z = 0; z < 3; z++) {
-            ItemStack blankBtn = pane(names[z], lores.get(z));
-            for (int s : zones[z]) {
-                h.inv.setItem(s, blankBtn);
+        cp.title(g, pop, found ? "TROVATI" : "GLOBAL SEARCH", 84);
+        CmdPopups.H h = cp.holder(g, bg);
+        Runnable same = () -> openMain(p, found);
+        cp.bind(h, pop, "x", "&cchiudi", "&eclicca per chiudere", () -> cp.leave(h, p::closeInventory));
+        cp.bind(h, pop, "info", "&6informazioni", List.of("&7CERCA: gli oggetti da cercare", "&7  clicca un oggetto del tuo inventario per aggiungerlo",
+                "&7  (oppure &f/gsearch cerca &7con l'oggetto in mano)", "&7TROVATI: quelli già confiscati o ritrovati", "&7L'elenco è uno solo, condiviso dallo staff:",
+                "&7togliendo un oggetto sparisce da entrambe le sezioni", "&7ultima scansione: &f" + GlobalSearch.since(gs.lastCensusAt())), null);
+        cp.bind(h, pop, "dup", "&cduplicati", List.of("&7tutti i duplicati in circolazione", "&7attivi: &f" + gs.activeDups(), "", "&eclicca per aprire"),
+                () -> cp.leave(h, () -> openDups(p, null, same)));
+        cp.bind(h, pop, "tolti", "&9oggetti tolti", List.of("&7confiscati, sequestrati ed eliminati dallo staff", "", "&eclicca per aprire"),
+                () -> cp.leave(h, () -> openSeized(p, same)));
+        cp.bind(h, pop, "cerca", "&bcerca", List.of("&7cerca tutti gli oggetti dell'elenco", "&7e dice chi li ha e dove", "", "&eclicca per cercare"),
+                () -> cp.leave(h, () -> runSearch(p)));
+        cp.bind(h, pop, "trovati", found ? "&atrovati &7(aperti)" : "&atrovati", List.of("&7gli oggetti già ritrovati o confiscati", "&7restano qui finché non li togli", "",
+                found ? "&eclicca per tornare a CERCA" : "&eclicca per vederli"), () -> cp.leave(h, () -> openMain(p, !found)));
+        h.onBottom = it -> {
+            h.chosen = true;
+            addToList(p, it);
+            openMain(p, false);
+        };
+        List<GsWatch.E> rows = watch.view(found);
+        for (int i = 0; i < GsWatch.MAX; i++) {
+            int[] slots = GnCmdLayout.slots(pop, "item" + i);
+            if (i >= rows.size()) {
+                for (int sl : slots) {
+                    h.inv.setItem(sl, pane(i == 0 ? "&7" + (found ? "nessun oggetto trovato" : "elenco vuoto") : "&7slot libero",
+                            i == 0 && !found ? List.of("&7clicca un oggetto del tuo inventario", "&7per aggiungerlo all'elenco") : List.of()));
+                }
+                continue;
             }
-            h.inv.setItem(zones[z][1], icon(mats[z], names[z], lores.get(z)));
+            GsWatch.E e = rows.get(i);
+            ItemStack base = e.item();
+            if (base == null) {
+                base = new ItemStack(Material.BARRIER);
+            }
+            List<String> lore = new ArrayList<>();
+            lore.add("&7codice: &f" + e.code);
+            if (e.trovato) {
+                lore.add("&atrovato: &f" + (e.dove.isEmpty() ? "-" : e.dove));
+                lore.add("&7da: &f" + e.chi + " &7il &f" + GlobalSearch.date(e.ts));
+            } else {
+                List<GlobalSearch.Sighting> sg = gs.sightings(e.code);
+                lore.add(sg.isEmpty() ? "&7non trovato nell'ultima scansione" : "&7copie viste: &f" + sg.size());
+                for (int k = 0; k < Math.min(3, sg.size()); k++) {
+                    lore.add("&7- &f" + sg.get(k).loc.where);
+                }
+            }
+            lore.add("");
+            if (found) {
+                lore.add("&eclicca: ELIMINA DEFINITIVAMENTE (dal tuo inventario)");
+            } else {
+                lore.add("&eclicca: posizioni, confisca, vai");
+            }
+            lore.add("&eshift+clic: togli dall'elenco");
+            ItemStack icon = shown(base, (e.trovato ? "&a" : "&f") + e.nome, lore);
+            for (int sl : slots) {
+                h.inv.setItem(sl, icon.clone());
+                h.typed.put(sl, ct -> {
+                    h.chosen = true;
+                    if (ct.isShiftClick()) {
+                        watch.remove(e.code);
+                        GuiMsg.send(plugin, p, "&7Tolto dall'elenco: &f" + e.nome);
+                        openMain(p, found);
+                    } else if (found) {
+                        confirmDelete(p, e, same);
+                    } else {
+                        openResult(p, e.code, same);
+                    }
+                });
+            }
         }
-        drawProbe(h.inv, p);
-        ItemStack go = pane("&acerca", List.of("&7cerca l'oggetto nello slot", "", "&eclicca per cercare"));
-        for (int s : SEARCH_SLOTS) {
-            h.inv.setItem(s, go);
-        }
-        h.inv.setItem(40, icon(Material.SPYGLASS, "&acerca", List.of("&7cerca l'oggetto nello slot", "", "&eclicca per cercare")));
-        p.openInventory(h.inv);
+        cp.show(p, h);
     }
 
-    private void drawProbe(Inventory inv, Player p) {
-        ItemStack pr = probe.get(p.getUniqueId());
-        if (pr == null) {
-            inv.setItem(SLOT_PROBE, pane("&7slot oggetto", List.of("&7clicca qui con un oggetto sul cursore", "&7oppure clicca un oggetto del tuo inventario")));
-        } else {
-            ItemStack show = pr.clone();
-            show.setAmount(1);
-            inv.setItem(SLOT_PROBE, show);
-        }
-    }
-
-    @EventHandler
-    public void onClick(InventoryClickEvent e) {
-        if (!(e.getView().getTopInventory().getHolder() instanceof MainHolder h)) {
+    /** Aggiunge un oggetto (con codice Global Search) all'elenco condiviso. */
+    private void addToList(Player p, ItemStack it) {
+        String code = gs.codeOf(it);
+        if (code == null && gs.isUncodedStack(it)) {
+            GuiMsg.send(plugin, p, gs.t("senza-codice-pila", "n", String.valueOf(it.getAmount())));
             return;
         }
-        e.setCancelled(true);
+        if (code == null) {
+            GuiMsg.send(plugin, p, gs.t("senza-codice"));
+            return;
+        }
+        GsStore.Rec r = gs.store().rec(code);
+        String nome = r != null ? r.nome : textName(it);
+        ItemStack icon = gs.withoutMarks(it);
+        icon.setAmount(1);
+        if (watch.add(code, nome, icon, p.getName()) == null) {
+            GuiMsg.send(plugin, p, "&cL'elenco è pieno (" + GsWatch.MAX + " oggetti): togline qualcuno (shift+clic).");
+        } else {
+            GuiMsg.send(plugin, p, "&aAggiunto all'elenco: &f" + nome);
+        }
+    }
+
+    private String textName(ItemStack it) {
+        if (it.hasItemMeta() && it.getItemMeta().displayName() != null) {
+            return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(it.getItemMeta().displayName());
+        }
+        return it.getType().name().toLowerCase(Locale.ROOT).replace('_', ' ');
+    }
+
+    /** Tasto CERCA: scansione nuova, riassunto in chat per ogni oggetto dell'elenco, poi la vista CERCA col dettaglio nelle celle. */
+    private void runSearch(Player p) {
+        gs.runCensus(true);
+        int n = 0;
+        for (GsWatch.E e : watch.view(false)) {
+            if (e.trovato) {
+                continue;
+            }
+            n++;
+            List<GlobalSearch.Sighting> sg = gs.sightings(e.code);
+            if (sg.isEmpty()) {
+                p.sendMessage(plugin.text("&e" + e.nome + " &7(" + e.code + "): &cnon trovato"));
+            }
+            for (GlobalSearch.Sighting s : sg) {
+                p.sendMessage(plugin.text("&e" + e.nome + " &7(" + e.code + "): &f" + s.loc.where));
+            }
+        }
+        if (n == 0) {
+            GuiMsg.send(plugin, p, "&7Niente da cercare: aggiungi oggetti all'elenco.");
+        }
+        openMain(p, false);
+    }
+
+    private void confirmDelete(Player p, GsWatch.E e, Runnable again) {
+        plugin.getCmdPopups().confirm(p, plugin.getCmdPopups().bgOf(mainBg()), "ELIMINA", "Eliminare DEFINITIVAMENTE " + e.nome + " dal tuo inventario?", () -> {
+            if (!p.isOnline() || !gs.isStaff(p)) {
+                return;
+            }
+            if (gs.deleteHeld(p, e.code)) {
+                watch.remove(e.code);
+                GuiMsg.send(plugin, p, "&cEliminato definitivamente: &f" + e.nome);
+            } else {
+                GuiMsg.send(plugin, p, "&cNon hai quell'oggetto nel tuo inventario: confiscalo prima.");
+            }
+            again.run();
+        }, again);
+    }
+
+    /** Confisca: toglie l'oggetto da dov'e' (registro sequestri), lo mette nel TUO inventario e lo sposta tra i TROVATI con la posizione di prima. */
+    private void confisca(Player p, GsStore.Rec r, GlobalSearch.Sighting s, Runnable again) {
+        String dove = s.loc.where;
+        ItemStack copia = s.item.clone();
+        if (gs.act(p, r.code, s.loc.key, false, "confiscato dalla ricerca")) {
+            for (int i = gs.store().seqs.size() - 1; i >= 0; i--) {
+                GsStore.Seq q = gs.store().seqs.get(i);
+                if (q.code.equals(r.code) && "SEQUESTRATO".equals(q.stato)) {
+                    gs.restore(p, q);
+                    break;
+                }
+            }
+            ItemStack icon = gs.withoutMarks(copia);
+            icon.setAmount(1);
+            watch.markFound(r.code, r.nome, icon, dove, p.getName());
+            GuiMsg.send(plugin, p, "&aConfiscato: &f" + r.nome + " &7(stava " + dove + "). Lo trovi tra i TROVATI.");
+        }
+        again.run();
+    }
+
+    private void vai(Player p, GsStore.Rec r, GlobalSearch.Sighting s) {
+        if (s.loc.go == null) {
+            GuiMsg.send(plugin, p, "&cPer questo tipo di posto (" + s.loc.where + ") non posso aprirlo: usa Confisca.");
+            return;
+        }
+        goTarget.put(p.getUniqueId(), new String[]{r.code, s.loc.where, r.nome});
+        s.loc.go.accept(p);
+        GuiMsg.send(plugin, p, "&aSei arrivato: &f" + s.loc.where + "&a. Clicca l'oggetto per spostarlo tra i TROVATI.");
+    }
+
+    /** Dopo VAI: cliccando l'oggetto cercato (stesso codice) nell'inventario/contenitore aperto, lo si segna come TROVATO senza spostarlo. */
+    @EventHandler
+    public void onGoClick(InventoryClickEvent e) {
         if (!(e.getWhoClicked() instanceof Player p)) {
             return;
         }
-        if (e.getClickedInventory() != h.inv) {
-            ItemStack it = e.getCurrentItem();
-            if (it != null && !it.getType().isAir()) {
-                probe.put(p.getUniqueId(), it.clone());
-                drawProbe(h.inv, p);
-                GuiMsg.send(plugin, p, gs.t("gui-slot-ok"));
-            }
+        String[] t = goTarget.get(p.getUniqueId());
+        ItemStack cur = e.getCurrentItem();
+        if (t == null || cur == null || cur.getType().isAir() || !t[0].equals(gs.codeOf(cur))) {
             return;
         }
-        int s = e.getRawSlot();
-        ClickType ct = e.getClick();
-        if (s == 0 || s == 1) {
-            p.closeInventory();
-        } else if (s == SLOT_PROBE) {
-            ItemStack cur = e.getCursor();
-            if (cur != null && !cur.getType().isAir()) {
-                probe.put(p.getUniqueId(), cur.clone());
-            } else if (ct.isRightClick()) {
-                probe.remove(p.getUniqueId());
-            }
-            drawProbe(h.inv, p);
-        } else if (inZone(s, 9, 18)) {
-            Bukkit.getScheduler().runTask(plugin, () -> openDups(p, null, () -> openMain(p)));
-        } else if (inZone(s, 12, 21)) {
-            Bukkit.getScheduler().runTask(plugin, () -> openRanking(p, () -> openMain(p)));
-        } else if (inZone(s, 15, 24)) {
-            Bukkit.getScheduler().runTask(plugin, () -> openSeized(p, () -> openMain(p)));
-        } else {
-            for (int x : SEARCH_SLOTS) {
-                if (x == s) {
-                    ItemStack pr = probe.get(p.getUniqueId());
-                    if (pr == null) {
-                        GuiMsg.send(plugin, p, gs.t("gui-metti-oggetto"));
-                    } else {
-                        Bukkit.getScheduler().runTask(plugin, () -> search(p, pr, () -> openMain(p)));
-                    }
-                    return;
-                }
-            }
-        }
-    }
-
-    private static boolean inZone(int s, int first, int second) {
-        int c = s % 9;
-        int r = s / 9;
-        int fc = first % 9;
-        int fr = first / 9;
-        return c >= fc && c < fc + 3 && (r == fr || r == fr + 1) && s >= 9 && s <= 26;
-    }
-
-    @EventHandler
-    public void onDrag(InventoryDragEvent e) {
-        if (e.getView().getTopInventory().getHolder() instanceof MainHolder) {
-            e.setCancelled(true);
-        }
+        e.setCancelled(true);
+        goTarget.remove(p.getUniqueId());
+        ItemStack icon = gs.withoutMarks(cur);
+        icon.setAmount(1);
+        watch.markFound(t[0], t[2], icon, t[1], p.getName());
+        GuiMsg.send(plugin, p, "&aSegnato come TROVATO: &f" + t[2] + " &7(" + t[1] + "). Aprilo da /gsearch > TROVATI.");
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent e) {
         probe.remove(e.getPlayer().getUniqueId());
+        goTarget.remove(e.getPlayer().getUniqueId());
     }
 
     // ------------------------------------------------------------------ liste
@@ -666,10 +778,22 @@ public final class GlobalSearchGui implements Listener, CommandExecutor, TabComp
             lore.add("&7dove: &f" + s.loc.where);
             lore.add("&7li' da: &f" + (s.dupN > 0 ? "-" : GlobalSearch.since(r.posSince)));
             lore.add("");
-            lore.add("&esinistro: sequestra &8| &edestro: elimina");
+            lore.add("&eclic sinistro: CONFISCA (lo prendi nel tuo inventario)");
+            lore.add(s.loc.go == null ? "&8destro: vai (non disponibile qui)" : "&eclic destro: VAI (apre il posto, ti porta lì se è un contenitore)");
             String name = (s.dupN > 0 ? dupLabel() + " " : "&a") + "&f" + r.nome;
             final GlobalSearch.Sighting fs = s;
-            rows.add(new GRow(shown(s.item, name, lore), ct -> confirmAct(p, r, fs, ct.isRightClick(), again)));
+            rows.add(new GRow(shown(s.item, name, lore), ct -> {
+                if (ct.isRightClick()) {
+                    vai(p, r, fs);
+                } else {
+                    plugin.getCmdPopups().confirm(p, plugin.getCmdPopups().bgOf(mainBg()), "CONFISCA",
+                            "Confiscare " + r.nome + " (" + fs.loc.where + ") nel tuo inventario?", () -> {
+                                if (p.isOnline() && gs.isStaff(p)) {
+                                    confisca(p, r, fs, again);
+                                }
+                            }, again);
+                }
+            }));
         }
         return rows;
     }

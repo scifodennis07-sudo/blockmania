@@ -82,6 +82,7 @@ public final class CmdPopups implements Listener {
         int layer;            // 0 = popup normale, 1/2 = sopra un altro popup
         net.kyori.adventure.text.Component parentTitle;
         int parentEnd;
+        Consumer<ItemStack> onBottom;   // 2.3.1: clic su un oggetto dell'inventario del giocatore (sotto al popup), se il popup lo vuole
         Session session;      // popup comandi: serve a numero / conferma per tornare al popup comandi
 
         @Override
@@ -1182,7 +1183,19 @@ public final class CmdPopups implements Listener {
             return;
         }
         event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player p) || event.getClickedInventory() != h.inv) {
+        if (!(event.getWhoClicked() instanceof Player p)) {
+            return;
+        }
+        if (event.getClickedInventory() != h.inv) {
+            ItemStack under = event.getCurrentItem();
+            if (h.onBottom != null && event.getClickedInventory() != null && under != null && !under.getType().isAir() && !h.fired) {
+                final ItemStack picked = under.clone();
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (p.isOnline() && p.getOpenInventory().getTopInventory() == h.inv) {
+                        h.onBottom.accept(picked);
+                    }
+                });
+            }
             return;
         }
         ClickType ct = event.getClick();

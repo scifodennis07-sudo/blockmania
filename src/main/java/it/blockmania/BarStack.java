@@ -141,6 +141,9 @@ public final class BarStack {
      * (builder, dev...) non contano. Per i gradi usa AdminCommand.levelOfRole (ordine di adminmania.roles).
      */
     public static boolean staffMode(BlockMania plugin, Player player) {
+        if (player != null && "player".equals(bossbarChoice(plugin, player))) {
+            return false;   // 2.3.1: /bm bossbar set player = vuole vedere la boss bar del player anche se e' staff / OP
+        }
         StaffRoles roles = plugin.getStaffRoles();
         AdminCommand admin = plugin.getAdminCommand();
         if (roles == null || admin == null || player == null) {
@@ -160,11 +163,29 @@ public final class BarStack {
         return false;
     }
 
+    /** Scelta salvata (PDC, persistente) con /bm bossbar set: "staff", "player" oppure null = automatico in base al grado. */
+    public static String bossbarChoice(BlockMania plugin, Player player) {
+        return player.getPersistentDataContainer().get(new org.bukkit.NamespacedKey(plugin, "bossbar_mode"),
+                org.bukkit.persistence.PersistentDataType.STRING);
+    }
+
+    public static void setBossbarChoice(BlockMania plugin, Player player, String mode) {
+        org.bukkit.NamespacedKey k = new org.bukkit.NamespacedKey(plugin, "bossbar_mode");
+        if (mode == null) {
+            player.getPersistentDataContainer().remove(k);
+        } else {
+            player.getPersistentDataContainer().set(k, org.bukkit.persistence.PersistentDataType.STRING, mode);
+        }
+    }
+
     /** Vero se e' un helper (o jr-helper) sotto il jr-mod: bossbar normale in piu' con le notifiche. */
     public static boolean helperMode(BlockMania plugin, Player player) {
         StaffRoles roles = plugin.getStaffRoles();
         AdminCommand admin = plugin.getAdminCommand();
         if (roles == null || admin == null || player == null || staffMode(plugin, player)) {
+            return false;
+        }
+        if ("player".equals(bossbarChoice(plugin, player))) {
             return false;
         }
         int need = admin.levelOfRole("jr-helper");

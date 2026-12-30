@@ -1830,6 +1830,15 @@ public final class BlockMania extends JavaPlugin {
         return color(stripKeyMarks(t));
     }
 
+    /** Come {@link #actionBarText} ma SENZA riquadro scuro dietro (2.3.1, Dennis: solo testo con l'ombra normale, icone naturali). */
+    public Component actionBarTextPlain(String template, String... replacements) {
+        String t = KeyIcons.iconizeBig(tiny(keyMarks(template)));
+        for (int i = 0; i + 1 < replacements.length; i += 2) {
+            t = t.replace(replacements[i], replacements[i + 1]);
+        }
+        return color(stripKeyMarks(t));
+    }
+
     /** Un messaggio e' appena apparso nella actionbar: per qualche secondo il testo fisso non lo copre. */
     public void markActionBarBusy(Player player) {
         long ms = (long) (getConfig().getDouble("gui-messages.seconds", 3.0) * 1000);

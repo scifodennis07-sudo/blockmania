@@ -312,7 +312,7 @@ public final class Power implements Listener {
             String text = c.getString(key, ready
                     ? "{icon:fireball} &dx%charges% attacco potenziato sbloccato {key:shift + clic destro}"
                     : "{icon:fireball} &dx%charges% attacco potenziato sbloccato &7aspetta la stamina");
-            player.sendActionBar(plugin.actionBarText(text, "%charges%", String.valueOf(charges(player))));
+            player.sendActionBar(plugin.actionBarTextPlain(text, "%charges%", String.valueOf(charges(player))));
             shown.add(id);
         }
     }

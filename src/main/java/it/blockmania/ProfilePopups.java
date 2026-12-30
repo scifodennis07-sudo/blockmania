@@ -113,7 +113,6 @@ public final class ProfilePopups {
         bg.draw.accept(g);
         GnUi.glyph(g, "cp.cronologia");
         cp().title(g, pop, "CRONOLOGIA", 84);
-        cp().tinyC2(g, "SCEGLI COSA VEDERE", 189, GnCmdLayout.row(pop, "cap"), 124, CmdPopups.DARK, null);
         CmdPopups.H h = cp().holder(g, bg);
         cp().bind(h, pop, "x", "&cindietro", "&eclicca per tornare al profilo", () -> cp().leave(h, onBack));
         cp().bind(h, pop, "info", "&einformazioni", List.of("&7di: &f" + who, "&7scegli quale cronologia aprire"), null);

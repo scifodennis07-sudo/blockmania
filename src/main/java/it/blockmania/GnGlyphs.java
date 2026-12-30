@@ -223,6 +223,7 @@ final class GnGlyphs {
         r("cp.rankspec", "minecraft:gn_cp_pop", 0xE428, 169);
         r("cp.cronolista", "minecraft:gn_cp_pop", 0xE429, 169);
         r("cp.ruoli", "minecraft:gn_cp_pop", 0xE42A, 169);
+        r("cp.gscerca", "minecraft:gn_cp_pop", 0xE42B, 169);
         r("cpo.sanzioni.add", "minecraft:gn_cp_ovl", 0xE400, 97);
         r("cpo.sanzioni.remove", "minecraft:gn_cp_ovl", 0xE401, 159);
         r("cpo.sanzioni.riduci", "minecraft:gn_cp_ovl", 0xE402, 159);
@@ -316,10 +317,11 @@ final class GnGlyphs {
         r("cpo.buoni.dur2", "minecraft:gn_cp_ovl", 0xE45A, 92);
         r("cpo.buoni.dur3", "minecraft:gn_cp_ovl", 0xE45B, 159);
         r("cpo.vipdurata.perm", "minecraft:gn_cp_ovl", 0xE45C, 159);
-        r("cpo.rankspec.youtuber", "minecraft:gn_cp_ovl", 0xE45D, 92);
-        r("cpo.rankspec.streamer", "minecraft:gn_cp_ovl", 0xE45E, 159);
-        r("cpo.rankspec.booster", "minecraft:gn_cp_ovl", 0xE45F, 92);
-        r("cpo.rankspec.partner", "minecraft:gn_cp_ovl", 0xE460, 159);
+        r("cpo.gscerca.trovati", "minecraft:gn_cp_ovl", 0xE45D, 159);
+        r("cpo.rankspec.youtuber", "minecraft:gn_cp_ovl", 0xE45E, 92);
+        r("cpo.rankspec.streamer", "minecraft:gn_cp_ovl", 0xE45F, 159);
+        r("cpo.rankspec.booster", "minecraft:gn_cp_ovl", 0xE460, 92);
+        r("cpo.rankspec.partner", "minecraft:gn_cp_ovl", 0xE461, 159);
         r("cpc.r0.blu", "minecraft:gn_cp_cell_r0", 0xE400, 59);
         r("cpc.r0.rosso", "minecraft:gn_cp_cell_r0", 0xE401, 59);
         r("cpc.r0.arancione", "minecraft:gn_cp_cell_r0", 0xE402, 59);
